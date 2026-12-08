@@ -938,7 +938,7 @@ async function viewHistory(y, stName) {
       onClick: r => { const f = fs.find(x => x.key === r.key); tableState.selKey = r.key; drawTable(); g.selectAll("path.f").classed("sel", x => x.key === r.key); setResult(r.n, `${stName}, ${y}`, f.r); }});
   } else {
     crumbs([["All elections"], [`${y}`]]);
-    d3.select("#maptitle").text(`${y}: ${CAND.df.replace(" (D)", "")} vs. ${CAND.rf.replace(" (R)", "")}, by county`);
+    d3.select("#maptitle").text(`${y}: ${e.D} vs. ${e.R}${e.o && e.ev[2] >= 10 ? " vs. " + e.o : ""}, by county`);
     d3.select("#mapnote").text(`${dayNote} ${fmt(nVoted)} counties in ${nState} states with returns. Click a state to open it; use ◀ ▶ or the arrow keys to step through the years.`);
     draw(fs, {proj: natProj, cls: "thin", tipFn, bg: Y.states, outline: {geo: Y.mesh},
       onClick: d => d.properties.s && Y.st[d.properties.s] && go(H(y, d.properties.s))});

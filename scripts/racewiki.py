@@ -177,6 +177,8 @@ def table_rows(tbl):
         if s.startswith("!") or s.startswith("|"):
             hdr = s.startswith("!")
             body = s[1:]
+            if not hdr and body.startswith("|") and not body.startswith("|}"):
+                body = body[1:]
             cells = re.split(r"!!|\|\|", body) if hdr else re.split(r"\|\|", body)
             for c in cells:
                 # "attrs | content" (a single pipe outside links/templates)
@@ -191,6 +193,8 @@ def table_rows(tbl):
                 attrs, content = (c[:cut], c[cut + 1:]) if cut >= 0 else ("", c)
                 if cut >= 0 and not re.search(r"=|party shading|style|align|rowspan|colspan|class", attrs, re.I):
                     attrs, content = "", c
+                if hdr and not attrs:
+                    content = re.sub(r"^\s*\|\s*", "", content)
                 cur.append((hdr, attrs, content))
         elif cur:
             a = cur[-1]; cur[-1] = (a[0], a[1], a[2] + "\n" + line)
@@ -204,7 +208,7 @@ def span(attrs, k):
     return int(m.group(1)) if m else 1
 
 
-AREA = r"county|counties|parish|borough|municipalit|county or|census area|independent city|jurisdiction"
+AREA = r"county|counties|parish|borough|municipalit|county or|census area|independent city|jurisdiction|localit"
 
 
 def county_tables(text):
@@ -215,19 +219,19 @@ def county_tables(text):
         rows = table_rows(tbl)
         if len(rows) < 4:
             continue
-        while len(rows) > 3 and len(rows[0]) == 1 and rows[0][0][0] and (span(rows[0][0][1], "colspan") > 2 or not re.search(AREA, plain(rows[0][0][2]), re.I)):
+        while len(rows) > 3 and len(rows[0]) == 1 and (span(rows[0][0][1], "colspan") > 2 or not re.search(AREA, plain(rows[0][0][2]), re.I)):
             rows = rows[1:]          # a title row across the whole table
         first = rows[0]
-        if not first or not re.search(AREA, plain(first[0][2]), re.I):
-            continue
         sec = section_at(text, m.start())
+        if not first or not (re.search(AREA, plain(first[0][2]), re.I) or (not plain(first[0][2]).strip() and re.search(AREA, sec, re.I))):
+            continue
         k = kind_of(sec)
         if k is None:
             continue
         # header grid
         hdr_rows = []
         for r in rows:
-            if all(c[0] for c in r) and not any(re.search(r"\d{2,}", plain(c[2]).replace(",", "")) for c in r[1:]):
+            if (all(c[0] for c in r) or (r is rows[0] or hdr_rows) and len(hdr_rows) < 3 and not re.search(r"\[\[", "".join(c[2] for c in r[:1]))) and not any(re.search(r"\d{2,}", plain(c[2]).replace(",", "")) for c in r[1:]):
                 hdr_rows.append(r)
             else:
                 break
@@ -249,13 +253,19 @@ def county_tables(text):
         top = [g[1] if g else "" for g in grid[0]]
         sub = [plain(g[1]).lower() if g and g[0] == len(grid) - 1 and len(grid) > 1 else "" for g in grid[-1]]
         # candidate columns: group by top cell
-        cands, col_of, oth_cols = [], {}, []
+        cands, col_of, oth_cols, grp_of = [], {}, [], {}
         i = 1
         while i < ncol:
             t = top[i]; j = i
             while j < ncol and top[j] is t:
                 j += 1
             txt = plain(t)
+            if len(grid) == 1:            # one header row: "Harris #", "Harris %", "Harris votes", or "Nixon | Votes"
+                if re.search(r"(%|percent|pct\.?)\s*$|^\s*%", txt, re.I) or re.match(r"^\s*(#|votes?|no\.)\s*$", txt, re.I):
+                    i = j; continue
+                txt = re.sub(r"\s*(#|votes?|no\.)\s*$", "", txt, flags=re.I)
+                if j < ncol and re.match(r"^\s*(#|votes?|no\.)\s*$", plain(top[j]), re.I):
+                    sub[j] = "#"; j += 1
             low = txt.lower()
             cols = list(range(i, j))
             votes_col = None
@@ -266,7 +276,7 @@ def county_tables(text):
                 votes_col = cols[0]
             if votes_col is None and len(cols) == 2 and "%" in (sub[cols[0]] + sub[cols[1]]):
                 votes_col = cols[1] if "%" in sub[cols[0]] else cols[0]
-            if re.search(r"margin|total|turnout|swing|lead|registered", low):
+            if re.search(r"margin|total|turnout|swing|lead|registered|precinct|reporting", low):
                 pass
             elif re.search(r"^(others?|other candidates|write-?ins?|all others|scattering|various|independents?|third part)", low) or not txt:
                 if votes_col is not None:
@@ -286,6 +296,7 @@ def county_tables(text):
                     name, party = lines[1], lines[0]
                 cands.append([name, pcode(party + " " + t if not party else party)])
                 col_of[len(cands) - 1] = votes_col
+                grp_of[len(cands) - 1] = cols
             i = j
         if not cands:
             continue
@@ -307,6 +318,10 @@ def county_tables(text):
             for ci in range(len(cands)):
                 cc = col_of[ci]
                 v = num(cells[cc]) if cc < len(cells) else None
+                if (v is None or "%" in v or "%" in cells[cc]) and len(grp_of.get(ci, ())) == 2:
+                    alt = [x for x in grp_of[ci] if x != cc][0]
+                    if alt < len(cells) and "%" not in cells[alt]:
+                        v = num(cells[alt])
                 if v is None or "%" in v or ("." in v and float(v) <= 100 and not re.search(r"\d{4}", v)):
                     ok = False; break
                 vals.append(int(float(v)))

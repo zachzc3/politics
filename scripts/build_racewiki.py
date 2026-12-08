@@ -1,20 +1,24 @@
 """Senate and governor results from Wikipedia's state election pages: statewide totals and county tables.
 
-Usage: python -I scripts/build_racewiki.py <dl_racewiki> <site>
+Usage: python -I scripts/build_racewiki.py <dl_racewiki> <site> [national_cousub2020.txt|-] [<dl_racemaps>]
   <dl_racewiki>/links.json   {page title: [kind "s"|"g", year]} from the national "<year> United States Senate elections"
                              and "<year> United States gubernatorial elections" pages
   <dl_racewiki>/p/<title>.wiki   raw wikitext of each page (CC BY-SA 4.0)
 Run after build_congress.py. It
   - adds Senate races before 1976 (and any MEDSL lacks) to data/cong/senate.json, marked "w": 1
   - adds county results to data/cong/sen<year>.json for every race MEDSL has no county file for, marked "w": 1
+  - where a race has no county table but its infobox has a county results map (<dl_racemaps>/<file>.svg),
+    reads who carried each county and the band of his share from the map's colors: "cty": {fips: [i, lo, hi]}, "m": 1
   - writes data/cong/gov.json (statewide, every year) and data/cong/gov<year>.json (counties)
 """
 import json, os, re, sys, glob, collections, unicodedata, difflib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import racewiki as W
+import racemaps as RM
 
 SRC, SITE = sys.argv[1], sys.argv[2]
-COUSUB = sys.argv[3] if len(sys.argv) > 3 else None   # Census national_cousub2020.txt: New England towns -> counties
+COUSUB = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "-" else None   # Census national_cousub2020.txt: New England towns -> counties
+MAPS = sys.argv[4] if len(sys.argv) > 4 else None     # county results maps (SVG from Wikimedia Commons), named as on Commons
 OUT = os.path.join(SITE, "data", "cong")
 STATES = {"Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR", "California": "CA", "Colorado": "CO", "Connecticut": "CT",
           "Delaware": "DE", "Florida": "FL", "Georgia": "GA", "Hawaii": "HI", "Idaho": "ID", "Illinois": "IL", "Indiana": "IN", "Iowa": "IA",
@@ -142,9 +146,9 @@ for fn in sorted(glob.glob(os.path.join(SRC, "nat", "*.wiki"))):
         continue
     y, kind = int(m.group(1)), "s" if m.group(2) == "Senate" else "g"
     text = open(fn, encoding="utf-8").read()
-    heads = [(h.start(), len(h.group(1)), h.group(2).strip()) for h in re.finditer(r"^(={2,4})\s*([^=].*?)\s*\s*$", text, re.M)]
+    heads = [(h.start(), len(h.group(1)), h.group(2).strip()) for h in re.finditer(r"^(={2,4})\s*([^=].*?)\s*\1\s*$", text, re.M)]
     for i, (pos, lv, name) in enumerate(heads):
-        nm = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"", name)
+        nm = re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", name)
         mm = re.match(r"^(.+?)(?:\s*\((special|regular|class \d)[^)]*\))?$", nm, re.I)
         st = STATES.get(mm.group(1).strip()) if mm else None
         if not st:
@@ -205,6 +209,137 @@ def dedupe(rs):
     return out
 
 
+# ---- county results maps
+SNAME = {v: k for k, v in STATES.items()}
+CSET = collections.defaultdict(set)
+for g in geo["objects"]["counties"]["geometries"]:
+    CSET[g["properties"]["i"][:2]].add(g["properties"]["i"])
+mapstat = collections.Counter()
+
+
+def page_maps():
+    """(kind, year, state, sp, ro, image, caption) for every infobox map on the race pages"""
+    for t in sorted(links):
+        kind, y, sp_t, st = title_info(t)
+        if not st:
+            continue
+        fn = os.path.join(SRC, "p", re.sub(r'[\\/:*?"<>|]', "_", t) + ".wiki")
+        if not os.path.exists(fn):
+            continue
+        tx = W.strip_refs(open(fn, encoding="utf-8").read())
+        for m in re.finditer(r"\{\{\s*Infobox election", tx, re.I):
+            f = W.infobox(tx[m.start():]) or {}
+            img = re.sub(r"^\[\[(?:File|Image):([^|\]]+).*", r"\1", (f.get("map_image") or "").strip()).strip()
+            if not re.search(r"\.svg$", img, re.I):
+                continue
+            sec = W.section_at(tx, m.start())
+            if re.search(r"primar", sec + " " + img, re.I):
+                continue
+            sp = 1 if sp_t or "special" in sec else 0
+            ro = 1 if re.search(r"runoff|run-off", sec + " " + img, re.I) else 0
+            yield kind, y, st, sp, ro, img, f.get("map_caption", "")
+
+
+def map_fips(sf, lab):
+    d = CTY.get(sf, {})
+    m = re.fullmatch(r"(?i)(?:c|fips|county|cty|id)?[_ -]?(\d{5})", lab.strip())
+    if m and m.group(1) in CSET[sf]:
+        return m.group(1)
+    m = re.fullmatch(r"(?i)(?:c|fips|county|cty)[_ -]?(\d{3})", lab.strip())
+    if m and sf + m.group(1) in CSET[sf]:
+        return sf + m.group(1)
+    if re.fullmatch(r"(?i)(path|g|svg|layer|polygon|rect|use|text|tspan)[_ -]?\d+[-\d]*", lab.strip()):
+        return None
+    for v in RM.id_variants(lab, SNAME[PO_OF[sf]]):
+        k = key(v)
+        city = re.search(r"(?i)\bcity$", v)
+        if city and key(re.sub(r"(?i)\s+city$", "", v)) + "@city" in d:
+            return d[key(re.sub(r"(?i)\s+city$", "", v)) + "@city"]
+        if k in d:
+            return d[k]
+        if k in ALIAS.get(sf, {}):
+            return ALIAS[sf][k]
+    return None
+
+
+PO_OF = {f: s for s, f in PO2F.items()}
+
+
+def near(c, pal):
+    if c in pal:
+        return c
+    r = [int(c[i:i + 2], 16) for i in (0, 2, 4)]
+    best = min(pal, key=lambda q: sum(abs(int(q[i * 2:i * 2 + 2], 16) - r[i]) for i in range(3)))
+    return best if sum(abs(int(best[i * 2:i * 2 + 2], 16) - r[i]) for i in range(3)) <= 12 else None
+
+
+def map_race(kind, y, st, sp, ro, img, cap, races):
+    fn = os.path.join(MAPS, re.sub(r'[\\/:*?"<>|]', "_", img))
+    if not os.path.exists(fn):
+        mapstat["no file"] += 1; return None
+    sw = next((r for r in races if r["s"] == st and r["sp"] == sp and r["ro"] == ro), None)
+    if not sw:
+        mapstat["no statewide race"] += 1
+        if os.environ.get("RWDEBUG"): print("nosw", kind, y, st, sp, ro, [(r["s"], r["sp"], r["ro"]) for r in races if r["s"] == st])
+        return None
+    leg = RM.legend(cap)
+    who = {}
+    for c, (nm, lo, hi) in leg.items():
+        if nm is None:
+            who[c] = None; continue
+        i = next((i for i, x in enumerate(sw["c"]) if same(nm, x[0])), None)
+        who[c] = i
+    if sum(1 for v in who.values() if v is not None) < 1 or len(leg) < 2:
+        mapstat["no legend"] += 1; return None
+    sf = PO2F[st]
+    votes = collections.defaultdict(collections.Counter)
+    for labs, c in RM.svg_fills(open(fn, "rb").read()):
+        c = near(c, leg)
+        if not c:
+            continue
+        for lab in labs:
+            f = map_fips(sf, lab)
+            if f:
+                votes[f][c] += 1; break
+    cty, unres = {}, 0
+    for f, cnt in votes.items():
+        c = cnt.most_common(1)[0][0]
+        nm, lo, hi = leg[c]
+        if nm is None:
+            continue           # tie or no vote: leave the county to the statewide shading
+        i = who[c]
+        if i is None:
+            unres += 1; continue
+        cty[f] = [i, lo, hi]
+    n = len(CSET[sf])
+    if os.environ.get("RWDEBUG"): print("map", kind, y, st, sp, ro, len(votes), n, len(cty), unres)
+    if len(votes) < 0.85 * n:
+        mapstat["few counties matched"] += 1; return None
+    if unres > 0.1 * len(votes):
+        mapstat["unknown candidate in legend"] += 1; return None
+    win = max(range(len(sw["c"])), key=lambda i: sw["c"][i][2])
+    if not any(v[0] == win for v in cty.values()):
+        mapstat["winner carries no county"] += 1; return None
+    mapstat["used"] += 1
+    return {"s": st, "sp": sp, "ro": ro, "c": [[x[0], x[1]] for x in sw["c"]], "cty": cty, "m": 1, "w": 1}
+
+
+MAPLIST = list(page_maps()) if MAPS else []
+
+
+def add_maps(kind, y, d, races):
+    """add map races to county file d for races it lacks; returns how many"""
+    have = {(r["s"], r["sp"], r["ro"]) for r in d["races"]}
+    n = 0
+    for k, yy, st, sp, ro, img, cap in MAPLIST:
+        if k != kind or yy != y or (st, sp, ro) in have:
+            continue
+        r = map_race(kind, y, st, sp, ro, img, cap, races)
+        if r:
+            d["races"].append(r); have.add((st, sp, ro)); n += 1
+    return n
+
+
 # ---- Senate: merge
 sen = json.load(open(os.path.join(OUT, "senate.json"), encoding="utf-8"))
 hist = sen["hist"]
@@ -222,9 +357,8 @@ sen["hist"] = dict(sorted(hist.items(), key=lambda kv: int(kv[0])))
 json.dump(sen, open(os.path.join(OUT, "senate.json"), "w"), separators=(",", ":"))
 print("senate statewide races added from Wikipedia:", added)
 cy = []
-for (kind, y), rs in sorted(county.items()):
-    if kind != "s":
-        continue
+for y in sorted({y for k, y in county if k == "s"} | {m[1] for m in MAPLIST if m[0] == "s"}):
+    rs = county.get(("s", y), [])
     fn = os.path.join(OUT, "sen%d.json" % y)
     d = json.load(open(fn)) if os.path.exists(fn) else {"races": []}
     have = {(r["s"], r["sp"], r["ro"]) for r in d["races"]}
@@ -232,6 +366,7 @@ for (kind, y), rs in sorted(county.items()):
     for r in dedupe(rs):
         if (r["s"], r["sp"], r["ro"]) not in have and valid(r, hist.get(str(y), [])):
             d["races"].append(r); n += 1
+    n += add_maps("s", y, d, hist.get(str(y), []))
     if n:
         json.dump(d, open(fn, "w"), separators=(",", ":"))
     cy.append(y)
@@ -243,9 +378,11 @@ for (kind, y), rs in sorted(statew.items()):
     if kind == "g":
         gh[str(y)] = sorted(dedupe(rs), key=lambda r: (r["s"], r["sp"], r["ro"]))
 gy = []
-for (kind, y), rs in sorted(county.items()):
-    if kind == "g":
-        ok = [r for r in dedupe(rs) if valid(r, statew[("g", y)])]
+for y in sorted({y for k, y in county if k == "g"} | {m[1] for m in MAPLIST if m[0] == "g"}):
+    if True:
+        ok = {"races": [r for r in dedupe(county.get(("g", y), [])) if valid(r, statew[("g", y)])]}
+        add_maps("g", y, ok, gh.get(str(y), []))
+        ok = ok["races"]
         if ok:
             json.dump({"races": ok}, open(os.path.join(OUT, "gov%d.json" % y), "w"), separators=(",", ":"))
             gy.append(y)
@@ -253,4 +390,5 @@ json.dump({"hist": gh, "cy": gy}, open(os.path.join(OUT, "gov.json"), "w"), sepa
 sen["cy"] = sorted({int(os.path.basename(f)[3:7]) for f in glob.glob(os.path.join(OUT, "sen[0-9]*.json"))})
 json.dump(sen, open(os.path.join(OUT, "senate.json"), "w"), separators=(",", ":"))
 print("governor years:", len(gh), "county years:", gy)
+print("county maps:", dict(mapstat))
 print("county tables dropped (disagree with statewide):", len(bad), bad[:30])

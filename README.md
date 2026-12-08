@@ -44,6 +44,9 @@ Live page: https://zachzc3.github.io/politics/
   "How this works" on the page.
 - **Presidents** (`presidents.html`): where all 45 presidents were born and died on a map (by party or era), births and deaths by
   state, and a timeline of their lives and terms; hover a year to see who was alive, in office, former or future.
+- **Winners & Losers** (`records.html`): records from every election: most votes, highest share of the popular and
+  electoral vote, most electoral votes in a loss, closest races, career totals, and which states pick winners, cast the
+  most votes and produce presidents. Built by `scripts/build_records.py` from the site's own data.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
@@ -174,6 +177,7 @@ python -I scripts/build_tipping.py .                                      # data
 python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Alaska.wiki .   # Alaska statewide 1960-2020 (no county returns); then build_tipping
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
 python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: county and metro vote histories, populations, demographics; after the data/h files
+python -I scripts/build_records.py .   # data/records.json (after the election data)
 python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json
 python -I scripts/build_swing.py 2020 <dl>/dl_cps/p20_585_table04b.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/x2020/County.csv   # data/swing_2020.json
 python -I scripts/build_swing.py 2016 <dl>/dl_cps/p20_580_table04b.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/x2016/County.csv   # data/swing_2016.json

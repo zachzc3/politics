@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winners & Losers — presidential election records</title>
+<meta name="description" content="Presidential election records: most votes, highest share of the vote, most electoral votes in a win or a loss, and which states have backed the winner most, cast the most votes and produced presidents.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;max-width:900px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
+h2.sec{font-size:17px;margin:22px 0 4px}
+.secnote{color:var(--muted);font-size:12.5px;margin-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.card h3{font-size:14px;margin:0}
+.card .ds{color:var(--muted);font-size:12px;margin:1px 0 6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:2px 0 6px}
+.seg button{border:0;background:var(--panel);font:inherit;font-size:11.5px;padding:2px 9px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.row{display:grid;grid-template-columns:22px 1fr 150px;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid #f1efea;font-size:13px}
+.row .rk{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.row .nm small{color:var(--muted);margin-left:5px}
+.row .val{position:relative;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;z-index:0}
+.row .val i{position:absolute;right:0;top:2px;bottom:2px;border-radius:3px;z-index:-1;opacity:.18}
+.tag{font-size:10px;border-radius:4px;padding:0 4px;margin-left:5px;font-weight:600;vertical-align:1px}
+.tag.w{background:#e3efe3;color:#2b6b2b}.tag.l{background:#f2e6e4;color:#8a3a30}.tag.p{background:#ece9f5;color:#5a4a90}
+.more{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:4px 0 0;text-decoration:underline}
+.about{margin-top:18px;font-size:12.5px;color:#3d4048}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a class="on" href="records.html">Winners & Losers</a></nav>
+  <h1>Winners & Losers</h1>
+  <div class="sub">Records from every presidential election, 1788–2024: the biggest vote totals and landslides, the closest losses, and the states that pick winners, cast the most votes and produce presidents.</div>
+</header>
+<div class="wrap" id="main"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+const DV = "?v=20261215a";
+const fmt = d3.format(","), pct = d3.format(".1%"), pct2 = d3.format(".2%");
+const PCOL = {Republican: "#d03f3a", Democratic: "#2f6db5", Whig: "#d08a1e", Federalist: "#7a5c99", "Democratic-Republican": "#2b8a7e", "National Republican": "#c06a3a"};
+const col = p => PCOL[p] || (/Democrat/.test(p || "") ? "#2f6db5" : /Republican/.test(p || "") ? "#d03f3a" : "#8d8a83");
+const main = d3.select("#main");
+function section(title, note) { main.append("h2").attr("class", "sec").text(title); if (note) main.append("div").attr("class", "secnote").html(note); return main.append("div").attr("class", "cards"); }
+// A ranked list: rows {label, sub, value, text, color, tags}; filters: [[name, fn]]
+function ranked(box, title, desc, rows, opt = {}) {
+  const card = box.append("div").attr("class", "card");
+  card.append("h3").text(title); if (desc) card.append("div").attr("class", "ds").html(desc);
+  let filt = 0, all = false;
+  const fl = opt.filters || null;
+  if (fl) card.append("div").attr("class", "seg").selectAll("button").data(fl).join("button").classed("on", (d, i) => i === 0).text(d => d[0])
+    .on("click", function (e, d) { filt = fl.indexOf(d); d3.select(this.parentNode).selectAll("button").classed("on", x => x === d); draw(); });
+  const list = card.append("div"), more = card.append("button").attr("class", "more");
+  function draw() {
+    const rs = (fl ? rows.filter(fl[filt][1]) : rows).slice(0, all ? 60 : opt.n || 10), mx = d3.max(rs, r => Math.abs(r.value)) || 1;
+    list.html(rs.map((r, i) => `<div class="row"><span class="rk">${i + 1}</span><span class="nm">${r.label}${r.tags || ""}<small>${r.sub || ""}</small></span><span class="val"><i style="width:${Math.abs(r.value) / mx * 100}%;background:${r.color || "#8d8a83"}"></i>${r.text}</span></div>`).join(""));
+    const n = fl ? rows.filter(fl[filt][1]).length : rows.length;
+    more.style("display", n > (opt.n || 10) ? null : "none").text(all ? "Show fewer" : `Show more (${Math.min(60, n)})`);
+  }
+  more.on("click", () => { all = !all; draw(); });
+  draw();
+}
+const WL = c => c.won ? '<span class="tag w">won</span>' : '<span class="tag l">lost</span>';
+const WLF = [["All", () => true], ["Winners", r => r.c.won], ["Losers", r => !r.c.won]];
+
+d3.json("data/records.json" + DV).then(R => {
+  const C = R.c, row = (c, value, text) => ({c, label: c.n, sub: `${c.y} · ${c.p || "—"}`, value, text, color: col(c.p), tags: WL(c)});
+  let box = section("Candidates", "Each candidacy in one election. Popular-vote shares count from 1824, when most states first chose electors by popular vote; before then few states held a popular vote.");
+  ranked(box, "Most popular votes", "", C.filter(c => c.pv).sort((a, b) => b.pv - a.pv).map(c => row(c, c.pv, fmt(c.pv))), {filters: WLF});
+  ranked(box, "Highest share of the popular vote", "Share of all votes cast for president, 1824 on.", C.filter(c => c.sh && c.y >= 1824).sort((a, b) => b.sh - a.sh).map(c => row(c, c.sh, pct(c.sh))), {filters: WLF});
+  ranked(box, "Most electoral votes", "Win or loss; electoral votes as actually cast.", C.slice().sort((a, b) => b.ev - a.ev || a.y - b.y).map(c => row(c, c.ev, `${c.ev} of ${c.tev}`)), {filters: WLF});
+  ranked(box, "Highest share of the electoral votes", "Out of all electoral votes cast that year.", C.slice().sort((a, b) => b.evs - a.evs).map(c => row(c, c.evs, pct(c.evs))), {filters: WLF});
+  ranked(box, "Most electoral votes in a loss", "", C.filter(c => !c.won).sort((a, b) => b.ev - a.ev).map(c => row(c, c.ev, `${c.ev} of ${c.tev}`)));
+  ranked(box, "Most popular votes in a loss", "", C.filter(c => !c.won && c.pv).sort((a, b) => b.pv - a.pv).map(c => row(c, c.pv, fmt(c.pv))));
+  ranked(box, "Smallest share of the vote for a winner", "1824 on. Some won with a minority of the vote in a three- or four-way race.", C.filter(c => c.won && c.sh && c.y >= 1824).sort((a, b) => a.sh - b.sh).map(c => row(c, c.sh, pct(c.sh))));
+  ranked(box, "Won the presidency, lost the popular vote", "The popular-vote winner that year is shown alongside.", C.filter(c => c.won && c.pw === false).map(c => { const w = C.find(x => x.y === c.y && x.pw); return {...row(c, w.pv - c.pv, `−${fmt(w.pv - c.pv)}`), sub: `${c.y} · ${w.n} got ${fmt(w.pv)}`}; }), {n: 6});
+  const close = C.filter(c => c.won && c.pv && c.y >= 1824).map(c => { const r = C.filter(x => x.y === c.y && x !== c && x.pv).sort((a, b) => b.pv - a.pv)[0]; return {c, gap: (c.pv - r.pv) / C.filter(x => x.y === c.y && x.pv).reduce((s, x) => s + x.pv, 0), r}; });
+  ranked(box, "Closest popular votes", "Winner's popular-vote margin over the runner-up, as a share of all votes (negative: the winner got fewer votes).", close.sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap)).map(x => ({...row(x.c, x.gap, (x.gap >= 0 ? "+" : "−") + pct2(Math.abs(x.gap))), sub: `${x.c.y} · over ${x.r.n}`})));
+
+  box = section("Careers", "Every run for president added up (popular votes from candidacies with a full count).");
+  const K = R.careers, krow = (k, value, text) => ({label: k.n, sub: `${k.runs} run${k.runs > 1 ? "s" : ""}: ${k.yrs.join(", ")}`, value, text, color: k.pres ? "#5a4a90" : "#8d8a83", tags: k.pres ? '<span class="tag p">president</span>' : ""});
+  ranked(box, "Most popular votes, all runs", "", K.filter(k => k.pv).sort((a, b) => b.pv - a.pv).map(k => krow(k, k.pv, fmt(k.pv))));
+  ranked(box, "Most electoral votes, all runs", "", K.slice().sort((a, b) => b.ev - a.ev).map(k => krow(k, k.ev, fmt(k.ev))));
+  ranked(box, "Most votes without ever being president", "", K.filter(k => !k.pres && k.pv).sort((a, b) => b.pv - a.pv).map(k => krow(k, k.pv, fmt(k.pv))));
+  ranked(box, "Most runs", "As a major candidate or one who won electoral votes.", K.slice().sort((a, b) => b.runs - a.runs || b.wins - a.wins).map(k => ({...krow(k, k.runs, `${k.runs} (won ${k.wins})`)})));
+
+  box = section("States", "Every election each state took part in (states only from the year they first voted; D.C. from 1964). Maine's and Nebraska's statewide winner is counted.");
+  const S = R.states, srow = (s, value, text, sub) => ({label: s.n, sub, value, text, color: "#22365e"});
+  ranked(box, "Picked the winner most often", "Share of elections in which the state voted for the candidate who became president.", S.slice().sort((a, b) => b.won / b.el - a.won / a.el || b.el - a.el).map(s => srow(s, s.won / s.el, pct(s.won / s.el), `${s.won} of ${s.el} · last missed ${s.miss.length ? s.miss[s.miss.length - 1] : "never"}`)));
+  ranked(box, "Picked the winner most times", "", S.slice().sort((a, b) => b.won - a.won).map(s => srow(s, s.won, s.won, `of ${s.el} elections`)));
+  ranked(box, "Longest current streak picking the winner", "", S.filter(s => s.streak).sort((a, b) => b.streak - a.streak).map(s => srow(s, s.streak, s.streak, `longest ever ${s.lstreak}`)));
+  ranked(box, "Longest streak ever picking the winner", "", S.slice().sort((a, b) => b.lstreak - a.lstreak).map(s => srow(s, s.lstreak, s.lstreak, `${s.won} of ${s.el} overall`)));
+  ranked(box, "Most votes cast, all elections", "", S.slice().sort((a, b) => b.tv - a.tv).map(s => srow(s, s.tv, fmt(s.tv), `most in ${s.maxy}: ${fmt(s.maxv)}`)));
+  ranked(box, "Most votes cast in one election", "", S.slice().sort((a, b) => b.maxv - a.maxv).map(s => srow(s, s.maxv, fmt(s.maxv), `${s.maxy}`)));
+  ranked(box, "Most votes for one candidate in a state", "", S.filter(s => s.best).sort((a, b) => b.best[0] - a.best[0]).map(s => srow(s, s.best[0], fmt(s.best[0]), `${s.best[1]}, ${s.best[2]}`)));
+  ranked(box, "Most votes cast without a president born there", "All elections; birthplaces as on the Presidents page.", S.filter(s => !s.born.length).sort((a, b) => b.tv - a.tv).map(s => srow(s, s.tv, fmt(s.tv), `${s.won} of ${s.el} times for the winner`)));
+  ranked(box, "Most presidents born there", "Andrew Jackson's Waxhaws birthplace is counted for South Carolina, as he said himself; North Carolina also claims it.", S.filter(s => s.born.length).sort((a, b) => b.born.length - a.born.length).map(s => srow(s, s.born.length, s.born.length, s.born.map(n => n.split(" ").pop()).join(", "))));
+  main.append("div").attr("class", "about").html(`Sources: the site's own election data (see the README): national popular and electoral votes as on the Past Elections pages; state winners and votes cast from the same files (2024 from the official results). Electoral votes are as cast, so faithless electors count where they went (2016: Trump 304, Clinton 227). In 1824 Andrew Jackson led in popular and electoral votes, but the House chose John Quincy Adams. Third-party candidates whose national vote the site only has combined with other minor candidates (for example Theodore Roosevelt in 1912 and Ross Perot in 1992) appear in the electoral-vote lists only.`);
+});
+</script>
+</body>
+</html>

@@ -32,6 +32,7 @@ ap.add_argument("--ia-prec", help="dir of Iowa precinct GeoJSON pages (no licens
 ap.add_argument("--tn-prec", help="dir of Tennessee Nov 2024 precinct GeoJSON pages (no license stated)")
 ap.add_argument("--layer", action="append", default=[], metavar="ST=PATH",
                 help="a state's own precinct layer: CA (dir of SWDB srprec_<ccc>.zip), WA (SoS zip), HI/ID/IN/AR/MT/OR (dirs of GeoJSON pages)")
+ap.add_argument("--king", help="King County Elections' Nov 2024 final precinct results CSV (data.kingcounty.gov uuda-pmuy)")
 ap.add_argument("states", nargs="*")
 A = ap.parse_args()
 LAYER = dict(x.split("=", 1) for x in A.layer)
@@ -249,6 +250,25 @@ def read_layer(st, fips, path):
     return recs, geoms, LAYER_SOURCE[st]
 
 
+def king_rows(d):
+    """MEDSL files all of King County, WA as one row ("9917"); use King County Elections' own precinct results."""
+    import csv
+    race = "President and Vice President of the United States President and Vice President of the United States"
+    skip = {"Registered Voters", "Times Counted", "Times Under Voted", "Times Over Voted"}
+    v = collections.OrderedDict()
+    for r in csv.DictReader(open(A.king, encoding="utf-8-sig")):
+        if r["Race"] != race or r["CounterType"] in skip:
+            continue
+        x = v.setdefault(r["Precinct"], [0, 0, 0])
+        n = int(r["SumOfCount"] or 0)
+        x[0 if r["CounterType"].startswith("Donald J. Trump") else 1 if r["CounterType"].startswith("Kamala D. Harris") else 2] += n
+    old = [x for x in d["rows"] if x[0] == "53033"]
+    new = [["53033", "KING", k, a, b, c] for k, (a, b, c) in v.items() if a + b + c]
+    print("King County: %d MEDSL row(s) -> %d precincts; R %d/%d, D %d/%d" % (
+        len(old), len(new), sum(x[3] for x in new), sum(x[3] for x in old), sum(x[4] for x in new), sum(x[4] for x in old)))
+    d["rows"] = [x for x in d["rows"] if x[0] != "53033"] + new
+
+
 def merge_rows(st, d, recs):
     """California files mail ballots as "<precinct>A" (LA "<precinct>A" after a letter, Alpine "_A") and Hawaii
     its voter service centers as "<precinct> VSC": fold them into the reporting precinct the shapes use."""
@@ -320,6 +340,8 @@ for st in A.states or sorted(allrows):
     d = allrows[st]
     recs, geoms, source = read_shapes(st, d["fips"])
     merge_rows(st, d, recs)
+    if st == "WA" and A.king:
+        king_rows(d)
     if st in LAYER:
         recs, geoms = best_per_county(st, d, recs, geoms)
     rows = d["rows"]

@@ -26,6 +26,9 @@ ap.add_argument("rows"); ap.add_argument("vtd_dir"); ap.add_argument("county_zip
 ap.add_argument("--cousub"); ap.add_argument("--cousub-shp"); ap.add_argument("--mi2024")
 ap.add_argument("--nyc-ed", help="dir of NYC election district GeoJSON pages (DCP)")
 ap.add_argument("--ut-vista", help="dir of Utah VISTA ballot area GeoJSON pages (UGRC)")
+ap.add_argument("--nys-ed", help="dir of New York State election district GeoJSON pages (no license stated)")
+ap.add_argument("--ia-prec", help="dir of Iowa precinct GeoJSON pages (no license stated)")
+ap.add_argument("--tn-prec", help="dir of Tennessee Nov 2024 precinct GeoJSON pages (no license stated)")
 ap.add_argument("states", nargs="*")
 A = ap.parse_args()
 if A.cousub:
@@ -44,7 +47,7 @@ ct_polys = []
 county_polys = collections.defaultdict(list)  # state fips -> [(county fips, polygon)]
 for sr in cz.iterShapeRecords():
     rec = dict(zip(cn, sr.record))
-    if rec["STATEFP"] in ("09", "36", "49"):
+    if rec["STATEFP"] in ("09", "19", "36", "47", "49"):
         g = shape(sr.shape.__geo_interface__)
         county_polys[rec["STATEFP"]].append((rec["GEOID"], g))
         if rec["STATEFP"] == "09":
@@ -117,6 +120,22 @@ def read_shapes(st, fips):
                          "SubPrecinctID": q.get("SubPrecinctID"), "_official": 1})
             geoms.append(f["geometry"])
         return recs, geoms, "Utah VISTA"
+    if st in ("IA", "TN") and (A.ia_prec if st == "IA" else A.tn_prec):
+        recs, geoms = [], []
+        for f in geojson_pages(A.ia_prec if st == "IA" else A.tn_prec):
+            q = f["properties"]
+            c = county_at(fips, shape(f["geometry"]))
+            if not c:
+                continue
+            if st == "IA":
+                nm, code = q.get("PctNameOfficial") or q.get("Label") or "", (q.get("PCTID_TXT") or "").split("-")[-1]
+            else:
+                nm = q.get("VOTINGPRECINCT") or ""
+                code = nm.split(" ")[0]
+            recs.append({"GEOID20": st + str(len(recs)), "NAME20": nm, "STATEFP20": fips,
+                         "COUNTYFP20": c[2:], "VTDST20": code})
+            geoms.append(f["geometry"])
+        return recs, geoms, "Iowa precincts" if st == "IA" else "Tennessee 2024"
     p = os.path.join(A.vtd_dir, fips + ".zip")
     if not (os.path.exists(p) and os.path.getsize(p) > 100000):
         return [], [], None
@@ -126,6 +145,8 @@ def read_shapes(st, fips):
     NYC = ("36005", "36047", "36061", "36081", "36085")
     for sr in r.iterShapeRecords():
         rec = dict(zip(names, sr.record))
+        if st == "NY" and A.nys_ed:
+            continue  # upstate: the State's election districts; NYC: below
         if st == "NY" and A.nyc_ed and rec["STATEFP20"] + rec["COUNTYFP20"] in NYC:
             continue  # New York City: the Board of Elections' election districts instead
         recs.append(rec)
@@ -139,6 +160,19 @@ def read_shapes(st, fips):
             recs.append({"GEOID20": f"NYC{ed}", "NAME20": f"Election District {ed % 1000}, Assembly District {ed // 1000}",
                          "STATEFP20": "36", "COUNTYFP20": c[2:], "VTDST20": str(ed), "ElectDist": ed, "_official": 1})
             geoms.append(f["geometry"])
+        if A.nys_ed:
+            for f in geojson_pages(A.nys_ed):
+                q = f["properties"]
+                if q.get("County") in ("Kings", "Queens", "Bronx", "New York", "Richmond"):
+                    continue
+                c = county_at("36", shape(f["geometry"]))
+                if not c or c in NYC:
+                    continue
+                nm = q.get("Election_District") or ""
+                recs.append({"GEOID20": "NYS" + str(len(recs)), "NAME20": nm, "STATEFP20": "36",
+                             "COUNTYFP20": c[2:], "VTDST20": (re.findall(r"\d+", nm) or [""])[-1]})
+                geoms.append(f["geometry"])
+            return recs, geoms, "New York State + NYC"
         return recs, geoms, "Census 2020 + NYC"
     return recs, geoms, "Census 2020"
 

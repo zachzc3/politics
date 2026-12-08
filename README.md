@@ -25,6 +25,9 @@ Live page: https://zachzc3.github.io/politics/
 | Michigan precinct shapes | State of Michigan, [2024 Voting Precincts](https://gis-michigan.opendata.arcgis.com/) (Bureau of Elections) | Public record: "no restrictions on the use, reproduction, or distribution" |
 | New York City precinct shapes | NYC Department of City Planning, Election Districts (Board of Elections boundaries), [NYC Open Data h2n3-98hq](https://data.cityofnewyork.us/d/h2n3-98hq), downloaded from DCP's ArcGIS service | NYC Open Data terms of use (free to use) |
 | Utah precinct shapes | Utah Geospatial Resource Center (UGRC), [Utah Vista Ballot Areas](https://opendata.gis.utah.gov/) (county clerks via the Lt. Governor's VISTA system) | CC BY 4.0 |
+| New York State precinct shapes (outside NYC) | NYS Office of Information Technology Services GIS, [NYS Elections Districts and Polling Locations](https://services6.arcgis.com/EbVsqZ18sv1kVJ3k/arcgis/rest/services/NYS_Elections_Districts_and_Polling_Locations/FeatureServer/4), layer "Election Districts" | **No license stated**; used at the site owner's decision |
+| Iowa precinct shapes | Iowa Secretary of State and Legislative Services Agency, [State of Iowa Precinct Boundaries](https://services.arcgis.com/vPD5PVLI6sfkZ5E4/arcgis/rest/services/Iowa_Precincts/FeatureServer/0) (January 2024 release) | **No license stated**; used at the site owner's decision |
+| Tennessee precinct shapes | Tennessee Comptroller, Office of Local Government, [Tennessee Historical Voting Precincts](https://services2.arcgis.com/63Ka7QbNqm4NLbeo/arcgis/rest/services/Tennessee_Historical_Voting_Precincts/FeatureServer/19), November 2024 State General layer | **No license stated**; used at the site owner's decision |
 | Town shapes and names (for the fill and for Michigan) | Census Bureau `cb_2024_SS_cousub_500k` (CT, MA, ME, NH, RI, VT, WI) and `national_cousub2020.txt` | Public domain |
 | State, county and Alaska house-district shapes | U.S. Census Bureau cartographic boundary files: `cb_2024_us_state_500k`, `cb_2024_us_county_500k`, `cb_2024_02_sldl_500k` | Public domain |
 | Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
@@ -39,7 +42,12 @@ Michigan is drawn on the state's own 2024 precinct boundaries, matched by townsh
 number: 97% of its votes are on the map, and the rest are absentee counting boards (mostly Detroit's), which have
 no area. New York City uses the Board of Elections' election districts (matched exactly: "001/23" is election district
 1 of Assembly District 23), and Utah its VISTA ballot areas (precinct and subprecinct codes; a precinct reported whole
-takes all its subprecincts). Both are the current releases, which may differ in places from 2024. Everywhere else:
+takes all its subprecincts). Both are the current releases, which may differ in places from 2024. The rest of New
+York uses the State's election districts, Iowa the State's precinct boundaries (January 2024) and Tennessee the
+Comptroller's November 2024 precincts; these are matched by the same name and code keys as below, plus leading
+precinct codes ("06 Green School" = "06"), Assembly and election district numbers (Nassau "220067" = "AD 20 ED 67")
+and abbreviated town names ("ALDN 001" = "Alden 1"). These three layers state no license; the site owner chose to
+use them. Coverage: New York 89%, Tennessee 84%, Iowa 79% of votes. Everywhere else:
 
 No openly licensed 2024 precinct boundary file covers the country (VEST has not released 2024; the NYT precinct map
 is not licensed for reuse). So precinct returns (2024) are drawn on the Census Bureau's 2020 voting districts:
@@ -55,8 +63,7 @@ is not licensed for reuse). So precinct returns (2024) are drawn on the Census B
   else the same county; its tooltip says so. It is gray only where nothing nearby is unmatched. The county page shows how much of the vote is on the map.
 - How well this works depends on how much a state renumbered its precincts since 2020: from about 95% of votes
   mapped (Maryland, Minnesota, South Carolina, New Hampshire, D.C.) and 78–90% (Michigan, Wisconsin, Texas, Ohio,
-  Virginia) down to about 8% in New York, whose 2020 districts carry only bare numbers that the 2024 returns do not
-  use, and under 40% in states that renumbered or merged precincts (Alabama, Iowa, Missouri, New Mexico, Utah).
+  Virginia) down to under 40% in states that renumbered or merged precincts (Alabama, Missouri, New Mexico).
   `data/p/index.json` lists the share for every state.
 - California, Hawaii and Oregon have no voting-district file on this site (Hawaii and Oregon have none in the 2020
   release; the Census server refused California's), so their precincts are listed but not mapped.
@@ -74,7 +81,8 @@ arguments. Needs Python 3.11 with `shapely`, `pyshp`, `topojson` and `openpyxl`.
 ```
 python -I scripts/extract_medsl.py <dl>/dl_medsl <dl>/pres_rows.json          # unzipped MEDSL files in <dl>/dl_medsl/x/<st>/
 python -I scripts/build_base.py <dl> <dl>/pres_rows.json .                   # data/geo.json, data/results.json
-python -I scripts/build_precincts.py --cousub <dl>/dl_cousub/national_cousub2020.txt --cousub-shp <dl>/dl_cousub/shp     --mi2024 <dl>/dl_mi2024 <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip . [ST ...]   # data/p/<ST>.json
-# <dl>/dl_mi2024/p*.json: the Michigan layer's REST query (MapServer/9, outSR=4326, f=geojson) in pages of 1000
+python -I scripts/build_precincts.py --cousub <dl>/dl_cousub/national_cousub2020.txt --cousub-shp <dl>/dl_cousub/shp     --mi2024 <dl>/dl_mi2024 --nyc-ed <dl>/dl_nyc --ut-vista <dl>/dl_ut --nys-ed <dl>/dl_nys --ia-prec <dl>/dl_ia --tn-prec <dl>/dl_tn <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip . [ST ...]   # data/p/<ST>.json
+# <dl>/dl_mi2024/p*.json: the Michigan layer's REST query (MapServer/9, outSR=4326, f=geojson) in pages of 1000;
+# dl_nyc, dl_ut, dl_nys, dl_ia, dl_tn are the same kind of pages from the layers in the sources table
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

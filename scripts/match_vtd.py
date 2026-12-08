@@ -131,7 +131,7 @@ def match(prec, vtds):
         if i in out:
             continue
         base = re.sub(r"^\d+_", "", n.strip())
-        parts = [x for x in re.split(r"\s*(?:/|,|&|\+|AND)\s*", base.upper()) if x.strip()]
+        parts = [x for x in re.split(r"\s*(?:/|,|&|\+|\bAND\b)\s*", base.upper()) if x.strip()]
         if len(parts) < 2:
             continue
         gs, prev_words = [], []
@@ -153,7 +153,78 @@ def match(prec, vtds):
         if gs and len(set(gs)) == len(gs):
             out[i] = gs
             used.update(gs)
+    late_pass(prec, vtds, out, used)
     return out
+
+
+def _lead(name):
+    """Leading precinct code: '06 Green School' -> {'6'}, '12-2 Station Camp' -> {'122', '1202'}, 'A01 Allerton' -> {'A1'}."""
+    m = re.match(r"^\s*([A-Z]?\d+[A-Z]?)(?:-(\d+))?(?=\s|$)", name.upper())
+    if not m:
+        return set()
+    a, b = m.group(1), m.group(2)
+    if b:
+        da = re.sub(r"\D", "", a)
+        return {compact(a + b), str(int(da) * 100 + int(b))} if da == a else set()
+    return {compact(a)}
+
+
+def _abbr_parts(name):
+    """('ALDN', (1,)) from 'ALDN 001'; ('ARCADIA', (10,)) from 'Town of Arcadia 10 LD 1' or 'ARCADIA - 10TH'."""
+    s = re.sub(r"\bL\.?D\.?:?\s*\d+", " ", name.upper())          # legislative district suffix
+    s = re.sub(r"(\d+)(?:ST|ND|RD|TH)\b", r"\1", s)                  # ordinals
+    s = re.sub(r"^\s*\d+\s+(?=[A-Z])", "", s)                          # leading county code "0101 DU-01"
+    t = loose(toks(s))
+    w = "".join(x for x in t if not x.isdigit())
+    n = tuple(sorted(int(x) for x in t if x.isdigit()))
+    return (w, n) if w and n else None
+
+
+def _abbrev_of(a, b):
+    """a is b with letters dropped (ALDN/ALDEN, AN/ANDES, DU/DUANESBURG), same first letter."""
+    if not a or not b or a[0] != b[0] or len(a) > len(b):
+        return False
+    it = iter(b)
+    return all(ch in it for ch in a)
+
+
+def _adeds(name, is_row):
+    if is_row:
+        d = name.strip()
+        return (int(d[-5:-3]), int(d[-3:])) if re.fullmatch(r"\d{5,6}", d) else None
+    m = re.search(r"\bAD\s*(\d+)\s*ED\s*(\d+)", name.upper())
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def late_pass(prec, vtds, out, used):
+    """Weaker keys, tried only on what the main kinds left, still one-to-one:
+    a shared leading code, 'Assembly District + Election District', and abbreviated town + number."""
+    for test in ("lead", "aded", "abbr"):
+        rows = [(i, n) for i, n, _ in prec if i not in out]
+        shapes = [(g, n) for g, n, _ in vtds if g not in used]
+        cand = {}
+        for i, n in rows:
+            if test == "lead":
+                k = _lead(n)
+                cand[i] = {g for g, m in shapes if k & _lead(m)} if k else set()
+            elif test == "aded":
+                k = _adeds(n, True)
+                cand[i] = {g for g, m in shapes if k and _adeds(m, False) == k}
+            else:
+                k = _abbr_parts(n)
+                cand[i] = set()
+                if k:
+                    for g, m in shapes:
+                        q = _abbr_parts(m)
+                        if q and q[1] == k[1] and (_abbrev_of(k[0], q[0]) or _abbrev_of(q[0], k[0])):
+                            cand[i].add(g)
+        back = collections.Counter(g for c in cand.values() for g in c)
+        for i, c in cand.items():
+            if len(c) == 1:
+                g = next(iter(c))
+                if back[g] == 1 and g not in used:
+                    out[i] = g
+                    used.add(g)
 
 
 TOWN_STATES = ("CT", "MA", "ME", "NH", "RI", "VT", "AK", "WI")

@@ -165,7 +165,7 @@ footer li{margin:3px 0}
     <li><b>States:</b> official certified totals compiled by the MIT Election Data + Science Lab (MEDSL), CC0. Electoral votes as cast (Maine and Nebraska split by district).</li>
     <li><b>Counties:</b> Tony McGovern's county-level results (MIT License). Alaska reports by state house district, so its "counties" are the 40 districts; Connecticut uses its nine planning regions. The 2020 comparison uses the same source.</li>
     <li><b>Metro areas:</b> county results summed over the Census Bureau's 2023 metropolitan and micropolitan statistical area (CBSA) delineations. Alaska's boroughs are summed from precinct returns.</li>
-    <li><b>Precincts:</b> MEDSL 2024 precinct returns (CC0), drawn on the Census Bureau's 2020 voting districts (public domain). The precinct lines of 2024 differ from 2020's in many places, so precincts are matched by name and code (a precinct that merged several 2020 districts is drawn on all of them); those that do not match are still listed in the county's table but have no shape, and 2020 districts without a 2024 match are hatched with the combined result of the unmatched precincts in the same town (Michigan, Wisconsin, New England) or county, or left gray where there are none. Michigan uses the State of Michigan's own 2024 precinct boundaries (public record, no restrictions), New York City the Board of Elections' election districts (NYC Open Data) and Utah its VISTA ballot areas (UGRC, CC BY 4.0). California, Hawaii and Oregon have no Census voting districts on this site, so their precincts are listed only. Louisiana's early votes are reported by parish only, so its precinct numbers leave them out; Indiana's precinct files include some double-reported batches.</li>
+    <li><b>Precincts:</b> MEDSL 2024 precinct returns (CC0), drawn on the Census Bureau's 2020 voting districts (public domain). The precinct lines of 2024 differ from 2020's in many places, so precincts are matched by name and code (a precinct that merged several 2020 districts is drawn on all of them); those that do not match are still listed in the county's table but have no shape, and 2020 districts without a 2024 match are hatched with the combined result of the unmatched precincts in the same town (Michigan, Wisconsin, New England) or county, or left gray where there are none. Michigan uses the State of Michigan's own 2024 precinct boundaries (public record, no restrictions), New York City the Board of Elections' election districts (NYC Open Data) and Utah its VISTA ballot areas (UGRC, CC BY 4.0). The rest of New York uses the State's election districts (NYS ITS), Iowa the Secretary of State's precinct boundaries and Tennessee the Comptroller's November 2024 precincts; these three state layers do not state a license and are used at the site owner's decision. California, Hawaii and Oregon have no Census voting districts on this site, so their precincts are listed only. Louisiana's early votes are reported by parish only, so its precinct numbers leave them out; Indiana's precinct files include some double-reported batches.</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
   <p>Sources, licenses and build scripts: <a href="https://github.com/zachzc3/politics">github.com/zachzc3/politics</a>.</p>
@@ -470,7 +470,8 @@ async function loadPrec(po) {
         f.grp = r < 0 && f.properties.g >= 0 ? groups[f.properties.g] : null;
       }
     }
-    const shape = d.source === "Michigan 2024" ? "2024 precinct" : d.source === "Utah VISTA" ? "ballot area" : "2020 voting district";
+    const shape = {"Michigan 2024": "2024 precinct", "Utah VISTA": "ballot area", "Iowa precincts": "precinct",
+      "Tennessee 2024": "2024 precinct", "New York State + NYC": "election district"}[d.source] || "2020 voting district";
     return (PREC[po] = {rows, feats, shape, source: d.source});
   } finally { loading(false); }
 }
@@ -487,6 +488,10 @@ function shapeNote(row, P) {
   if (P.source === "Michigan 2024") return "Shape: the State of Michigan's 2024 precinct boundary";
   if (/^Election District /.test(f.properties.n)) return `Shape: NYC Board of Elections ${f.properties.n}`;
   if (P.source === "Utah VISTA") return `Shape: Utah ballot area${row.feats.length > 1 ? "s" : ""} ${names}`;
+  const pl = row.feats.length > 1 ? "s" : "";
+  if (P.source === "New York State + NYC") return `Shape: New York State election district${pl} ${names}`;
+  if (P.source === "Iowa precincts") return `Shape: Iowa precinct${pl} ${names} (Secretary of State)`;
+  if (P.source === "Tennessee 2024") return `Shape: Tennessee Nov 2024 precinct${pl} ${names} (Comptroller)`;
   return `Shape: 2020 Census voting district${row.feats.length > 1 ? "s" : ""} ${names}`;
 }
 const HATCH = "Combined result of unmatched precincts in the town or county";
@@ -522,6 +527,9 @@ async function viewCounty() {
   if (P.source === "Michigan 2024") notes.push("Shapes: State of Michigan 2024 voting precincts.");
   if (P.source === "Utah VISTA") notes.push("Shapes: Utah VISTA ballot areas (current release).");
   if (feats.some(f => /^Election District /.test(f.properties.n))) notes.push("Shapes: NYC Board of Elections election districts.");
+  else if (P.source === "New York State + NYC") notes.push("Shapes: New York State election districts (NYS ITS).");
+  if (P.source === "Iowa precincts") notes.push("Shapes: Iowa precinct boundaries (Secretary of State, Legislative Services Agency).");
+  if (P.source === "Tennessee 2024") notes.push("Shapes: Tennessee November 2024 voting precincts (Comptroller, Office of Local Government).");
   if (r && sum && Math.abs(sum - r.T) / r.T > 0.02) notes.push(`Precinct returns add up to ${fmt(sum)} votes, ${pct(sum / r.T)} of the county total.`);
   if (!rows.length) notes.push("No precinct returns for this county.");
   d3.select("#mapnote").text(notes.join(" "));

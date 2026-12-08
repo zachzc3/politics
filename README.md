@@ -39,7 +39,7 @@ Live page: https://zachzc3.github.io/politics/
   arena up to about 22,500; the nearest U.S. stadium above that. Other choices: always carriers, always 747s, the county
   closest in population, or a line of people 2 feet apart. The share of all votes cast is always shown beside the count.
 - **Swingometer** (`swing.html`, 2024, 2020 or 2016; `swing.html#2020` opens a year): five groups of voters (white without a degree, white with one, Black,
-  Hispanic, Asian and other), each split into men and women, with vote and turnout sliders for each group and for men and women, redrawing the electoral map, the popular
+  Hispanic, Asian and other), each split into men and women, with vote and turnout sliders for each group and for men and women, and "make … vote like …" to give any groups another state's (or the nation's) vote, for one state or all, redrawing the electoral map, the popular
   vote and a state table, by state or by county. It starts at the real result of the chosen year in every state and county; see
   "How this works" on the page.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to

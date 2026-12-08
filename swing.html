@@ -81,6 +81,9 @@ td .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right
 #tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9;min-width:220px}
 #tip .t{font-weight:700} #tip .r{display:flex;justify-content:space-between;gap:12px}
 .stcard{margin-top:12px;padding:12px 14px}
+.like{font-size:12.5px;background:#f3f1ea;border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin:4px 0 10px;line-height:2}
+.like select{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:1px 4px;background:#fff;max-width:200px}
+.like label{white-space:nowrap;color:var(--muted)}
 h2.sexh{font-size:14px;margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--line)}
 .grp.sexg{background:#f7f5fb}.grp .hd small{font-weight:400;color:var(--muted)}
 .stcard .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -111,6 +114,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
     <h2>Demographic groups</h2>
     <div class="ex">Sliders show the national figure; every state moves by the same amount from where it really was.</div>
     <div class="btns"><button id="reset">Reset to the real result</button><button data-p="exit">Exit poll as published</button><button data-p="r5">Every group 5 points redder</button><button data-p="d5">Every group 5 points bluer</button><button data-p="t20">Black turnout +5 points</button></div>
+    <div class="like" id="nlike"></div>
     <div id="groups"></div>
   </div>
   <div>
@@ -130,6 +134,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
   <p id="start"><b>Starting point.</b> Each group's 2024 vote is the national exit poll (National Election Pool / Edison Research, as published by NBC News, CNN and CBS News; summarized by the Roper Center): white non-college Harris 32%, Trump 66%; white college 53–45; Black 86–13; Hispanic 51–46; Asian 55–40 and other 41–55. How many citizens are in each group in each state, and how many voted, comes from the Census Bureau's November 2024 Current Population Survey (Table 4b), with white citizens split by degree using the American Community Survey 2020–24 (table C15002H); college-educated whites vote at 1.38 times the rate of other whites (CPS Table 5). Each state's turnout is then scaled to its real vote total, and the groups' votes are moved by one state-wide amount (smaller for Black voters, whose vote varies less from state to state) until the state comes out exactly as it really voted. So the sliders start at the real 2024 map, and the national numbers they show land close to the exit poll.</p>
   <p><b>Counties.</b> The Counties map starts every county where it really voted: each county takes its state's group turnout and vote, adjusted by one turnout factor and one vote offset so its total and its margin match, using the Census Bureau's citizen voting-age population by race for the county (ACS 2020–24 for 2024, 2016–20 for 2020, 2012–16 for 2016) and its white residents' college share (ACS 2020–24 for every year). Then the same sliders move it. Small counties rest on small samples, so treat them loosely.</p>
   <p id="sexp"><b>Men and women.</b></p>
+  <p><b>Vote like another state.</b> "Make … vote like …" (above the sliders for every state at once, or in a state's panel for that state) gives the chosen groups the same vote as those groups' real estimate in the other state (or the whole country), and optionally the same turnout, with each state keeping its own mix of groups, men and women. Estimates for groups that are small in a state (say, Black voters in Vermont) rest on thin data.</p>
   <p><b>One state.</b> Click a state (or a county, or a name in the table) to see the model's estimate of its groups: share of citizens and of voters, turnout and vote. Its sliders move that state only, on top of the national sliders; "Reset to the real result" clears them.</p>
   <p><b>Moving a slider.</b> The vote slider sets the group's national Democratic share; every state's group moves by the same amount on a log-odds scale (a 5-point move is a bit smaller where the group was already lopsided). Third-party shares stay as they were. The turnout slider multiplies every state's turnout for that group by the same factor. Maine's and Nebraska's districts move with their state, by the same amount on a log-odds scale.</p>
   <p><b>Limits.</b> Exit polls and the CPS are surveys, and the exit poll overstates college graduates; this is a guesstimate for exploring "what if", not a forecast. Inspired by the Cook Political Report's swingometer; no Cook data or code is used.</p>
@@ -139,7 +144,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261214c";
+const DV = "?v=20261214d";
 const fmt = d3.format(","), pct = d3.format(".1%");
 const sig = x => 1 / (1 + Math.exp(-x)), logit = p => Math.log(p / (1 - p));
 const NEUT = "#f4f1ec";
@@ -349,7 +354,8 @@ function openPanel(f) {
   OPEN = f; const d = SW.states[f];
   const box = d3.select("#stcard").property("hidden", false).html(`<div class="top"><h2>${d.n} · ${d.ev} electoral votes</h2><span class="res" id="pres"></span>
     <span><button class="x" id="pclear">Clear this state's changes</button> <button class="x" id="pclose">Close</button></span></div>
-    <div class="ex">Estimated breakdown under the current sliders. Moving these changes ${d.n} only, on top of the national sliders (its counties${d.po === "ME" || d.po === "NE" ? " and districts" : ""} move with it).</div><div class="pg" id="pg"></div>`);
+    <div class="ex">Estimated breakdown under the current sliders. Moving these changes ${d.n} only, on top of the national sliders (its counties${d.po === "ME" || d.po === "NE" ? " and districts" : ""} move with it).</div><div class="like" id="plike"></div><div class="pg" id="pg"></div>`);
+  likeCtl(d3.select("#plike"), "p", f, (sc, T, turn) => applyLike([f], sc, T, turn));
   const pg = d3.select("#pg");
   for (let j = 0; j < NS; j++) slotCard(pg, j, "p", x => setAdj(f, j, "h", x), x => setAdj(f, j, "t", x));
   d3.select("#pclear").on("click", () => { delete ADJ[f]; update(); });
@@ -357,7 +363,8 @@ function openPanel(f) {
   update();
   document.getElementById("stcard").scrollIntoView({behavior: "smooth", block: "nearest"});
 }
-function setAdj(f, j, kind, x) {   // solve this state's own offset for slot j so the slot lands on x
+function setAdj(f, j, kind, x) { solveAdj(f, j, kind, x); update(); }
+function solveAdj(f, j, kind, x) {   // solve this state's own offset for slot j so the slot lands on x
   const a = ADJ[f] || (ADJ[f] = ZERO());
   const val = () => { const q = stateOf(f, SHIFT, a).g[j]; return kind === "t" ? q.v / q.c : q.h / q.v; };
   let lo = kind === "t" ? Math.log(0.02) : -12, hi = kind === "t" ? Math.log(50) : 12;
@@ -366,7 +373,33 @@ function setAdj(f, j, kind, x) {   // solve this state's own offset for slot j s
     if (kind === "t") a[j].k = Math.exp(m); else a[j].dl = m;
     if (val() < x) lo = m; else hi = m;
   }
+}
+// "Vote like": give the chosen groups of some states the real vote (and optionally turnout) of another state's same groups, or the nation's.
+const SCOPES = [["all", "all groups", [0, 1, 2, 3, 4]], ["w", "white voters", [0, 1]], ["0", "white non-college voters", [0]], ["1", "white college voters", [1]],
+  ["2", "Black voters", [2]], ["3", "Hispanic voters", [3]], ["4", "Asian and other voters", [4]], ["nw", "non-white voters", [2, 3, 4]]];
+function likeTarget(T, j) { const q = T === "US" ? BASE[j] : BASES[T].g[j]; return {h: q.h / q.v, t: q.v / q.c}; }
+function applyLike(states, scope, T, turn) {
+  const slots = SCOPES.find(x => x[0] === scope)[2];
+  for (const f of states) {
+    if (!T) { if (ADJ[f]) slots.forEach(j => { ADJ[f][j] = {dl: 0, k: 1}; }); continue; }
+    if (f === T) { if (ADJ[f]) slots.forEach(j => { ADJ[f][j] = {dl: 0, k: 1}; }); continue; }
+    for (const j of slots) {
+      const x = likeTarget(T, j);
+      if (ADJ[f]) ADJ[f][j] = {dl: 0, k: 1};
+      if (turn) solveAdj(f, j, "t", x.t);
+      solveAdj(f, j, "h", x.h);
+    }
+  }
+  for (const f of states) if (ADJ[f] && ADJ[f].every(x => x.dl === 0 && x.k === 1)) delete ADJ[f];
   update();
+}
+function likeCtl(box, pre, self, onGo) {
+  const opts = Object.entries(SW.states).sort((a, b) => a[1].n.localeCompare(b[1].n)).filter(([f]) => f !== self).map(([f, d]) => `<option value="${f}">${d.n}</option>`).join("");
+  box.html(`Make <select id="${pre}lg">${SCOPES.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select>
+    vote like <select id="${pre}ls"><option value="">${self ? "they really did" : "they really did (each state)"}</option><option value="US">the whole country</option>${opts}</select>
+    <label><input type="checkbox" id="${pre}lt"> and turn out like them</label>`);
+  const go = () => onGo(d3.select(`#${pre}lg`).property("value"), d3.select(`#${pre}ls`).property("value"), d3.select(`#${pre}lt`).property("checked"));
+  box.selectAll("select, input").on("change", go);
 }
 function refreshPanel() {
   const f = OPEN, s = LASTS[f];
@@ -399,14 +432,16 @@ async function setYear(y) {
   CF = null; svg.selectAll("*").remove(); ADJ = {}; OPEN = null; d3.select("#stcard").property("hidden", true);
   buildCells();
   const B = runShift(ZERO(), false); BASES = B; BASE = nationalOf(B);
-  groupsUI(); cur = resetVals(); setSliders(); update();
+  groupsUI(); cur = resetVals(); setSliders();
+  likeCtl(d3.select("#nlike"), "n", null, (sc, T, turn) => applyLike(Object.keys(SW.states), sc, T, turn));
+  update();
 }
 d3.json("data/geo.json" + DV).then(geo => {
   GEO = geo;
   d3.selectAll("#layer button").on("click", function () { layer = this.dataset.l; d3.selectAll("#layer button").classed("on", b => false); d3.select(this).classed("on", true); CF = null; svg.selectAll("*").remove(); update(); });
   d3.selectAll("#years button").on("click", function () { setYear(this.dataset.y); });
   FEATS = topojson.feature(geo, geo.objects.states).features.map(rewind).map(f => { f.id = f.properties.i; return f; });
-  d3.select("#reset").on("click", () => { ADJ = {}; cur = resetVals(); setSliders(); update(); });
+  d3.select("#reset").on("click", () => { ADJ = {}; cur = resetVals(); setSliders(); d3.select("#nls").property("value", ""); update(); });
   d3.selectAll(".btns button[data-p]").on("click", function () {
     const p = this.dataset.p; cur = resetVals();
     if (p === "exit") SW.groups.forEach((g, i) => cur[i].h = g.exit[0]);

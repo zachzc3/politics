@@ -36,6 +36,9 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .evbar div{height:100%}
 .evbar .mark{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .need{color:var(--muted);font-size:12px;text-align:center}
+.tiprow{grid-column:1/-1;color:var(--muted);font-size:12.5px;text-align:center;margin-top:-4px}
+.tiprow b{color:var(--ink)}
+.tiprow span[title]{border-bottom:1px dotted #aaa;cursor:help}
 /* nav */
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
@@ -206,6 +209,7 @@ footer li{margin:3px 0}
     <li><b>Precincts:</b> 2024 precinct boundaries with their 2024 general-election results from the <a href="https://redistrictingdatahub.org/">Redistricting Data Hub</a> (RDH), which compiles them from state and county election offices, OpenElections and VEST-style processing; each state's file lists its own sources. Every precinct shape carries its own result. Where a county reports some votes (such as absentee or early) only countywide, the Hub spreads them over that county's precincts, so those precinct numbers are estimates. RDH files are downloaded with an RDH account under the Hub's terms of use; the files state no open license and are used at the site owner's decision, with credit to the Hub. D.C. still uses MEDSL 2024 precinct returns (CC0) matched to the Census Bureau's 2020 voting districts.</li>
     <li><b>Past elections (1868–2020):</b> county returns from Javier Algara and Isaac Amlani's county-level presidential returns (Harvard Dataverse, <a href="https://doi.org/10.7910/DVN/DGUMFI">doi:10.7910/DVN/DGUMFI</a>, CC0), which give Democratic, Republican and total votes, so all other candidates are one "other" column; there are no Alaska county returns. Counties are drawn as they stood on each Election Day, from the Newberry Library's <a href="https://digital.newberry.org/ahcb/">Atlas of Historical County Boundaries</a> (through 2000; free to reuse) and Census Bureau shapes after. National popular-vote figures there are sums of the county returns, so they can differ slightly from official totals; electoral votes are as cast.</li>
     <li><b>Past elections (1788–1864):</b> county returns from <a href="https://elections.lib.tufts.edu/">A New Nation Votes</a> (Tufts University, CC0) through 1824 and from the county tables of Wikipedia's state election pages (CC BY-SA 4.0) after; statewide results and electoral votes from those pages' infoboxes. County returns survive for only some states each year; the rest show their statewide result, faded. Counties and states are drawn as they stood on each Election Day.</li>
+    <li><b>Tipping point and swing voters:</b> the tipping-point state is the one whose electoral votes put the winner over the top, counting the winner's states from safest to closest. The swing figure is the fewest voters who, switching from a state's leader to the runner-up, would have given the runner-up a majority of electoral votes, found exactly over the states that chose electors by popular vote (Maine and Nebraska's district electors stay as cast). Before 1868 statewide totals are incomplete in places, and 1868–2020 count all third parties as one "other".</li>
     <li><b>Make Your Own:</b> starts from each year's real result, with electoral votes by state from Wikipedia's national election pages and House seats from its "United States congressional apportionment" table (both CC BY-SA 4.0).</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
@@ -217,7 +221,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=20261209a";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=20261210a";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -301,6 +305,7 @@ const stateOfPo = {};
 async function load() {
   [GEO, RES] = await Promise.all([d3.json("data/geo.json" + DV), d3.json("data/results.json" + DV)]);
   PIDX = await d3.json("data/p/index.json" + DV).catch(() => ({}));
+  TIP = await d3.json("data/h/tipping.json" + DV).catch(() => ({}));
   for (const f of feats(GEO, GEO.objects.states)) { f.id = f.properties.i; ST[f.id] = f; stateOfPo[f.properties.a] = f.id; }
   for (const f of feats(GEO, GEO.objects.counties)) { f.id = f.properties.i; CTY[f.id] = f; }
   for (const f of feats(GEO, GEO.objects.metros)) { f.id = f.properties.i; MET[f.id] = f; }
@@ -310,7 +315,23 @@ async function load() {
   window.addEventListener("hashchange", route);
   route();
 }
-let STATE_MESH;
+let STATE_MESH, TIP = {};
+// the state that put the winner over the top, and the fewest voters who could have flipped the result
+// (scripts/build_tipping.py: switching from a state's leader to the runner-up, cheapest set of states that wins)
+function tipRow(y, names) {
+  const t = TIP[y];
+  if (!t || t.none) return "";
+  const andList = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  const last = n => n.split(" ").filter(w => !/^(Jr\.|II|III)$/.test(w)).pop();
+  const parts = [];
+  if (t.tp) parts.push(`Tipping-point state: <b>${t.tp.s}</b>` + (t.tp.m != null
+    ? ` (${last(names[t.w])} +${(t.tp.m * 100).toFixed(t.tp.m < 0.001 ? 3 : t.tp.m < 0.01 ? 2 : 1)})` : " (electors chosen by the legislature)"));
+  if (t.sw) {
+    const st = t.sw.st, shown = st.length > 4 ? [...st.slice(0, 3).map(d => d[0]), `${st.length - 3} more states`] : st.map(d => d[0]);
+    parts.push(`<span title="${st.map(([n, c]) => `${n}: ${fmt(c)}`).join("&#10;")}"><b>${fmt(t.sw.n)}</b> voters switching in ${andList(shown)}</span> would have elected <b>${names[t.r]}</b>`);
+  }
+  return parts.length ? `<div class="tiprow">${parts.join(" · ")}</div>` : "";
+}
 
 function buildSummary() {
   let R = 0, D = 0, T = 0, eR = 0, eD = 0;
@@ -320,7 +341,8 @@ function buildSummary() {
     <div class="cand d"><span class="nm">Kamala Harris</span><span class="ev">${eD}</span><span class="pv">${fmt(D)} votes · ${pct(D / T)}</span></div>
     <div class="need">270 to win<br><b class="marg R">${mtxt((R - D) / T)}</b> popular vote</div>
     <div class="cand r"><span class="nm">Donald Trump ✓</span><span class="ev">${eR}</span><span class="pv">${fmt(R)} votes · ${pct(R / T)}</span></div>
-    <div class="evbar"><div style="width:${eD / 538 * 100}%;background:var(--dem)"></div><div style="flex:1"></div><div style="width:${eR / 538 * 100}%;background:var(--rep)"></div><span class="mark"></span></div>`);
+    <div class="evbar"><div style="width:${eD / 538 * 100}%;background:var(--dem)"></div><div style="flex:1"></div><div style="width:${eR / 538 * 100}%;background:var(--rep)"></div><span class="mark"></span></div>
+    ${tipRow(2024, ["Donald Trump", "Kamala Harris", "Other"])}`);
 }
 
 // ---------- routing ----------
@@ -925,7 +947,8 @@ function histSummary(e) {
   d3.select("#summary").html(`${side(w, "d")}
     <div class="need">${need} of ${tot} electoral votes to win${rest ? `<br>${rest}` : ""}${e.note ? `<br><span class="s">${e.note}</span>` : ""}</div>
     ${side(ru, "r")}
-    <div class="evbar">${order.filter(([x]) => x > 0).map(([x, i]) => `<div style="width:${x / tot * 100}%;background:${e.c[i].col}"></div>`).join("")}<span class="mark"></span></div>`);
+    <div class="evbar">${order.filter(([x]) => x > 0).map(([x, i]) => `<div style="width:${x / tot * 100}%;background:${e.c[i].col}"></div>`).join("")}<span class="mark"></span></div>
+    ${tipRow(e.y, e.c.map(c => c.n))}`);
 }
 async function viewHistory(y, stName) {
   const idx = await histIndex();

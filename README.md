@@ -18,7 +18,8 @@ Live page: https://zachzc3.github.io/politics/
   chose the electors. Step through the years with ◀ ▶, the slider or the arrow keys; color by margin or by the
   shift from the previous election; counties carried by a third party (Weaver 1892, Roosevelt 1912, La Follette 1924,
   Thurmond 1948, Wallace 1968) show in purple; before 1868 each year lists its own candidates and colors.
-  Click a state for its county table (`#/history/1932/Iowa`).
+  Click a state for its county table (`#/history/1932/Iowa`). Each year (and 2024) names its tipping-point state and
+  the fewest voters who, switching sides in the right states, would have elected the runner-up (from 1804 on).
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, change any state's electoral
@@ -135,6 +136,7 @@ python -I scripts/build_early.py <dl>/early.json <ahcb counties .shp> <ahcb stat
 python -I scripts/parse_apportionment.py <dl>/dl_wiki/apportionment.html <dl>/apport.json
 python -I scripts/parse_natev.py data/h/index.json <dl>/dl_wiki/natr <dl>/natev.json   # natr: nat_<year>.html national pages, 1868-2020
 python -I scripts/build_studio.py <dl>/apport.json . <dl>/natev.json   # data/studio/<year>.json and index.json; after the data/h files
+python -I scripts/build_tipping.py .                                      # data/h/tipping.json: tipping-point states and swing voters; after build_studio
 # scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

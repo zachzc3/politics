@@ -106,7 +106,7 @@ tr.row{cursor:pointer} tr.row:hover td{background:#f7f5f0}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261219b";
+const DV = "?v=20261219d";
 const PO = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FIPS = Object.fromEntries(Object.entries(PO).map(([f, p]) => [p, f]));
 const PN = {D: "Democratic", R: "Republican", I: "Independent / other", L: "Libertarian"};
@@ -174,10 +174,13 @@ async function drawRaces(P) {
     g.append("g").selectAll("path").data(CTYF).join("path").attr("class", "cty").attr("d", path)
       .attr("fill", f => { const s = PO[f.properties.i.slice(0, 2)], r = cr[s], v = r && r.cty[f.properties.i]; if (!R[s]) return NONE;
         if (!v) return d3.interpolateLab(sColor(s), "#ffffff")(0.45);
+        if (r.m) return col(r.c[v[0]][1], v[1] == null ? 0.02 : Math.max(0.02, (v[1] + v[2]) / 100 - 1));   // share band -> rough two-way margin
         const t = d3.sum(v); if (!t) return NONE; const i = d3.maxIndex(v.slice(0, -1)), sv = v.slice(0, -1).slice().sort((a, b) => b - a); return col(r.c[i][1], (sv[0] - (sv[1] || 0)) / t); })
       .on("mousemove", (e, f) => { const s = PO[f.properties.i.slice(0, 2)], x = R[s], r = cr[s], v = r && r.cty[f.properties.i];
         if (!x) return showTip(e, `<div class="t">${f.properties.n}, ${s}</div><div class="m">No ${P.noun} race in ${s} in ${y}</div>`);
         if (!v) return showTip(e, senRaceHtml(x.r, raceLabel(s, x.r, y)) + `<div class="m">${f.properties.n}: ${s === "AK" ? "Alaska reports by state house district, not borough" : s === "CT" && y < 2024 ? "Connecticut's old counties don't match today's planning regions" : "no county figures in the source for this race"}; shaded with the statewide result.</div>`);
+        if (r.m) { const c = r.c[v[0]], band = v[1] == null ? (v[2] != null ? ` with under ${v[2]}%` : "") : v[1] === v[2] ? ` with about ${v[1]}%` : v[2] >= 100 ? ` with over ${v[1]}%` : ` with ${v[1]}–${v[2]}%`;
+          return showTip(e, `<div class="t">${f.properties.n}, ${s} · ${y}${r.sp ? " special" : ""}${r.ro ? " runoff" : ""}</div><div class="r"><span><span class="chip" style="background:${PMID[c[1]]}"></span>${c[0]} (${c[1]})</span><b>carried it${band}</b></div><div class="m">${r.u ? "From the site's own county maps" : "From the county results map on Wikipedia"}: who carried each county and the band of the vote share, no vote counts. Statewide: ${raceWinner(x.r)[0]} won by ${pct(margin(x.r.c, x.r.t))}</div>`); }
         const t = d3.sum(v);
         showTip(e, `<div class="t">${f.properties.n}, ${s} · ${y}${r.sp ? " special" : ""}${r.ro ? " runoff" : ""}</div>` + r.c.map((c, i) => `<div class="r"><span><span class="chip" style="background:${PMID[c[1]]}"></span>${c[0]} (${c[1]})</span><b>${fmt(v[i])} · ${pct(v[i] / t)}</b></div>`).join("") + (v[v.length - 1] ? `<div class="r"><span>Others</span><span>${fmt(v[v.length - 1])}</span></div>` : "") + `<div class="m">Statewide: ${raceWinner(x.r)[0]} won by ${pct(margin(x.r.c, x.r.t))}${r.w ? " · county figures from Wikipedia" : ""}</div>`); })
       .on("mouseleave", hideTip).on("click", (e, f) => SZ.to(SZ.st === f.properties.i.slice(0, 2) ? null : f.properties.i.slice(0, 2)));
@@ -201,7 +204,7 @@ async function drawRaces(P) {
   const rows = fin.map(r => { const w = raceWinner(r), sv = r.c.slice().sort((a, b) => b[2] - a[2]); return {r, s: r.s, n: SNAME[FIPS[r.s]] || r.s, w, ru: sv[1], m: margin(r.c, r.t)}; }).sort((a, b) => a.m - b.m);
   d3.select("#" + p + "tab").html(`<tr><th>State</th><th>Winner</th><th>Runner-up</th><th style="text-align:right">Margin</th></tr>` + rows.map(o => `<tr class="row" data-s="${o.s}"><td>${o.n}${o.r.sp ? " <small>(special)</small>" : ""}${o.r.ro ? " <small>(runoff)</small>" : ""}</td><td class="p${o.w[1]}">${o.w[0]}</td><td>${o.ru ? `<span class="p${o.ru[1]}" style="font-weight:400">${o.ru[0]}</span>` : "<small>unopposed</small>"}</td><td class="n p${o.w[1]}">${o.w[1]}+${(o.m * 100).toFixed(1)}</td></tr>`).join(""));
   d3.selectAll("#" + p + "tab tr.row").on("click", function () { SZ.to(FIPS[this.dataset.s]); });
-  d3.select("#" + p + "note").html(S.geo === "c" ? `Counties are colored by whoever led there, shaded by the lead. Counties without figures in the source are a lighter shade of the statewide result. Click a county to zoom to its state.` : `Each state is colored by the winner of the race shown, shaded by the winning margin over the runner-up.${(P.D.hist[y] || []).some(r => r.ro) ? " Runoffs decided the races marked (runoff)." : ""}`);
+  d3.select("#" + p + "note").html(S.geo === "c" ? `Counties are colored by whoever led there, shaded by the lead. Where only a county results map is available (Wikipedia's, or the site's own maps), counties are shaded by the winner's vote-share band. Counties without figures in the source are a lighter shade of the statewide result. Click a county to zoom to its state.` : `Each state is colored by the winner of the race shown, shaded by the winning margin over the runner-up.${(P.D.hist[y] || []).some(r => r.ro) ? " Runoffs decided the races marked (runoff)." : ""}`);
 }
 
 // ---------------- House ----------------

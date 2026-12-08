@@ -237,13 +237,23 @@ function localProj(feature) {
 }
 
 // ---------- data ----------
+// d3 wants exterior rings clockwise (holes counter-clockwise); the TopoJSON here is built the other way round
+function ringArea(r) { let a = 0; for (let i = 0, n = r.length - 1; i < n; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
+function rewindPoly(rings) { rings.forEach((r, i) => { const a = ringArea(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); }); }
+function rewind(f) {
+  const g = f.geometry; if (!g) return f;
+  if (g.type === "Polygon") rewindPoly(g.coordinates);
+  else if (g.type === "MultiPolygon") g.coordinates.forEach(rewindPoly);
+  return f;
+}
+function feats(topo, obj) { return topojson.feature(topo, obj).features.map(rewind); }
 const stateOfPo = {};
 async function load() {
   [GEO, RES] = await Promise.all([d3.json("data/geo.json"), d3.json("data/results.json")]);
   PIDX = await d3.json("data/p/index.json").catch(() => ({}));
-  for (const f of topojson.feature(GEO, GEO.objects.states).features) { f.id = f.properties.i; ST[f.id] = f; stateOfPo[f.properties.a] = f.id; }
-  for (const f of topojson.feature(GEO, GEO.objects.counties).features) { f.id = f.properties.i; CTY[f.id] = f; }
-  for (const f of topojson.feature(GEO, GEO.objects.metros).features) { f.id = f.properties.i; MET[f.id] = f; }
+  for (const f of feats(GEO, GEO.objects.states)) { f.id = f.properties.i; ST[f.id] = f; stateOfPo[f.properties.a] = f.id; }
+  for (const f of feats(GEO, GEO.objects.counties)) { f.id = f.properties.i; CTY[f.id] = f; }
+  for (const f of feats(GEO, GEO.objects.metros)) { f.id = f.properties.i; MET[f.id] = f; }
   STATE_MESH = topojson.mesh(GEO, GEO.objects.states, (a, b) => a !== b);
   buildSummary();
   buildSearch();
@@ -442,7 +452,7 @@ async function loadPrec(po) {
     let feats = [];
     if (d.topo) {
       const obj = Object.values(d.topo.objects)[0];
-      feats = topojson.feature(d.topo, obj).features;
+      feats = window.feats(d.topo, obj);
       for (const f of feats) {
         const r = f.properties.r;
         f.key = r >= 0 ? r : "v" + f.properties.n;

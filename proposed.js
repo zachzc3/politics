@@ -41,16 +41,24 @@ const PROPOSED = [   // county lists follow each proposal's usual description; m
     parts: {"North Dakota": "*", "South Dakota": "*"}},
   {id: "cascadia", n: "Cascadia", ab: "CS", yr: 1970, merge: true, about: "The Cascadia movement wants the Pacific Northwest as one country (with British Columbia). Here the U.S. part, Washington and Oregon, becomes one state.",
     parts: {Washington: "*", Oregon: "*"}},
-  // Texas's 1845 annexation terms let it divide itself into as many as five states. One way to cut it, by county:
-  {id: "tx-west", group: "texas5", n: "West Texas", ab: "WT", yr: 1845, about: "One of five states that Texas's 1845 annexation terms allow: El Paso, the Big Bend and the Permian Basin. The lines are one possible split, by county.",
-    parts: {Texas: {at: ([x, y]) => x < -101 && y < 33}}},
-  {id: "tx-north", group: "texas5", n: "North Texas", ab: "NT", yr: 1845, about: "One of five states that Texas's 1845 annexation terms allow: the Panhandle, Dallas–Fort Worth and the Red River. The lines are one possible split, by county.",
-    parts: {Texas: {at: ([x, y]) => y >= 33 || (y >= 32 && x >= -99.5 && x < -96)}}},
-  {id: "tx-east", group: "texas5", n: "East Texas", ab: "ET", yr: 1845, about: "One of five states that Texas's 1845 annexation terms allow: the Piney Woods, from Tyler to Beaumont. The lines are one possible split, by county.",
-    parts: {Texas: {at: ([x, y]) => x >= -96 && y >= 29.9 && y < 33}}},
-  {id: "tx-south", group: "texas5", n: "South Texas", ab: "ST", yr: 1845, about: "One of five states that Texas's 1845 annexation terms allow: the Rio Grande Valley, Laredo and Corpus Christi. The lines are one possible split, by county.",
-    parts: {Texas: {at: ([x, y]) => y < 28.6}}}
+  // states that grow by taking back land they once held or claimed
+  {id: "greatertexas", grow: true, n: "Greater Texas", ab: "GT", yr: 1836, about: "The Republic of Texas claimed everything east of the Rio Grande, up to its source and north to Wyoming. Texas gave the claim up in the Compromise of 1850 for $10 million. Roughly drawn with whole counties.",
+    parts: {Texas: "*", "New Mexico": {at: ([x, y]) => x > -106.4}, Oklahoma: ["Cimarron", "Texas", "Beaver"], Kansas: {at: ([x, y]) => x < -100 && y < 38},
+      Colorado: {at: ([x, y]) => (x > -107 && x < -102 && y < 38.9) || (x > -106.9 && x < -105.9 && y >= 38.9)}, Wyoming: ["Carbon"]}},
+  {id: "massmaine", grow: true, n: "Massachusetts and Maine", ab: "MM", yr: 1820, about: "Maine was part of Massachusetts until 1820, when it split off as a free state to balance Missouri. This puts them back together.",
+    parts: {Massachusetts: "*", Maine: "*"}},
+  {id: "ctreserve", grow: true, n: "Connecticut and the Western Reserve", ab: "CW", yr: 1800, about: "Connecticut kept a strip of northeast Ohio, the Western Reserve (Cleveland, Akron, Youngstown), until 1800. This gives it back.",
+    parts: {Connecticut: "*", Ohio: ["Ashtabula", "Trumbull", "Mahoning", "Portage", "Summit", "Geauga", "Lake", "Cuyahoga", "Medina", "Lorain", "Huron", "Erie"]}},
+  // a smaller country: these states are gone, and the same-size House is shared among the rest
+  {id: "confederacy", remove: true, n: "Confederate victory", yr: 1861, about: "What if the South had won the Civil War? The 13 states on the Confederate flag (the 11 that seceded, plus Kentucky and Missouri, which it claimed) leave the Union.",
+    parts: Object.fromEntries(["South Carolina", "Mississippi", "Florida", "Alabama", "Georgia", "Louisiana", "Texas", "Virginia", "Arkansas", "North Carolina", "Tennessee", "Kentucky", "Missouri"].map(s => [s, "*"]))},
+  {id: "mexico", remove: true, n: "Mexico takes back the Mexican Cession", yr: 1848, about: "What if Mexico got back what it lost in the Mexican–American War (and the Gadsden Purchase)? California, Nevada, Utah, Arizona, New Mexico and parts of Colorado and Wyoming leave. Texas, annexed before the war, stays.",
+    parts: {California: "*", Nevada: "*", Utah: "*", Arizona: "*", "New Mexico": "*", Colorado: {at: ([x, y]) => x < -105.8 || (y < 38.4 && x < -104)}, Wyoming: ["Sweetwater", "Uinta", "Lincoln", "Carbon"]}},
+  {id: "colonies", remove: true, keep: ["New Hampshire", "Massachusetts", "Rhode Island", "Connecticut", "New York", "New Jersey", "Pennsylvania", "Delaware", "Maryland", "Virginia", "North Carolina", "South Carolina", "Georgia", "District of Columbia"],
+    n: "Only the 13 colonies", yr: 1776, about: "What if the country had never grown past the original 13 states? Every other state is gone (Maine, Vermont and West Virginia too), and the House is shared among the 13."}
 ];
+const ALL_STATES = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming", "District of Columbia"];
+PROPOSED.forEach(p => { if (p.keep) p.parts = Object.fromEntries(ALL_STATES.filter(s => !p.keep.includes(s)).map(s => [s, "*"])); });
 // Places with no presidential vote. Census populations (U.S. Census Bureau); Cuba and Baja California from their own
 // censuses (ONEI, INEGI) and only roughly for early years.
 const ISLANDS = [
@@ -69,8 +77,9 @@ const ISLANDS = [
 const normC = s => String(s).toLowerCase().replace(/\b(county|parish|census area|borough|city and borough|municipality)\b/g, "").replace(/\bsaint\b/g, "st").replace(/[^a-z]/g, "");
 // counties of a proposal, from a list of {s: state, n: county name, g: topojson geometry} in topology `topo`
 function proposalCounties(def, list, topo) {
+  const hasWV = !!def.keep || list.some(x => x.s === "West Virginia"), hasME = !!def.keep || list.some(x => x.s === "Maine");   // before 1863 and 1820 they were part of Virginia and Massachusetts
   return list.filter(x => {
-    const w = def.parts[x.s] || (x.s === "Virginia" && def.parts["West Virginia"]) || (x.s === "Massachusetts" && def.parts.Maine);   // before 1863 and 1820
+    const w = def.parts[x.s] || (!hasWV && x.s === "Virginia" && def.parts["West Virginia"]) || (!hasME && x.s === "Massachusetts" && def.parts.Maine);
     if (!w) return false;
     if (w === "*") return true;
     if (Array.isArray(w)) return w.some(n => normC(n) === normC(x.n));
@@ -89,4 +98,4 @@ function huntingtonHill(pops, house) {
   }
   return seats;
 }
-function censusFor(y) { return y >= 1912 && y < 1932 ? 1910 : Math.floor((y - 2) / 10) * 10; }
+function censusFor(y) { return y >= 1912 && y < 1932 ? 1910 : Math.max(1790, Math.floor((y - 2) / 10) * 10); }   // 1788 uses the first census, 1790

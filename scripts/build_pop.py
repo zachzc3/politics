@@ -36,7 +36,7 @@ def parse(tb):
             d = re.sub(r"[^\d]", "", v)
             vals.append(int(d) if d else None)
         if len(vals) > len(years): vals = vals[len(vals) - len(years):]   # drop the "Admitted" column
-        rows[m.group(1).strip()] = dict(zip(years, vals))
+        rows[re.sub(r"\s*\(U\.S\. state\)", "", m.group(1)).strip()] = dict(zip(years, vals))
     return years, rows
 
 

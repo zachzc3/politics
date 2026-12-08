@@ -112,6 +112,8 @@ svg.map path.outline{fill:none;stroke:#fff;stroke-width:1.2;vector-effect:non-sc
 svg.map path.outline.dark{stroke:#555;stroke-width:1.1}
 svg.map path.propline{fill:none;stroke:#1d1f24;stroke-width:1.6;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
 .propsel{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:12px;padding:3px 6px;margin-left:6px}
+.hyp{grid-column:1/-1;margin-top:8px;padding:7px 10px;border:1px dashed #1d1f24;border-radius:8px;font-size:13px;text-align:center}
+.hyp .s{color:var(--muted)}
 .propchip{border:1px dashed #1d1f24;background:var(--panel);border-radius:999px;font:inherit;font-size:12px;padding:2px 9px;cursor:pointer;margin-left:4px}
 svg.map path.bg{fill:#e9e7e2;stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke}
 .legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);padding:6px 4px 0;flex-wrap:wrap}
@@ -237,7 +239,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=20261210d";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=20261211a";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -946,10 +948,52 @@ const HIST = {idx: null, by: {}, years: {}};
 const esc = t => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 state.hlayer = (() => { try { return localStorage.getItem("histLayer") === "states" ? "states" : "counties"; } catch (e) { return "counties"; } })();
 state.hprops = (() => { try { return JSON.parse(localStorage.getItem("histProps") || "[]").filter(id => PROPOSED.some(p => p.id === id)); } catch (e) { return []; } })();
+// the electoral college with the user's changes: the same House re-apportioned with Huntington-Hill (census populations;
+// a proposed state's share of its parent by votes), states that lose land re-counted from their remaining counties
+let POPS = null; const STUDIO = {};
+async function histEV(Y, e, PR, srowP) {
+  if (!POPS) POPS = await d3.json("data/studio/pop.json" + DV).catch(() => ({}));
+  const sd = STUDIO[Y.y] || (STUDIO[Y.y] = await d3.json(`data/studio/${Y.y}.json` + DV).catch(() => null));
+  if (!sd) return null;
+  const rows = {};
+  sd.st.forEach(([n, ab, kind, ev, hs, win]) => { if (kind === "S" || kind === "D") rows[n.replace(/ Territory$/, "")] = {n, kind, ev, hs, win}; });
+  const cy = censusFor(Y.y), cpop = Object.assign({}, POPS[cy] || {});
+  if (!rows["West Virginia"] && cpop["West Virginia"]) cpop.Virginia = (cpop.Virginia || 0) + cpop["West Virginia"];
+  if (!rows.Maine && cpop.Maine) cpop.Massachusetts = (cpop.Massachusetts || 0) + cpop.Maine;
+  const units = {}; let house = 0;
+  Object.entries(rows).forEach(([n, r]) => { if (r.kind === "S" && r.hs > 0 && cpop[n]) { units[n] = cpop[n]; house += r.hs; } });
+  const base = huntingtonHill(units, house), scen = Object.assign({}, units), newPop = {};
+  for (const p of PR.list) {
+    let pop = 0;
+    const parents = new Set(p.pick.map(x => x.s));
+    Object.keys(p.def.parts).forEach(k => { if (p.def.parts[k] === "*") parents.add(k); });
+    parents.forEach(s => {
+      if (!(s in scen)) return;
+      const whole = PR.gone.has(s), tot = Y.st[s] ? d3.sum(Y.st[s].v || []) : 0;
+      const mine = d3.sum(p.pick.filter(x => x.s === s), x => x.feat.r0 ? x.feat.r0.T : 0);
+      const moved = scen[s] * (whole ? 1 : tot ? Math.min(1, mine / tot) : 0);
+      pop += moved;
+      if (whole) delete scen[s]; else scen[s] -= moved;
+    });
+    if (!p.remove && pop > 0) scen[p.n] = newPop[p.n] = pop;
+  }
+  const seats = huntingtonHill(scen, house), ev = e.ev.slice(), changes = {};
+  const affected = Object.keys(rows).filter(n => PR.gone.has(n) || PR.carved[n] || (n in units && (seats[n] || 0) !== base[n]));
+  affected.forEach(n => { const r = rows[n]; if (r.win >= 0) ev[r.win] -= r.ev; });
+  affected.forEach(n => {
+    if (PR.gone.has(n)) return;
+    const r = rows[n], d = n in units ? (seats[n] || 0) - base[n] : 0; if (d) changes[n] = d;
+    let w = r.win;
+    if (PR.carved[n]) { const q = srowP(n); if (q) w = ranked(q.v)[0][1]; }
+    if (w >= 0) ev[w] += r.ev + d;
+  });
+  PR.list.forEach(p => { if (p.remove || !newPop[p.n]) return; p.ev = (seats[p.n] || 1) + 2; if (p.r) ev[ranked(p.r.v)[0][1]] += p.ev; });
+  return {ev, changes: Object.entries(changes).sort((a, b) => a[1] - b[1]).map(([s, d]) => `${s} ${d > 0 ? "+" : "−"}${Math.abs(d)}`).join(", ")};
+}
 function saveHist() { try { localStorage.setItem("histLayer", state.hlayer); localStorage.setItem("histProps", JSON.stringify(state.hprops)); } catch (e) {} }
 // proposed states that never happened, cut from this year's counties; their parents keep what is left
 function histProps(Y, P, e, P0) {
-  const list = [], gone = new Set(), carved = {}, used = new Set();
+  const list = [], gone = new Set(), carved = {}, used = new Set(), removed = new Set();
   const items = H => H.counties.map(f => ({s: f.properties.s, n: f.properties.n, g: f.g, feat: f}));
   const cur = items(Y), prev = P ? items(P) : null;
   for (const id of state.hprops) {
@@ -971,10 +1015,11 @@ function histProps(Y, P, e, P0) {
       const pq = vrow(sumv(pp.filter(x => x.s === s), P0 || e), P0 || e);
       if (pq && pq.R != null) { c.p[0] += pq.R; c.p[1] += pq.D; c.p[2] += pq.T; }
     }
+    if (def.remove) { pick.forEach(x => removed.add(x.feat)); list.push({def, n: def.n, remove: true, pick}); continue; }
     const geo = rewind({type: "Feature", geometry: topojson.merge(Y.topo, pick.map(x => x.g))});
-    list.push({def, r, geo, n: def.n});
+    list.push({def, r, geo, n: def.n, pick});
   }
-  return {list, gone, carved};
+  return {list, gone, carved, removed};
 }
 const OTH = "#5b2c86";
 const PARTY_RD = {R: "#b3201c", D: "#174f97"};
@@ -1097,11 +1142,12 @@ async function viewHistory(y, stName) {
     for (const [val, label] of [["counties", "Counties"], ["states", "States"]])
       ls.append("button").text(label).classed("on", state.hlayer === val).on("click", () => { state.hlayer = val; saveHist(); route(); });
     const ps = t.append("select").attr("class", "propsel").attr("title", "Show a state that was proposed but never made, from its counties' votes")
-      .on("change", function () { const v = this.value; if (!v) return; const ids = v === "texas5" ? PROPOSED.filter(p => p.group === "texas5").map(p => p.id) : [v];
-        ids.forEach(id => { if (!state.hprops.includes(id)) state.hprops.push(id); }); saveHist(); route(); });
-    ps.append("option").attr("value", "").text("+ Proposed state…");
-    PROPOSED.filter(p => !p.group).forEach(p => ps.append("option").attr("value", p.id).property("disabled", state.hprops.includes(p.id)).text(`${p.n} (${p.yr})`));
-    ps.append("option").attr("value", "texas5").text("Texas split into five");
+      .on("change", function () { const v = this.value; if (!v) return; if (!state.hprops.includes(v)) state.hprops.push(v); saveHist(); route(); });
+    ps.append("option").attr("value", "").text("+ What if…");
+    for (const [label, f] of [["Proposed states that never happened", p => !p.grow && !p.remove], ["States that could have been bigger", p => p.grow], ["A smaller country", p => p.remove]]) {
+      const og = ps.append("optgroup").attr("label", label);
+      PROPOSED.filter(f).forEach(p => og.append("option").attr("value", p.id).property("disabled", state.hprops.includes(p.id)).text(p.remove ? p.n : `${p.n} (${p.yr})`));
+    }
     state.hprops.forEach(id => { const p = PROPOSED.find(x => x.id === id); t.append("button").attr("class", "propchip").attr("title", "Remove").text(p.n + " ×")
       .on("click", () => { state.hprops = state.hprops.filter(x => x !== id); saveHist(); route(); }); });
   }
@@ -1156,7 +1202,7 @@ async function viewHistory(y, stName) {
       Object.assign(q, {n, key: n}); if (r.p && c.p[2]) q.p = [r.p[0] - c.p[0], r.p[1] - c.p[1], r.p[2] - c.p[2]]; else if (r.p) q.p = r.p;
       return q;
     };
-    const pfs = PR.list.map(p => Object.assign(p.geo, {key: "p:" + p.def.id, r: p.r, prop: p, properties: {n: p.n, s: null}, fill: p.r ? histFill(p.r, e) : "var(--nodata)"}));
+    const pfs = PR.list.filter(p => !p.remove).map(p => Object.assign(p.geo, {key: "p:" + p.def.id, r: p.r, prop: p, properties: {n: p.n, s: null}, fill: p.r ? histFill(p.r, e) : "var(--nodata)"}));
     const ptip = d => histTip(`${d.prop.n} <span class="s">(proposed ${d.prop.def.yr}, never a state)</span>`, d.r, e, d.r ? "Its counties' votes added up" : "No county returns here this year");
     const pclick = d => d.r && histResult(`${d.prop.n} (proposed state)`, `${y} · ${esc(d.prop.def.about)}`, d.r, e);
     let path;
@@ -1168,8 +1214,16 @@ async function viewHistory(y, stName) {
       path = draw(sfs.concat(pfs), {proj: natProj, tipFn: d => d.prop ? ptip(d) : histTip(d.properties.n, d.r, e, d.r ? "" : stateNote(d.properties.n)), bg: Y.states, outline: {geo: Y.mesh},
         onClick: d => d.prop ? pclick(d) : go(H(y, d.properties.n))});
     } else {
-      path = draw(fs, {proj: natProj, cls: "thin", tipFn, bg: Y.states, outline: {geo: Y.mesh}, onClick: d => d.properties.s && Y.st[d.properties.s] && go(H(y, d.properties.s))});
+      const fs2 = PR.removed.size ? fs.filter(f => !PR.removed.has(f)) : fs;
+      path = draw(fs2, {proj: natProj, cls: "thin", tipFn, bg: Y.states, outline: {geo: Y.mesh}, onClick: d => d.properties.s && Y.st[d.properties.s] && go(H(y, d.properties.s))});
       g.selectAll("path.f").classed("est", d => d.est);
+    }
+    const HYP = PR.list.length ? await histEV(Y, e, PR, srowP) : null;
+    if (state.view !== "history" || state.hy !== y) return;
+    if (HYP) {
+      const o = ranked(HYP.ev).filter(([x]) => x > 0), tot = d3.sum(HYP.ev), need = Math.floor(tot / 2) + 1, top = o[0];
+      d3.select("#summary").append("div").attr("class", "hyp").html(`<b>With your changes:</b> ${o.map(([x, i]) => `<b style="color:${e.c[i].col}">${shortN(e.c[i])} ${x}</b>`).join(" · ")} of ${tot} electoral votes ·
+        ${top && top[0] >= need ? `<b style="color:${e.c[top[1]].col}">${e.c[top[1]].n}</b> wins` : "no majority: the House decides"}<span class="s"> · House seats re-apportioned (Huntington–Hill): ${HYP.changes || "no change"}</span>`);
     }
     if (pfs.length) {
       g.append("g").selectAll("path").data(pfs).join("path").attr("class", "propline").attr("d", path);
@@ -1179,7 +1233,7 @@ async function viewHistory(y, stName) {
       T ? {v: e.pv, T} : null, e,
       `<div class="meta" style="margin-top:8px">Electoral votes: ${order.filter(([x]) => x).map(([x, i]) => `${e.c[i].n} ${x}`).join(", ")}${e.note ? ` (${e.note})` : ""}</div>`);
     table("States", Object.keys(Y.st).filter(n => !PR.gone.has(n)).map(n => { const r = srowP(n), s = Y.st[n]; return r ? Object.assign(r, {fill: stFill(n) || histFill(r, e)}) : {n, key: n, T: 0, v: e.c.map(() => 0), fill: stFill(n) || "var(--nodata)", leg: s.leg}; })
-        .concat(PR.list.filter(p => p.r).map(p => Object.assign({}, p.r, {n: p.n + " (proposed)", key: "p:" + p.def.id, fill: histFill(p.r, e), prop: p}))),
+        .concat(PR.list.filter(p => p.r).map(p => Object.assign({}, p.r, {n: p.n + (p.ev ? ` (proposed, ${p.ev} EV)` : " (proposed)"), key: "p:" + p.def.id, fill: histFill(p.r, e), prop: p}))),
       {first: "State", cols: tcols, onClick: r => r.prop ? histResult(`${r.prop.n} (proposed state)`, `${y} · ${esc(r.prop.def.about)}`, r.prop.r, e) : go(H(y, r.n))});
   }
 }

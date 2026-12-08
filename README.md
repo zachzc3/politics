@@ -18,8 +18,9 @@ Live page: https://zachzc3.github.io/politics/
   chose the electors. Step through the years with ◀ ▶, the slider or the arrow keys; color by margin or by the
   shift from the previous election; counties carried by a third party (Weaver 1892, Roosevelt 1912, La Follette 1924,
   Thurmond 1948, Wallace 1968) show in purple; before 1868 each year lists its own candidates and colors.
-  Switch between counties and states, and add proposed states that never happened (Sequoyah, Nickajack,
-  Westsylvania, Texas split into five and more) to see how their counties voted; their parent states show what was left.
+  Switch between counties and states, and add "what if" changes (proposed states that never happened, bigger states, a
+  smaller country) to see how their counties voted and how the electoral college would have come out, with the House
+  re-apportioned by the Census Bureau's Huntington–Hill method. Alaska, which has no counties, shows its statewide result.
   Click a state for its county table (`#/history/1932/Iowa`). Each year (and 2024) names its tipping-point state and
   the fewest voters who, switching sides in the right states, would have elected the runner-up (from 1804 on).
   "Rank all elections" (`#/history/rank`) orders every election from closest to biggest landslide by voters needed
@@ -30,7 +31,7 @@ Live page: https://zachzc3.github.io/politics/
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
-  states by dragging marbles (one marble per vote, Shift moves 5, a spare jar takes votes out), split them by district (Maine and Nebraska are set up for real), add new states (Puerto Rico and the other territories, that year's territories, Cuba or Baja California, or proposed states that never happened, such as Sequoyah, Nickajack, Deseret, West Florida, Westsylvania, Dakota, Cascadia or Texas split into five, with their counties' real votes; the House keeps its size and is re-apportioned with the Census Bureau's Huntington–Hill method), get a warning when a state falls below 3 electoral votes, leave states out, see a Wikipedia-style
+  states by dragging marbles (one marble per vote, Shift moves 5, a spare jar takes votes out), split them by district (Maine and Nebraska are set up for real), add new states (Puerto Rico and the other territories, that year's territories, Cuba or Baja California, or proposed states that never happened, such as Sequoyah, Nickajack, Deseret, West Florida, Westsylvania, Dakota or Cascadia, with their counties' real votes; states that could have been bigger (Greater Texas, Massachusetts and Maine, Connecticut and the Western Reserve); or a smaller country (Confederate victory, Mexico taking back the Mexican Cession, only the 13 colonies); the House keeps its size and is re-apportioned with the Census Bureau's Huntington–Hill method), get a warning when a state falls below 3 electoral votes, leave states out, see a Wikipedia-style
   summary, and play out a contingent election: the House by state delegation and the Senate seat by seat. Edits are
   kept in the browser, one map per year (`studio.html#/1860/house`).
 - Hover anything for vote counts, shares and the margin; the search box jumps to any state, county or metro.
@@ -146,6 +147,7 @@ python -I scripts/parse_natev.py data/h/index.json <dl>/dl_wiki/natr <dl>/natev.
 python -I scripts/build_studio.py <dl>/apport.json . <dl>/natev.json   # data/studio/<year>.json and index.json; after the data/h files
 python -I scripts/build_fun.py <dl>/dl_fun/stadiums.html . <dl>/dl_fun/arenas.html   # data/fun.json: stadium and arena capacities (Wikipedia lists), 747 seating
 python -I scripts/build_tipping.py .                                      # data/h/tipping.json: tipping-point states and swing voters; after build_studio
+python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Alaska.wiki .   # Alaska statewide 1960-2020 (no county returns); then build_tipping
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
 python -I scripts/build_islands.py <dl>/ne_10m_admin_0_countries.geojson <dl>/ne_10m_admin_1_states_provinces.geojson .   # data/studio/islands.json
 # scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python

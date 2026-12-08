@@ -703,6 +703,7 @@ async function applyNew() {
           if (w && w !== was) { e.parentWas[s] = was || null; S.assign[s] = {party: w, strength: "safe"}; S.house[s] = w; }
         }
       });
+      if (def.remove) continue;   // a smaller country: no new state, the land is simply gone
     }
     info.pop = Math.round(pop);
     if (pop > 0) scen[name] = pop; else fixedNew[name] = 1;
@@ -748,7 +749,7 @@ async function removeNewState(n) {
 }
 let newMsg = "";
 function changesTxt() {
-  const ch = Object.entries(Y.seatChanges || {}).sort((a, b) => a[1] - b[1]);
+  const ch = Object.entries(Y.seatChanges || {}).filter(([s]) => !(Y.absorbed || []).includes(s)).sort((a, b) => a[1] - b[1]);
   return ch.length ? ch.map(([s, d]) => `${esc(s)} ${d > 0 ? "+" : "−"}${Math.abs(d)}`).join(", ") : "no other state";
 }
 function newStateCard() {
@@ -757,30 +758,31 @@ function newStateCard() {
   const isl = ISLANDS.filter(x => y >= x.from && !x.annex), ann = ISLANDS.filter(x => y >= x.from && x.annex);
   const terr = Y.feats.filter(f => (!Y.byName[f.n] || Y.byName[f.n].kind === "T") && !f.isNew && !/unorganized|indian|disputed|unsettled|claimed/i.test(f.n)).map(f => f.n).sort();
   const opt = (v, t, dis) => `<option value="${esc(v)}"${dis ? " disabled" : ""}>${esc(t)}</option>`;
-  const props = PROPOSED.filter(p => !p.group), tx = PROPOSED.filter(p => p.group === "texas5");
+  const props = PROPOSED.filter(p => !p.grow && !p.remove), grow = PROPOSED.filter(p => p.grow), gone = PROPOSED.filter(p => p.remove);
   el.insertAdjacentHTML("beforeend", `<select class="ns-sel" style="width:100%;padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--panel)">
     <option value="">Pick one…</option>
     ${isl.length ? `<optgroup label="Territories today">${isl.map(x => opt("island|" + x.id, x.n, have.has(x.id))).join("")}</optgroup>` : ""}
     ${terr.length ? `<optgroup label="Territories in ${y}">${terr.map(n => opt("terr|" + n, n.replace(/ Territory$/, ""), have.has(n))).join("")}</optgroup>` : ""}
     <optgroup label="Proposed states that never happened">${props.map(p => opt("prop|" + p.id, `${p.n} (${p.yr})`, have.has(p.id))).join("")}</optgroup>
-    <optgroup label="Texas split into five">${opt("group|texas5", "All four new Texas states", tx.every(p => have.has(p.id)))}${tx.map(p => opt("prop|" + p.id, p.n, have.has(p.id))).join("")}</optgroup>
+    <optgroup label="States that could have been bigger">${grow.map(p => opt("prop|" + p.id, `${p.n} (${p.yr})`, have.has(p.id))).join("")}</optgroup>
+    <optgroup label="What if the country were smaller">${gone.map(p => opt("prop|" + p.id, p.n, have.has(p.id))).join("")}</optgroup>
     ${ann.length ? `<optgroup label="What if the U.S. had annexed…">${ann.map(x => opt("island|" + x.id, x.n, have.has(x.id))).join("")}</optgroup>` : ""}</select>
     <button class="add-btn ns-add">+ Add as a state</button>
     <div class="hint" style="margin-top:6px">A new state gets 2 senators (2 more electoral votes) and House seats by population. The House stays at ${d3.sum(rowsOf("S"), r => r.hs)} seats, so they are re-apportioned the Census Bureau's way and other states give some up. Proposed states use their counties' real votes.</div>
     ${newMsg ? `<div class="warn">${esc(newMsg)}</div>` : ""}`);
   el.querySelector(".ns-add").addEventListener("click", () => { const v = el.querySelector(".ns-sel").value; if (!v) return; const [t, ...rest] = v.split("|"); addNewState(t, rest.join("|")); });
-  const added = rowsOf().filter(r => r.isNew);
+  const added = (S.newStates || []).map(newName).filter(Boolean);
   if (added.length) {
     const list = document.createElement("div"); list.className = "states-list"; list.style.marginTop = "8px";
-    added.forEach(r => {
-      const row = document.createElement("div"); row.className = "row";
-      row.innerHTML = `<span>${esc(r.n)} <span class="hint">${evOf(r.n)} EV</span></span><button class="icon-btn" title="Remove this state">×</button>`;
-      row.querySelector("span").addEventListener("click", () => { sel = r.n; render(); });
-      row.querySelector("button").addEventListener("click", () => removeNewState(r.n));
+    added.forEach(n => {
+      const r = Y.byName[n], row = document.createElement("div"); row.className = "row";
+      row.innerHTML = `<span>${esc(n)} <span class="hint">${r ? evOf(n) + " EV" : "states removed"}</span></span><button class="icon-btn" title="Undo">×</button>`;
+      if (r) row.querySelector("span").addEventListener("click", () => { sel = n; render(); });
+      row.querySelector("button").addEventListener("click", () => removeNewState(n));
       list.appendChild(row);
     });
     el.appendChild(list);
-    el.insertAdjacentHTML("beforeend", `<div class="hint" style="margin-top:6px"><b>House seats given up:</b> ${changesTxt()}.${Y.absorbed && Y.absorbed.length ? ` ${Y.absorbed.map(esc).join(", ")} joined a new state.` : ""}</div>`);
+    el.insertAdjacentHTML("beforeend", `<div class="hint" style="margin-top:6px"><b>House seats changed:</b> ${changesTxt()}.${Y.absorbed && Y.absorbed.length ? ` Gone as states: ${Y.absorbed.map(esc).join(", ")}.` : ""}</div>`);
   }
   return el;
 }

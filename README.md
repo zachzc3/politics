@@ -12,10 +12,19 @@ Live page: https://zachzc3.github.io/politics/
 - **Metro:** every metropolitan (and, if you like, micropolitan) area, built from its counties, with a table and a
   county map of each.
 - **Past Elections** (its own section, switched from the header): a county map of every presidential election from
-  1868 to 2020, with each county drawn as it stood
-  on that Election Day. Step through the years with ◀ ▶, the slider or the arrow keys; color by margin or by the
+  1788 to 2020, with each county drawn as it stood
+  on that Election Day. Before 1868 county returns exist only for some states (5–14 a year until 1852, 21 in 1856,
+  31 in 1860); the other states show their statewide result, faded, or their electoral votes where the legislature
+  chose the electors. Step through the years with ◀ ▶, the slider or the arrow keys; color by margin or by the
   shift from the previous election; counties carried by a third party (Weaver 1892, Roosevelt 1912, La Follette 1924,
-  Thurmond 1948, Wallace 1968) show in purple. Click a state for its county table (`#/history/1932/Iowa`).
+  Thurmond 1948, Wallace 1968) show in purple; before 1868 each year lists its own candidates and colors.
+  Click a state for its county table (`#/history/1932/Iowa`).
+- **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
+  2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
+  states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, change any state's electoral
+  votes, split them by district (Maine and Nebraska are set up for real), leave states out, see a Wikipedia-style
+  summary, and play out a contingent election: the House by state delegation and the Senate seat by seat. Edits are
+  kept in the browser, one map per year (`studio.html#/1860/house`).
 - Hover anything for vote counts, shares and the margin; the search box jumps to any state, county or metro.
   Each view has its own URL (`#/state/PA`, `#/county/42101`, `#/metro/35620`, `#/precinct/PA/123`).
 
@@ -42,6 +51,9 @@ Live page: https://zachzc3.github.io/politics/
 | Arkansas precinct shapes | Arkansas GIS Office, [Election Precincts](https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/Boundaries/FeatureServer/11) (current release, from county election commissions) | No license stated |
 | Montana precinct shapes | Montana State Library, [Montana Administrative Boundaries Framework](https://services.arcgis.com/qnjIrwR8z5Izc0ij/arcgis/rest/services/Montana_Administrative_Boundaries_Framework/FeatureServer/19), layer "Montana Voting Precincts" (from county election offices) | No license stated (disclaimer only) |
 | Oregon precinct shapes (Multnomah, Washington, Clackamas, Marion, Jackson, Deschutes counties) | [Oregon Metro RLIS Voter Precincts](https://services2.arcgis.com/McQ0OlIABe29rJJy/arcgis/rest/services/Voter_Precincts/FeatureServer/0); Marion County GIS and Elections, [Election Precincts](https://services1.arcgis.com/sYGZnQPdJ0azuLyn/arcgis/rest/services/ElectionPrecincts/FeatureServer/0); Jackson County GIS, [Voting Precincts](https://jcportal.jacksoncountyor.gov/server/rest/services/AdministrativeBoundary/Voting_Precincts/MapServer/0); Deschutes County Clerk/IT GIS, [Voting Precinct](https://maps.deschutes.org/arcgis/rest/services/OpenData/BoundaryFD/MapServer/15) | No license stated (county open-data services) |
+| County results 1788–1864 (Past Elections) | [A New Nation Votes](https://elections.lib.tufts.edu/) (Tufts University; elector returns by county, mirrored at [github.com/mapping-elections/nnv-xml](https://github.com/mapping-elections/nnv-xml)), preferred through 1824; the "Results by county" tables of Wikipedia's state-by-state election pages after | CC0 1.0 (NNV); CC BY-SA 4.0 (Wikipedia) |
+| Statewide results and electoral votes 1788–1864 | Infoboxes of Wikipedia's "<year> United States presidential election in <state>" pages, with a few electoral votes they omit taken from the national pages (`EV_FIX` in `scripts/build_early.py`) | CC BY-SA 4.0 |
+| Electoral votes by state 1868–2020, House seats by census (Make Your Own) | Wikipedia's national election pages ("Results by state") and "United States congressional apportionment" | CC BY-SA 4.0 |
 | County results 1868–2020 (Past Elections) | Javier Algara and Isaac Amlani, county-level presidential returns 1868–2020 ([Harvard Dataverse, doi:10.7910/DVN/DGUMFI](https://doi.org/10.7910/DVN/DGUMFI)); Democratic, Republican and total votes per county, so third parties are one "other" column. No Alaska county returns. | CC0 1.0 |
 | Historical county and state boundaries to 2000 (Past Elections) | Newberry Library, [Atlas of Historical County Boundaries](https://digital.newberry.org/ahcb/) (`US_AtlasHCB_Counties_Gen001`, `US_AtlasHCB_StateTerr_Gen001`); 2004–2020 use the Census Bureau 2024 county file, with Connecticut's old counties and Bedford city, VA from the atlas | Free to reuse for any lawful purpose (Newberry); CC0 via the Library of Congress |
 | King County, WA precinct results | King County Elections, [November 2024 General Election Final Precinct Results](https://data.kingcounty.gov/d/uuda-pmuy) (MEDSL files the whole county as one row) | Public domain |
@@ -117,6 +129,12 @@ python -I scripts/build_rdh.py <dl>/dl_rdh <dl>/dl_tiger/county500.zip <dl>/pres
 python -I scripts/add_metro_pop.py <dl>/dl_pop/cbsa-est2024-alldata.csv . <dl>/dl_pop/co-est2024-alldata.csv   # populations, metro 2020 totals; after build_base.py
 python -I scripts/build_national.py .                                             # data/p/us.json, after the state files
 python -I scripts/build_history.py <dl>/dl_hist/dataverse_shareable_presidential_county_returns_1868_2020.Rdata <ahcb counties .shp> <ahcb states .shp> <dl>/dl_tiger .   # data/h/<year>.json (1868-2020), data/h/index.json
+python -I scripts/wikifetch.py <titles.txt> <dl>/dl_wiki/stw   # wikitext of each "<year> United States presidential election in <state>" page, 1788-1864
+python -I scripts/early_sources.py <dl>/dl_wiki/html <dl>/dl_wiki/stw <dl>/dl_nnv <dl>/early.json   # html/st/*.html: the same pages as HTML; dl_nnv: NNV elector XML files
+python -I scripts/build_early.py <dl>/early.json <ahcb counties .shp> <ahcb states .shp> .   # data/h/<year>.json (1788-1864), merged into data/h/index.json
+python -I scripts/parse_apportionment.py <dl>/dl_wiki/apportionment.html <dl>/apport.json
+python -I scripts/parse_natev.py data/h/index.json <dl>/dl_wiki/natr <dl>/natev.json   # natr: nat_<year>.html national pages, 1868-2020
+python -I scripts/build_studio.py <dl>/apport.json . <dl>/natev.json   # data/studio/<year>.json and index.json; after the data/h files
 # scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

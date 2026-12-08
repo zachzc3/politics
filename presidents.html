@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presidents — where they were born and died, and when they lived</title>
+<meta name="description" content="A map of where every U.S. president was born and died, and a timeline of their lives showing which presidents were alive at the same time.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;max-width:900px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start;margin-top:12px}
+@media (max-width:980px){.grid{grid-template-columns:1fr}}
+.mapcard{padding:8px 12px 10px}
+.maptop{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--panel);font:inherit;font-size:12px;padding:4px 12px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:4px}
+svg{display:block}
+svg.map{width:100%;height:auto}
+svg.map path.st{fill:#ebe8e1;stroke:#fff;stroke-width:1}
+svg.map path.link{fill:none;stroke-width:1.3;opacity:.55}
+svg.map circle{cursor:pointer}
+svg.map .dim{opacity:.08}
+svg.map .hi{opacity:1 !important}
+svg.map path.link.hi{stroke-width:3}
+.side{padding:12px 14px}
+.side h3{font-size:13.5px;margin:0 0 6px}
+.bars div{display:grid;grid-template-columns:92px 1fr 22px;gap:6px;align-items:center;font-size:12px;margin:2px 0}
+.bars span.b{height:10px;border-radius:3px;background:#8d8a83}
+.bars em{font-style:normal;color:var(--muted);text-align:right}
+.facts{font-size:12.5px;color:#3d4048;margin-top:10px}
+.facts p{margin:4px 0}
+.tlcard{margin-top:14px;padding:10px 12px}
+.tltop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.tltop h2{font-size:15px;margin:0}
+#alive{font-size:12.5px;color:var(--muted);min-height:36px;margin:4px 0}
+#alive b{color:var(--ink)}
+svg.tl text{font-size:11px;fill:#3d4048}
+svg.tl text.nm{text-anchor:end;cursor:pointer}
+svg.tl .row:hover text.nm,svg.tl .row.hi text.nm{font-weight:700;fill:#000}
+svg.tl rect.life{opacity:.28}
+svg.tl .row.dead rect.life{opacity:.28}
+svg.tl .row.hi rect.life{opacity:.5}
+svg.tl line.cur{stroke:#1d1f24;stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+svg.tl .axis text{fill:var(--muted)}
+svg.tl .axis line,svg.tl .axis path{stroke:#d6d3cc}
+svg.tl path.count{fill:#cfcac0}
+svg.tl path.countf{fill:#8d8a83}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9;max-width:320px}
+#tip .t{font-weight:700}
+.about{margin-top:14px;padding:12px 16px;font-size:12.5px;color:#3d4048}
+.about h3{font-size:13.5px;margin:0 0 4px}.about p{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a class="on" href="presidents.html">Presidents</a></nav>
+  <h1>Where the presidents were born and died</h1>
+  <div class="sub">All 45 people who have been president. Hover a dot or a name; hover the timeline to see who was alive in any year, and the map shows only them.</div>
+</header>
+<div class="wrap">
+<div class="grid">
+  <div class="card mapcard">
+    <div class="maptop"><div class="seg" id="show"><button data-s="both" class="on">Born and died</button><button data-s="b">Born</button><button data-s="d">Died</button></div>
+      <div class="seg" id="col"><button data-c="party" class="on">Party</button><button data-c="era">Era</button></div>
+      <div class="legend" id="legend"></div></div>
+    <svg class="map" id="map" viewBox="0 0 975 610"></svg>
+  </div>
+  <div class="card side">
+    <h3 id="bh">Born in</h3><div class="bars" id="bbars"></div>
+    <h3 style="margin-top:12px" id="dh">Died in</h3><div class="bars" id="dbars"></div>
+    <div class="facts" id="facts"></div>
+  </div>
+</div>
+<div class="card tlcard">
+  <div class="tltop"><h2>When they lived</h2><span class="legend">Light bar: lifetime · dark bar: in office · gray area on top: how many past, present and future presidents were alive (darker: those who had already served)</span></div>
+  <div id="alive">Hover the timeline to see who was alive in a given year.</div>
+  <svg class="tl" id="tl"></svg>
+</div>
+<div class="card about">
+  <h3>About</h3>
+  <p>Birth and death dates and places as listed on Wikipedia ("List of presidents of the United States by date of death" and each president's article). Dots sit on the town or estate; places a few miles apart (Quincy, Massachusetts; Stonewall, Texas) are drawn as separate points. Grover Cleveland and Donald Trump served non-consecutive terms and appear once each. Andrew Jackson's birthplace in the Waxhaws, on the North Carolina–South Carolina line, is disputed; it is shown on the border. Living presidents as of December 2026: Biden, Trump, George W. Bush, Clinton and Obama.</p>
+</div>
+</div>
+<div id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script>
+const DV = "?v=20261215a";
+const PARTY = {"None": "#8d8a83", "Federalist": "#7a5c99", "Democratic-Republican": "#2b8a7e", "Whig": "#d08a1e", "National Union": "#9a6a3a", "Democratic": "#2f6db5", "Republican": "#d03f3a"};
+const TODAY = new Date("2026-12-08");
+const tip = d3.select("#tip"), svg = d3.select("#map");
+const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), path = d3.geoPath(proj);
+let P, show = "both", colBy = "party", YEAR = null, HI = null;
+const dt = s => new Date(s + "T12:00:00");
+const yr = d => d.getFullYear() + (d - new Date(d.getFullYear(), 0, 1)) / 31557600000;
+const age = (a, b) => { let y = b.getFullYear() - a.getFullYear(); if (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate())) y--; return y; };
+const fdate = d3.timeFormat("%B %-d, %Y");
+const stateOf = pl => { const s = pl.split(", ").pop(); return s === "D.C." ? "Washington, D.C." : s; };
+const era = d3.scaleSequential(d3.interpolateViridis).domain([1730, 1965]);
+const color = p => colBy === "party" ? PARTY[p.p] : era(p.by);
+function ringArea(r) { let a = 0; for (let i = 0, n = r.length - 1; i < n; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
+function rewindPoly(rings) { rings.forEach((r, i) => { const a = ringArea(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); }); }
+function rewind(f) { const g = f.geometry; if (!g) return f; if (g.type === "Polygon") rewindPoly(g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach(rewindPoly); return f; }
+const SHORT = {"Martin Van Buren": "Van Buren", "John Adams": "J. Adams", "John Quincy Adams": "J. Q. Adams", "William Henry Harrison": "W. H. Harrison", "Benjamin Harrison": "B. Harrison",
+  "Andrew Johnson": "A. Johnson", "Lyndon B. Johnson": "L. B. Johnson", "Theodore Roosevelt": "T. Roosevelt", "Franklin D. Roosevelt": "F. D. Roosevelt", "George H. W. Bush": "G. H. W. Bush", "George W. Bush": "G. W. Bush"};
+const short = p => SHORT[p.n] || p.n.split(" ").pop();
+const alive = (p, y) => p.by <= y && (p.dy == null || p.dy > y);
+const inOffice = (p, y) => p.t.some(t => yr(dt(t[0])) <= y && (t[1] == null || yr(dt(t[1])) > y));
+
+function tipHTML(p) {
+  const end = p.D || TODAY;
+  return `<div class="t">${p.n} <span style="font-weight:400;color:#6b6f78">· ${/,/.test(p.k) ? "presidents" : "president"} ${p.k} · ${p.p === "None" ? "no party" : p.p}</span></div>
+    <div>Born ${fdate(p.B)}, ${p.b[1]}</div>
+    <div>${p.D ? `Died ${fdate(p.D)}, ${p.d[1]}, aged ${age(p.B, p.D)}` : `Living, aged ${age(p.B, TODAY)}`}</div>
+    <div style="color:#6b6f78">In office ${p.t.map(t => `${t[0].slice(0, 4)}–${t[1] ? t[1].slice(0, 4) : "present"}`).join(", ")}</div>`;
+}
+function showTip(e, html) { tip.style("display", "block").html(html).style("left", Math.min(innerWidth - 330, e.clientX + 14) + "px").style("top", (e.clientY + 14) + "px"); }
+function hideTip() { tip.style("display", "none"); }
+
+function drawMap(geo) {
+  const states = topojson.feature(geo, geo.objects.states).features.map(rewind);
+  svg.append("g").selectAll("path").data(states).join("path").attr("class", "st").attr("d", path);
+  svg.append("g").attr("id", "links");
+  svg.append("g").attr("id", "dots");
+}
+function arc(a, b) {   // a gentle curve from birth to death
+  const [x1, y1] = a, [x2, y2] = b, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, k = 0.18;
+  return `M${x1},${y1}Q${mx - dy * k},${my + dx * k} ${x2},${y2}`;
+}
+function render() {
+  const pts = [];
+  for (const p of P) {
+    if (show !== "d") pts.push({p, kind: "b", xy: p.bxy});
+    if (show !== "b" && p.dxy) pts.push({p, kind: "d", xy: p.dxy});
+  }
+  svg.select("#links").selectAll("path").data(show === "both" ? P.filter(p => p.dxy && Math.hypot(p.bxy[0] - p.dxy[0], p.bxy[1] - p.dxy[1]) > 2) : [], p => p.n)
+    .join("path").attr("class", "link").attr("d", p => arc(p.bxy, p.dxy)).attr("stroke", color);
+  svg.select("#dots").selectAll("circle").data(pts, d => d.p.n + d.kind).join("circle")
+    .attr("cx", d => d.xy[0]).attr("cy", d => d.xy[1]).attr("r", d => d.kind === "b" ? 5.2 : 4.6)
+    .attr("fill", d => d.kind === "b" ? color(d.p) : "#fff").attr("stroke", d => d.kind === "b" ? "#fff" : color(d.p)).attr("stroke-width", d => d.kind === "b" ? 1 : 2.2)
+    .on("mousemove", (e, d) => { const here = pts.filter(q => Math.hypot(q.xy[0] - d.xy[0], q.xy[1] - d.xy[1]) < 4);
+      showTip(e, here.map(q => `<div style="margin-bottom:4px"><b>${q.kind === "b" ? "Born" : "Died"}:</b> ${tipHTML(q.p)}</div>`).join("")); setHi(d.p); })
+    .on("mouseleave", () => { hideTip(); setHi(null); });
+  d3.select("#legend").html(colBy === "party" ? [...new Set(P.map(p => p.p))].map(k => `<span><i style="background:${PARTY[k]}"></i>${k === "None" ? "No party" : k}</span>`).join("") + `<span>● born · ○ died</span>`
+    : `<span>Born 1732</span><span style="display:inline-block;width:140px;height:10px;border-radius:5px;background:linear-gradient(90deg,${d3.range(0, 1.01, .1).map(t => era(1730 + t * 235)).join(",")})"></span><span>1961</span><span>● born · ○ died</span>`);
+  applyFocus();
+}
+function applyFocus() {   // dim what is not the hovered president, or not alive in the hovered year
+  const on = p => HI ? p === HI : YEAR == null || alive(p, YEAR);
+  svg.selectAll("#dots circle").classed("dim", d => !on(d.p)).classed("hi", d => HI === d.p);
+  svg.selectAll("#links path").classed("dim", p => !on(p)).classed("hi", p => HI === p);
+  d3.selectAll("svg.tl .row").classed("hi", p => HI === p);
+}
+function setHi(p) { HI = p; applyFocus(); if (p) svg.selectAll("#dots circle").filter(d => d.p === p).raise(); }
+
+const ORIG = ["Virginia", "Massachusetts", "New York", "Pennsylvania", "New Jersey", "Connecticut", "New Hampshire", "North Carolina", "South Carolina", "Carolinas", "Georgia", "Maryland", "Delaware", "Rhode Island"];
+function sideBars() {
+  const bar = (sel, key) => {
+    const m = d3.rollups(P.filter(p => key === "b" || p.D), v => v.length, p => stateOf(p[key][1])).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const max = m[0][1];
+    d3.select(sel).html(m.map(([s, n]) => `<div><span>${s}</span><span class="b" style="width:${n / max * 100}%"></span><em>${n}</em></div>`).join(""));
+  };
+  bar("#bbars", "b"); bar("#dbars", "d");
+  d3.select("#bh").text(`Born in (${P.length})`); d3.select("#dh").text(`Died in (${P.filter(p => p.D).length})`);
+  const same = P.filter(p => p.D && stateOf(p.b[1]) === stateOf(p.d[1])).length;
+  // the moment with the most living former presidents
+  let best = {n: -1};
+  for (let y = 1789; y <= 2026.9; y += 1 / 12) { const f = P.filter(p => alive(p, y) && yr(dt(p.t[0][0])) <= y && !inOffice(p, y)); if (f.length > best.n) best = {n: f.length, y, f}; }
+  const oldest = P.filter(p => p.D).sort((a, b) => (b.D - b.B) - (a.D - a.B))[0];
+  const july4 = P.filter(p => p.D && p.D.getMonth() === 6 && p.D.getDate() === 4).map(short);
+  d3.select("#facts").html(`<p><b>${same}</b> of the ${P.filter(p => p.D).length} who have died did so in the state where they were born.</p>
+    <p>Most living former presidents at once: <b>${best.n}</b>, first in ${Math.floor(best.y)} (${best.f.map(short).join(", ")}).</p>
+    <p>Oldest at death: ${oldest.n}, ${age(oldest.B, oldest.D)}. Three died on July 4: ${july4.join(", ")}.</p>
+    <p>Born outside the original 13 states: ${P.filter(p => !ORIG.includes(stateOf(p.b[1]))).length}; the first to serve was ${(q => `${q.n} (${stateOf(q.b[1])}, born ${q.b[0].slice(0, 4)})`)(P.find(p => !ORIG.includes(stateOf(p.b[1]))))}.</p>`);
+}
+
+function timeline() {
+  const W = Math.max(720, document.getElementById("tl").parentNode.clientWidth - 24), L = 150, Rm = 14, TOP = 74, RH = 15;
+  const x = d3.scaleLinear().domain([1730, 2027]).range([L, W - Rm]);
+  const H = TOP + P.length * RH + 26;
+  const tl = d3.select("#tl").attr("width", W).attr("height", H).html("");
+  // how many past, present and future presidents were alive, and how many had already served
+  const ys = d3.range(1730, 2026.95, 0.25);
+  const cnt = ys.map(y => ({y, a: P.filter(p => alive(p, y)).length, f: P.filter(p => alive(p, y) && yr(dt(p.t[0][0])) <= y).length}));
+  const cy = d3.scaleLinear().domain([0, d3.max(cnt, c => c.a)]).range([TOP - 12, 8]);
+  tl.append("path").attr("class", "count").attr("d", d3.area().x(c => x(c.y)).y0(TOP - 12).y1(c => cy(c.a)).curve(d3.curveStepAfter)(cnt));
+  tl.append("path").attr("class", "countf").attr("d", d3.area().x(c => x(c.y)).y0(TOP - 12).y1(c => cy(c.f)).curve(d3.curveStepAfter)(cnt));
+  tl.append("g").attr("class", "axis").attr("transform", `translate(0,${TOP - 12})`).call(d3.axisLeft(cy).ticks(3).tickSize(3)).attr("transform", `translate(${L},0)`);
+  tl.append("text").attr("x", L - 28).attr("y", cy(d3.max(cnt, c => c.a)) + 4).attr("text-anchor", "end").text("alive");
+  tl.append("g").attr("class", "axis").attr("transform", `translate(0,${H - 22})`).call(d3.axisBottom(x).ticks(W / 70).tickFormat(d3.format("d")));
+  tl.append("g").attr("class", "axis").selectAll("line").data(x.ticks(W / 70)).join("line").attr("x1", d => x(d)).attr("x2", d => x(d)).attr("y1", TOP - 4).attr("y2", H - 22).attr("stroke", "#eeece7");
+  const rows = tl.append("g").selectAll("g").data(P).join("g").attr("class", p => "row" + (p.D ? " dead" : "")).attr("transform", (p, i) => `translate(0,${TOP + i * RH})`);
+  rows.append("text").attr("class", "nm").attr("x", L - 6).attr("y", RH / 2 + 4).text(p => `${p.k.replace(", ", "/")}. ${p.n}`);
+  rows.append("rect").attr("class", "life").attr("x", p => x(p.by)).attr("width", p => x(p.dy ?? yr(TODAY)) - x(p.by)).attr("y", 2).attr("height", RH - 4).attr("rx", 3).attr("fill", color);
+  rows.each(function (p) { d3.select(this).selectAll("rect.off").data(p.t).join("rect").attr("class", "off").attr("x", t => x(yr(dt(t[0])))).attr("width", t => Math.max(2, x(yr(t[1] ? dt(t[1]) : TODAY)) - x(yr(dt(t[0]))))).attr("y", 2).attr("height", RH - 4).attr("rx", 2).attr("fill", color(p)); });
+  rows.filter(p => !p.D).append("text").attr("x", x(yr(TODAY)) + 3).attr("y", RH / 2 + 4).attr("fill", "#6b6f78").text("›");
+  rows.on("mousemove", (e, p) => { showTip(e, tipHTML(p)); setHi(p); }).on("mouseleave", () => { hideTip(); setHi(null); });
+  const cur = tl.append("line").attr("class", "cur").attr("y1", 4).attr("y2", H - 22).style("display", "none");
+  tl.on("mousemove.year", e => {
+    const [mx] = d3.pointer(e); if (mx < L) return;
+    const y = Math.max(1732, Math.min(yr(TODAY), x.invert(mx))); YEAR = y;
+    cur.style("display", null).attr("x1", x(y)).attr("x2", x(y));
+    const a = P.filter(p => alive(p, y)), Y = Math.floor(y);
+    const inOff = a.filter(p => p.t.some(t => yr(dt(t[0])) <= y && (t[1] == null || yr(dt(t[1])) > y)));
+    const former = a.filter(p => !inOff.includes(p) && yr(dt(p.t[0][0])) <= y), future = a.filter(p => yr(dt(p.t[0][0])) > y);
+    const nm = l => l.map(short).join(", ") || "none";
+    d3.select("#alive").html(`<b>${Y}</b>: ${a.length} alive · in office <b>${nm(inOff)}</b> · former (${former.length}): ${nm(former)} · future (${future.length}): ${nm(future)}`);
+    applyFocus();
+  }).on("mouseleave.year", () => { YEAR = null; cur.style("display", "none"); d3.select("#alive").text("Hover the timeline to see who was alive in a given year."); applyFocus(); });
+}
+
+Promise.all([d3.json("data/presidents.json" + DV), d3.json("data/geo.json" + DV)]).then(([d, geo]) => {
+  P = d.p.map(p => { const B = dt(p.b[0]), D = p.d ? dt(p.d[0]) : null;
+    return {...p, B, D, by: yr(B), dy: D ? yr(D) : null, bxy: proj([p.b[3], p.b[2]]), dxy: p.d ? proj([p.d[3], p.d[2]]) : null}; })
+    .sort((a, b) => a.t[0][0].localeCompare(b.t[0][0]));
+  drawMap(geo); render(); sideBars(); timeline();
+  d3.selectAll("#show button").on("click", function () { show = this.dataset.s; d3.selectAll("#show button").classed("on", false); d3.select(this).classed("on", true); render(); });
+  d3.selectAll("#col button").on("click", function () { colBy = this.dataset.c; d3.selectAll("#col button").classed("on", false); d3.select(this).classed("on", true); render(); timeline(); });
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(timeline, 150); });
+});
+</script>
+</body>
+</html>

@@ -81,6 +81,8 @@ td .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right
 #tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9;min-width:220px}
 #tip .t{font-weight:700} #tip .r{display:flex;justify-content:space-between;gap:12px}
 .stcard{margin-top:12px;padding:12px 14px}
+.trd{font-size:11px;color:var(--muted);margin-top:3px}
+.trc select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 4px;background:#fff}
 .like{font-size:12.5px;background:#f3f1ea;border:1px solid var(--line);border-radius:8px;padding:6px 9px;margin:4px 0 10px;line-height:2}
 .like select{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:1px 4px;background:#fff;max-width:200px}
 .like label{white-space:nowrap;color:var(--muted)}
@@ -104,7 +106,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a class="on" href="swing.html">Swingometer</a></nav>
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a class="on" href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a></nav>
   <div class="h1row"><h1><span id="yr">2024</span> Swingometer</h1><div class="seg" id="years"><button data-y="2024" class="on">2024</button><button data-y="2020">2020</button><button data-y="2016">2016</button></div></div>
   <div class="sub">Change how each group voted and how many of its citizens turned out, and watch the map move. The starting point is the real result in every state, built up from the national exit poll and Census turnout figures.</div>
 </header>
@@ -120,7 +122,9 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
   <div>
     <div class="card summary" id="summary"></div>
     <div class="card mapcard">
-      <div class="maptop"><div class="seg" id="layer"><button data-l="states" class="on">States</button><button data-l="counties">Counties</button></div><div class="legend" id="legend"></div></div>
+      <div class="maptop"><div class="seg" id="layer"><button data-l="states" class="on">States</button><button data-l="counties">Counties</button><button data-l="trend">Trend</button></div>
+        <span class="trc" id="trc" hidden><select id="trg"></select> <select id="try0"><option>2016</option><option>2020</option></select> → <select id="try1"><option>2020</option><option selected>2024</option></select> <label style="font-size:12px;color:var(--muted)"><input type="checkbox" id="trrel"> compared with the nation</label></span>
+        <div class="legend" id="legend"></div></div>
       <svg class="map" id="map" viewBox="0 0 975 610"></svg>
       <div class="note" id="splits"></div>
     </div>
@@ -135,6 +139,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
   <p><b>Counties.</b> The Counties map starts every county where it really voted: each county takes its state's group turnout and vote, adjusted by one turnout factor and one vote offset so its total and its margin match, using the Census Bureau's citizen voting-age population by race for the county (ACS 2020–24 for 2024, 2016–20 for 2020, 2012–16 for 2016) and its white residents' college share (ACS 2020–24 for every year). Then the same sliders move it. Small counties rest on small samples, so treat them loosely.</p>
   <p id="sexp"><b>Men and women.</b></p>
   <p><b>Vote like another state.</b> "Make … vote like …" (above the sliders for every state at once, or in a state's panel for that state) gives the chosen groups the same vote as those groups' real estimate in the other state (or the whole country), and optionally the same turnout, with each state keeping its own mix of groups, men and women. Estimates for groups that are small in a state (say, Black voters in Vermont) rest on thin data.</p>
+  <p><b>Trends.</b> Under each group, a small line shows its starting estimate in 2016, 2020 and 2024 (Democratic share; dot color: which side it favored). The Trend map colors each state by how far a group's two-party margin moved between two of those years. These are the model's estimates, built from each year's exit poll and each state's real result, not separate polls of every state.</p>
   <p><b>One state.</b> Click a state (or a county, or a name in the table) to see the model's estimate of its groups: share of citizens and of voters, turnout and vote. Its sliders move that state only, on top of the national sliders; "Reset to the real result" clears them.</p>
   <p><b>Moving a slider.</b> The vote slider sets the group's national Democratic share; every state's group moves by the same amount on a log-odds scale (a 5-point move is a bit smaller where the group was already lopsided). Third-party shares stay as they were. The turnout slider multiplies every state's turnout for that group by the same factor. Maine's and Nebraska's districts move with their state, by the same amount on a log-odds scale.</p>
   <p><b>Limits.</b> Exit polls and the CPS are surveys, and the exit poll overstates college graduates; this is a guesstimate for exploring "what if", not a forecast. Inspired by the Cook Political Report's swingometer; no Cook data or code is used.</p>
@@ -144,7 +149,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261214d";
+const DV = "?v=20261215a";
 const fmt = d3.format(","), pct = d3.format(".1%");
 const sig = x => 1 / (1 + Math.exp(-x)), logit = p => Math.log(p / (1 - p));
 const NEUT = "#f4f1ec";
@@ -233,7 +238,7 @@ function slotCard(box, j, pre, onH, onT) {
     <input type="range" class="vote" id="${pre}h${j}" min="0" max="100" step="0.5">
     <div class="lbl"><span>Turnout${pre ? "" : " of voting-age citizens"}</span><b id="${pre}tt${j}"></b></div>
     <input type="range" class="turn" id="${pre}t${j}" min="${pre ? 5 : 20}" max="98" step="0.5">
-    <div class="ex" id="${pre}ex${j}"></div>`);
+    <div class="ex" id="${pre}ex${j}"></div><div class="trd" id="${pre}tr${j}"></div>`);
   el.select(".vote").on("input", function () { onH(this.value / 100); });
   el.select(".turn").on("input", function () { onT(this.value / 100); });
 }
@@ -266,7 +271,10 @@ function update() {
     <div class="evbar"><div style="width:${E.D / 538 * 100}%;background:var(--dem)"></div><div style="flex:1"></div><div style="width:${E.R / 538 * 100}%;background:var(--rep)"></div><span class="mark"></span></div>
     <div class="delta">${dD === 0 ? `Same electoral votes as the real ${YR} result (${Y.real})` : `Compared with the real result: <b class="${dD > 0 ? "d" : "r"}">${dD > 0 ? Y.Ds : Y.Rs} +${Math.abs(dD)}</b> electoral votes`}${!win ? " · <b>269–269: the House would decide</b>" : ""}</div>`);
   LASTS = S;
-  if (layer === "counties") drawCounties(); else drawMap(S, E);
+  d3.select("#trc").property("hidden", layer !== "trend");
+  if (layer !== "trend" && LEG) d3.select("#legend").html(LEG);
+  if (layer === "counties") drawCounties(); else if (layer === "trend") drawTrend(); else drawMap(S, E);
+  trendText();
   drawTable(S, N, V);
   if (OPEN) refreshPanel();
 }
@@ -316,6 +324,47 @@ function drawCounties() {
   svg.select("path.cflip").attr("d", flips.length ? path({type: "FeatureCollection", features: flips}) : null);
 }
 function bigPart(f) { const gm = f.geometry; if (gm.type !== "MultiPolygon") return f; let b = f, ba = -1; for (const c of gm.coordinates) { const ff = {type: "Feature", geometry: {type: "Polygon", coordinates: c}}, a = path.area(ff); if (a > ba) { ba = a; b = ff; } } return b; }
+// Trends: each year's starting estimate (the real result) for every group, nationally and by state.
+const TREND = {}, TY = [2016, 2020, 2024];
+function trendOf(y, f, j) {   // j: slot, or -1 for all voters
+  const T = TREND[y]; if (!T) return null;
+  if (j < 0) { const d = T.S[f] ? T.S[f].d : null; if (f && !d) return null;
+    const x = f ? {v: d.T, h: d.D, o: d.T - d.R - d.D} : TY.length && {v: d3.sum(Object.values(T.S), s => s.d.T), h: d3.sum(Object.values(T.S), s => s.d.D), o: d3.sum(Object.values(T.S), s => s.d.T - s.d.R - s.d.D)};
+    return {h: x.h / x.v, m: (x.v - x.o - 2 * x.h) / (x.v - x.o), t: null}; }
+  const q = f ? (T.S[f] && T.S[f].g[j]) : T.N[j]; if (!q) return null;
+  return {h: q.h / q.v, m: (q.v - q.o - 2 * q.h) / (q.v - q.o), t: q.v / q.c};
+}
+function spark(f, j) {
+  const v = TY.map(y => trendOf(y, f, j)); if (v.some(x => !x)) return "";
+  const xs = [4, 34, 64], ext = d3.extent(v, x => x.h), lo = Math.min(ext[0], ext[1] - 0.04), hi = Math.max(ext[1], ext[0] + 0.04), yy = h => 15 - (h - lo) / (hi - lo) * 12;
+  const pts = v.map((x, i) => `${xs[i]},${yy(x.h).toFixed(1)}`).join(" ");
+  return `<svg width="68" height="18" style="vertical-align:-4px"><polyline points="${pts}" fill="none" stroke="#6b6f78" stroke-width="1.4"/>${v.map((x, i) => `<circle cx="${xs[i]}" cy="${yy(x.h).toFixed(1)}" r="2.2" fill="${x.m < 0 ? "#2f6db5" : "#d03f3a"}"/>`).join("")}</svg>
+    Dem. share ${v.map((x, i) => `’${String(TY[i]).slice(2)} ${(x.h * 100).toFixed(0)}%`).join(" → ")}${v[0].t != null ? ` · turnout ${v.map(x => (x.t * 100).toFixed(0) + "%").join("→")}` : ""}`;
+}
+function trendText() {
+  if (!TREND[2016]) return;
+  for (let j = 0; j < NS; j++) { d3.select("#tr" + j).html(spark(null, j)); if (OPEN) d3.select("#ptr" + j).html(spark(OPEN, j)); }
+}
+let TRMAX = 0.4;
+const trColor = d => d == null || isNaN(d) ? "#d9d7d2" : d3.interpolateRdBu(0.5 - Math.max(-0.5, Math.min(0.5, d / TRMAX / 2)));
+function drawTrend() {
+  const j = +d3.select("#trg").property("value"), y0 = +d3.select("#try0").property("value"), y1 = +d3.select("#try1").property("value");
+  const gname = j < 0 ? "All voters" : j < 5 ? SW.groups[j].n : SEXN[j - 5];
+  svg.selectAll("*").remove(); CF = null;
+  const raw = f => { const a = trendOf(y0, f, j), b = trendOf(y1, f, j); return a && b && y1 > y0 ? b.m - a.m : null; };
+  const rel = d3.select("#trrel").property("checked"), natc = raw(null), ch = f => { const c = raw(f); return c == null ? null : rel && f ? c - natc : c; };
+  TRMAX = Math.max(0.05, Math.ceil(d3.max(Object.keys(SW.states), f => Math.abs(ch(f) || 0)) * 20) / 20);
+  svg.append("g").selectAll("path").data(FEATS).join("path").attr("class", "st").attr("d", path).attr("fill", f => trColor(ch(f.id)))
+    .on("mousemove", (e, f) => { const d = SW.states[f.id]; if (!d) return; const c = ch(f.id);
+      tip.style("display", "block").html(`<div class="t">${d.n} · ${gname}</div>${TY.map(y => { const x = trendOf(y, f.id, j); return x ? `<div class="r"><span>${y}</span><b>D ${pct(x.h)} · ${mtxt(x.m)}${x.t != null ? ` · turnout ${pct(x.t)}` : ""}</b></div>` : ""; }).join("")}
+        <div class="r"><span>${y0} → ${y1}${rel ? " vs. nation" : ""}</span><b>${c == null ? "—" : (c > 0 ? "R +" : "D +") + (Math.abs(c) * 100).toFixed(1)}</b></div><div style="color:#6b6f78;margin-top:2px">Click to see and change its groups</div>`)
+        .style("left", Math.min(innerWidth - 260, e.clientX + 14) + "px").style("top", (e.clientY + 14) + "px"); })
+    .on("mouseleave", () => tip.style("display", "none")).on("click", (e, f) => openPanel(f.id));
+  const nat = natc;
+  d3.select("#splits").html(`Trend: how far ${j < 0 ? "all voters" : {0: "white voters without a degree", 1: "white college graduates", 2: "Black voters", 3: "Hispanic voters", 4: "Asian and other voters", 5: "men", 6: "women"}[j]} moved in two-party margin from ${y0} to ${y1}, in each state's starting estimate (the real result). ${rel ? "Colors show each state's move minus the national move. " : ""}Nationally: <b class="m ${nat > 0 ? "R" : "D"}">${nat == null ? "—" : (nat > 0 ? "R +" : "D +") + (Math.abs(nat) * 100).toFixed(1)}</b>. The sliders don't change this map. Group figures by state are the model's estimates, so they follow each state's real result and the national exit poll.`);
+  const L = Math.round(TRMAX * 100);
+  d3.select("#legend").html(`<span>D +${L}</span><span class="grad" style="background:linear-gradient(90deg,${d3.range(-1, 1.001, 0.1).map(t => trColor(t * TRMAX)).join(",")})"></span><span>R +${L}</span><span>shift in margin${rel ? ", vs. nation" : ""}</span>`);
+}
 function drawMap(S, E) {
   svg.selectAll("*").remove(); CF = null;
   svg.append("g").selectAll("path").data(FEATS).join("path")
@@ -436,7 +485,8 @@ async function setYear(y) {
   likeCtl(d3.select("#nlike"), "n", null, (sc, T, turn) => applyLike(Object.keys(SW.states), sc, T, turn));
   update();
 }
-d3.json("data/geo.json" + DV).then(geo => {
+let LEG = null;
+d3.json("data/geo.json" + DV).then(async geo => {
   GEO = geo;
   d3.selectAll("#layer button").on("click", function () { layer = this.dataset.l; d3.selectAll("#layer button").classed("on", b => false); d3.select(this).classed("on", true); CF = null; svg.selectAll("*").remove(); update(); });
   d3.selectAll("#years button").on("click", function () { setYear(this.dataset.y); });
@@ -449,7 +499,15 @@ d3.json("data/geo.json" + DV).then(geo => {
     if (p === "t20") cur[2].t = Math.min(0.98, cur[2].t + 0.05);
     setSliders(); update();
   });
-  d3.select("#legend").html(`<span>D+60</span><span class="grad" style="background:linear-gradient(90deg,${d3.range(-1, 1.001, 0.1).map(t => marginColor(t * 0.6)).join(",")})"></span><span>R+60</span><span><span class="fl"></span>Flipped from the real result</span>`);
+  LEG = `<span>D+60</span><span class="grad" style="background:linear-gradient(90deg,${d3.range(-1, 1.001, 0.1).map(t => marginColor(t * 0.6)).join(",")})"></span><span>R+60</span><span><span class="fl"></span>Flipped from the real result</span>`;
+  d3.select("#legend").html(LEG);
+  d3.select("#trg").html(`<option value="-1">All voters</option>` + ["White, no college", "White, college", "Black", "Hispanic", "Asian and other", "Men", "Women"].map((n, j) => `<option value="${j}">${n}</option>`).join(""));
+  d3.selectAll("#trc select, #trc input").on("change", update);
+  // every year's starting estimates, for the trends
+  for (const y of TY) {
+    CACHE[y] = await d3.json("data/" + YEARS[y].file + DV);
+    SW = CACHE[y]; buildCells(); const B = runShift(ZERO(), false); TREND[y] = {N: nationalOf(B), S: B};
+  }
   window.addEventListener("hashchange", () => setYear(location.hash.slice(1)));
   setYear(location.hash.slice(1) || 2024);
 });

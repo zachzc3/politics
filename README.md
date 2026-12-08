@@ -42,6 +42,8 @@ Live page: https://zachzc3.github.io/politics/
   Hispanic, Asian and other), each split into men and women, with vote and turnout sliders for each group and for men and women, and "make … vote like …" to give any groups another state's (or the nation's) vote, for one state or all, redrawing the electoral map, the popular
   vote and a state table, by state or by county. It starts at the real result of the chosen year in every state and county; see
   "How this works" on the page.
+- **Presidents** (`presidents.html`): where all 45 presidents were born and died on a map (by party or era), births and deaths by
+  state, and a timeline of their lives and terms; hover a year to see who was alive, in office, former or future.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
@@ -93,6 +95,7 @@ Live page: https://zachzc3.github.io/politics/
 | Swingometer: citizens and turnout by group and state | Census Bureau, [Voting and Registration in the Election of November 2024](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-590.html) (CPS Tables 4b and 5), and CPS Table 4b for [November 2020](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-585.html) and [November 2016](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-580.html); ACS 2020–24 5-year table C15002H (white non-Hispanic adults by education) | Public domain |
 | Swingometer: citizens by race for each county | Census Bureau, CVAP special tabulations, [ACS 2020–24](https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2024/2024-cvap/), [2016–20](https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2020/2020-cvap/) and [2012–16](https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2016/2016-cvap/) (`County.csv`) | Public domain |
 | Swingometer: Maine and Nebraska districts | Wikipedia's "2024/2020 United States presidential election in Maine/Nebraska" (from the Secretaries of State); 2016 from Maine's [certificate of ascertainment](https://www.archives.gov/files/electoral-college/2016/ascertainment-maine.pdf) and the [Nebraska 2016 canvass book](https://sos.nebraska.gov/sites/sos.nebraska.gov/files/doc/elections/2016/2016-canvass-book.pdf) | Public facts / public records |
+| Presidents' birth and death dates and places (`data/presidents.json`, hand-entered) | Wikipedia, "List of presidents of the United States by date of death" and each president's article; coordinates approximate | Public facts |
 | NBA arena capacities, aircraft carrier crew ("≈" chips) | Wikipedia, "List of National Basketball Association arenas" (CC BY-SA 4.0); [militarymachine.com](https://militarymachine.com/aircraft-carrier-crew-size) (about 5,000 aboard a deployed Nimitz-class carrier, from the Navy fact file) | Public facts |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
 

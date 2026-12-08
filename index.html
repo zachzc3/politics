@@ -16,6 +16,11 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:inherit}
 header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)}
+.sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+body.past #tabs,body.past .search{display:none}
 h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px}
 .wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
@@ -153,6 +158,7 @@ footer li{margin:3px 0}
 </head>
 <body>
 <header class="top">
+  <nav class="sections" id="sections"><a data-s="2024" href="#/">2024 Election</a><a data-s="past" href="#/history/2020">Past Elections · 1868–2020</a></nav>
   <h1>2024 Presidential Election</h1>
   <div class="sub">Official results by state, county, metro area and precinct. Hover for vote counts and margins; click to drill down.</div>
 </header>
@@ -166,7 +172,6 @@ footer li{margin:3px 0}
       <button data-v="metro">Metro</button>
       <button data-v="chart">Charts</button>
       <button data-v="precinct">Precinct</button>
-      <button data-v="history">History</button>
     </div>
     <div class="crumbs" id="crumbs"></div>
     <div class="search"><input id="q" type="search" placeholder="Find a state, county or metro…" autocomplete="off"><div class="sugg" id="sugg"></div></div>
@@ -198,7 +203,7 @@ footer li{margin:3px 0}
     <li><b>Counties:</b> Tony McGovern's county-level results (MIT License). Alaska reports by state house district, so its "counties" are the 40 districts; Connecticut uses its nine planning regions. The 2020 comparison uses the same source.</li>
     <li><b>Metro areas:</b> county results summed over the Census Bureau's 2023 metropolitan and micropolitan statistical area (CBSA) delineations. Alaska's boroughs are summed from precinct returns. Populations: Census Bureau 2024 estimates.</li>
     <li><b>Precincts:</b> 2024 precinct boundaries with their 2024 general-election results from the <a href="https://redistrictingdatahub.org/">Redistricting Data Hub</a> (RDH), which compiles them from state and county election offices, OpenElections and VEST-style processing; each state's file lists its own sources. Every precinct shape carries its own result. Where a county reports some votes (such as absentee or early) only countywide, the Hub spreads them over that county's precincts, so those precinct numbers are estimates. RDH files are downloaded with an RDH account under the Hub's terms of use; the files state no open license and are used at the site owner's decision, with credit to the Hub. D.C. still uses MEDSL 2024 precinct returns (CC0) matched to the Census Bureau's 2020 voting districts.</li>
-    <li><b>History (1868–2020):</b> county returns from Javier Algara and Isaac Amlani's county-level presidential returns (Harvard Dataverse, <a href="https://doi.org/10.7910/DVN/DGUMFI">doi:10.7910/DVN/DGUMFI</a>, CC0), which give Democratic, Republican and total votes, so all other candidates are one "other" column; there are no Alaska county returns. Counties are drawn as they stood on each Election Day, from the Newberry Library's <a href="https://digital.newberry.org/ahcb/">Atlas of Historical County Boundaries</a> (through 2000; free to reuse) and Census Bureau shapes after. National popular-vote figures in this tab are sums of the county returns, so they can differ slightly from official totals; electoral votes are as cast. 2024 uses this site's own data.</li>
+    <li><b>Past elections (1868–2020):</b> county returns from Javier Algara and Isaac Amlani's county-level presidential returns (Harvard Dataverse, <a href="https://doi.org/10.7910/DVN/DGUMFI">doi:10.7910/DVN/DGUMFI</a>, CC0), which give Democratic, Republican and total votes, so all other candidates are one "other" column; there are no Alaska county returns. Counties are drawn as they stood on each Election Day, from the Newberry Library's <a href="https://digital.newberry.org/ahcb/">Atlas of Historical County Boundaries</a> (through 2000; free to reuse) and Census Bureau shapes after. National popular-vote figures there are sums of the county returns, so they can differ slightly from official totals; electoral votes are as cast.</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
   <p>Sources, licenses and build scripts: <a href="https://github.com/zachzc3/politics">github.com/zachzc3/politics</a>.</p>
@@ -209,7 +214,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=20261208b";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=20261208c";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -236,6 +241,7 @@ const mg = r => r && r.T ? (r.R - r.D) / r.T : null;
 const sh = r => r && r.p && r.p[2] && r.T ? mg(r) - (r.p[0] - r.p[1]) / r.p[2] : null;
 function mtxt(m) { if (m == null) return "—"; const v = Math.abs(m) * 100; return (m > 0 ? "R+" : m < 0 ? "D+" : "") + (v < 0.05 ? "0" : v.toFixed(1)); }
 function stxt(s) { if (s == null) return "—"; return (s > 0 ? "R +" : "D +") + (Math.abs(s) * 100).toFixed(1); }
+const TITLE24 = document.title, SUB24 = document.querySelector("header.top .sub").textContent;
 let CAND = null;                      // History tab: {r, d, rf, df, prev, y}; null = 2024
 const CN = () => CAND || {r: "Trump", d: "Harris", rf: "Donald Trump (R)", df: "Kamala Harris (D)", prev: 2020, y: 2024};
 const fillFor = r => CAND ? histFill(r) : state.mode === "shift" ? shiftColor(sh(r)) : marginColor(mg(r));
@@ -324,13 +330,21 @@ async function route() {
   const v = p[0] || "national";
   Object.assign(state, {view: v, st: null, cty: null, met: null, prec: null});
   npOff();
-  if (v !== "history" && CAND) { CAND = null; buildSummary(); d3.select("header.top h1").text("2024 Presidential Election"); }
+  const past = v === "history";
+  document.body.classList.toggle("past", past);
+  d3.selectAll("#sections a").classed("on", function () { return (this.dataset.s === "past") === past; });
+  if (!past) document.title = TITLE24;
+  d3.select('#sections a[data-s="past"]').attr("href", "#/history/" + (state.hy || 2020));
+  if (!past && CAND) {
+    CAND = null; buildSummary(); d3.select("header.top h1").text("2024 Presidential Election");
+    d3.select("header.top .sub").text(SUB24);
+  }
   if (v !== "chart") { chartMode(false); g.selectAll("*").remove(); }
   try {
     if (v === "state" && stateOfPo[p[1]]) { state.st = p[1]; return viewState(); }
     if (v === "county" && CTY[p[1]]) { state.cty = p[1]; state.st = ST[p[1].slice(0, 2)].properties.a; return await viewCounty(); }
     if (v === "chart") return viewChart();
-    if (v === "history") return await viewHistory(+p[1] || state.hy || 2024, p[2] ? decodeURIComponent(p[2]) : null);
+    if (v === "history") return await viewHistory(+p[1] || state.hy || 2020, p[2] ? decodeURIComponent(p[2]) : null);
     if (v === "metro") { state.met = MET[p[1]] ? p[1] : null; return state.met ? viewMetro() : viewMetroList(); }
     if (v === "precinct" && p[1] && p[2] != null) { state.st = p[1]; state.prec = +p[2]; return await viewPrecinct(); }
     state.view = "national"; viewNational();
@@ -341,14 +355,13 @@ function setTabs() {
     const b = d3.select(this), v = b.attr("data-v");
     const natP = state.view === "national" && state.natLayer === "precincts";
     b.classed("on", natP ? v === "precinct" : v === state.view);
-    const enabled = v === "national" || v === "metro" || v === "chart" || v === "history" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && (state.prec != null || state.view === "national"));
+    const enabled = v === "national" || v === "metro" || v === "chart" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && (state.prec != null || state.view === "national"));
     b.attr("disabled", enabled ? null : true);
   }).on("click", function () {
     const v = this.dataset.v;
     if (v === "national") go("#/");
     else if (v === "metro") go(state.met ? "#/metro/" + state.met : "#/metro");
     else if (v === "chart") go("#/chart");
-    else if (v === "history") go("#/history/" + (state.hy || 2024));
     else if (v === "state" && state.st) go("#/state/" + state.st);
     else if (v === "county" && state.cty) go("#/county/" + state.cty);
     else if (v === "precinct" && state.view === "national") { state.natLayer = "precincts"; route(); }
@@ -825,17 +838,14 @@ async function viewMetro() {
   table("Counties", feats.map(f => ({...f.r, n: f.properties.n + ", " + ST[f.key.slice(0, 2)].properties.a, key: f.key})), {first: "County", onClick: r => go("#/county/" + r.key)});
 }
 
-// ---------- history: county results for every election, 1868-2024 ----------
+// ---------- past elections: county results for every election, 1868-2020 ----------
 // data/h/<year>.json: counties as drawn on Election Day (Newberry AHCB boundaries to 2000, Census after), with
-// Algara & Amlani's county returns (CC0). 2024 comes from this site's own data.
+// Algara & Amlani's county returns (CC0).
 const HIST = {idx: null, by: {}, years: {}};
 const OTH = "#5b2c86";
 async function histIndex() {
   if (HIST.idx) return HIST.idx;
   const d = await d3.json("data/h/index.json" + DV);
-  let R = 0, D = 0, T = 0;
-  for (const s of Object.values(RES.states)) { R += s.R; D += s.D; T += s.T; }
-  d.years.push({y: 2024, R: "Donald Trump", D: "Kamala Harris", pv: [R, D, T - R - D], ev: [312, 226, 0], o: "", note: ""});
   HIST.idx = d.years; HIST.by = Object.fromEntries(d.years.map(e => [e.y, e]));
   return HIST.idx;
 }
@@ -843,22 +853,11 @@ const vr = v => v ? {R: v[0], D: v[1], T: v[0] + v[1] + v[2]} : null;
 async function histYear(y) {
   if (HIST.years[y]) return HIST.years[y];
   let counties, states, mesh, st;
-  if (y === 2024) {
-    counties = Object.values(CTY).map(f => {
-      const r = RES.counties[f.id];
-      return {type: "Feature", id: f.id, geometry: f.geometry,
-        properties: {n: f.properties.n, s: ST[f.id.slice(0, 2)].properties.n, f: f.id, v: r ? [r.R, r.D, Math.max(0, r.T - r.R - r.D)] : null}};
-    });
-    states = Object.values(ST).map(f => ({type: "Feature", id: f.id, geometry: f.geometry, properties: {n: f.properties.n, t: "State"}}));
-    mesh = STATE_MESH;
-    st = Object.fromEntries(Object.values(RES.states).map(s => [s.n, [s.R, s.D, Math.max(0, s.T - s.R - s.D)]]));
-  } else {
-    const d = await d3.json(`data/h/${y}.json` + DV);
-    counties = feats(d.topo, d.topo.objects.c);
-    states = feats(d.topo, d.topo.objects.s);
-    mesh = topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b);
-    st = d.st;
-  }
+  const d = await d3.json(`data/h/${y}.json` + DV);
+  counties = feats(d.topo, d.topo.objects.c);
+  states = feats(d.topo, d.topo.objects.s);
+  mesh = topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b);
+  st = d.st;
   for (const f of counties) f.r0 = vr(f.properties.v);
   return (HIST.years[y] = {y, counties, states, mesh, st});
 }
@@ -881,7 +880,7 @@ function histSummary(e) {
 }
 async function viewHistory(y, stName) {
   const idx = await histIndex();
-  if (!HIST.by[y]) y = 2024;
+  if (!HIST.by[y]) y = 2020;
   state.hy = y;
   const e = HIST.by[y], prevY = y > 1868 ? y - 4 : null;
   if (!prevY && state.mode === "shift") state.mode = "margin";
@@ -893,6 +892,8 @@ async function viewHistory(y, stName) {
   CAND = {r: surname(e.R), d: surname(e.D), rf: e.R + " (R)", df: e.D + " (D)", prev: prevY, y, o: e.o};
   histSummary(e);
   d3.select("header.top h1").text(`${y} Presidential Election`);
+  d3.select("header.top .sub").text("Past elections, 1868–2020: every county as it stood on Election Day. Step through the years, hover a county, click a state.");
+  document.title = `${y} Presidential Election by County — Past Elections`;
   const H = (yy, s) => `#/history/${yy}` + (s ? "/" + encodeURIComponent(s) : "");
   // controls: year stepper, slider, margin/shift
   const t = d3.select("#toggles").html("");
@@ -900,8 +901,8 @@ async function viewHistory(y, stName) {
   yc.append("button").text("◀").attr("title", "Previous election (←)").attr("disabled", y === 1868 ? true : null).on("click", () => go(H(y - 4, stName)));
   yc.append("select").on("change", function () { go(H(+this.value, stName)); })
     .selectAll("option").data(idx).join("option").attr("value", d => d.y).property("selected", d => d.y === y).text(d => d.y);
-  yc.append("button").text("▶").attr("title", "Next election (→)").attr("disabled", y === 2024 ? true : null).on("click", () => go(H(y + 4, stName)));
-  yc.append("input").attr("type", "range").attr("min", 1868).attr("max", 2024).attr("step", 4).property("value", y)
+  yc.append("button").text("▶").attr("title", "Next election (→)").attr("disabled", y === 2020 ? true : null).on("click", () => go(H(y + 4, stName)));
+  yc.append("input").attr("type", "range").attr("min", 1868).attr("max", 2020).attr("step", 4).property("value", y)
     .on("input", function () { this.nextSibling.textContent = this.value; })
     .on("change", function () { go(H(+this.value, stName)); });
   yc.append("span").attr("class", "yv").text(y);
@@ -952,7 +953,7 @@ document.addEventListener("keydown", ev => {
   if (state.view !== "history" || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
   const p = location.hash.split("/"), y = state.hy, s = p[3] ? "/" + p[3] : "";
   if (ev.key === "ArrowLeft" && y > 1868) go(`#/history/${y - 4}${s}`);
-  if (ev.key === "ArrowRight" && y < 2024) go(`#/history/${y + 4}${s}`);
+  if (ev.key === "ArrowRight" && y < 2020) go(`#/history/${y + 4}${s}`);
 });
 
 // ---------- charts: states, counties or metro areas as bars or a spectrum ----------

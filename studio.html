@@ -657,8 +657,15 @@ async function applyNew() {
   rowsOf("S").forEach(r => { if (cpop[r.n] && !S.districts[r.n] && r.hs > 0) { units[r.n] = cpop[r.n]; house += r.hs; } });
   const base = huntingtonHill(units, house), scen = Object.assign({}, units), gone = new Set(), fixedNew = {};
   const built = [];
+  const used = new Set(), unused = s => cd.geoms.filter(x => x.s === s && !used.has(x));
+  const jobs = [];
   for (const e of S.newStates) {
-    const name = newName(e); if (!name) continue;
+    const def = e.type === "prop" ? PROPOSED.find(x => x.id === e.id) : null;
+    if (def && def.bundle) def.bundle.forEach(id => jobs.push({e, def: PROPOSED.find(x => x.id === id)}));
+    else jobs.push({e, def});
+  }
+  for (const {e, def} of jobs) {
+    const name = def ? def.n : newName(e); if (!name) continue;
     let row = null, feat = null, info = {type: e.type}, pop = 0;
     if (e.type === "island") {
       const def = ISLANDS.find(x => x.id === e.id);
@@ -673,26 +680,29 @@ async function applyNew() {
       Object.assign(row, {kind: "S", voted: true, isNew: true});
       info.about = `${bn} was a territory in ${Y.y}, so it had no presidential vote. Paint it yourself.`;
     } else {
-      const def = PROPOSED.find(x => x.id === e.id);
-      const pick = proposalCounties(def, cd.geoms, cd.topo);
-      if (!pick.length) { e.missing = true; continue; }
+      const pick = proposalCounties(def, cd.geoms, cd.topo).filter(x => !used.has(x));
+      if (!pick.length) { if (!def.sub) e.missing = true; continue; }
       e.missing = false;
       const v = Y.c.map(() => 0); pick.forEach(x => (x.v || []).forEach((a, i) => v[i] += a || 0));
       const parents = [...new Set(pick.map(x => x.s).concat(Object.keys(def.parts).filter(k => def.parts[k] === "*")))].filter(s => Y.byName[s] && Y.byName[s].kind === "S" && !gone.has(s));
       for (const s of parents) {   // people move with the land: by county population in 2024, else by share of the votes
-        const mine = pick.filter(x => x.s === s), all = cd.geoms.filter(x => x.s === s);
-        const whole = def.parts[s] === "*" || (all.length && mine.length === all.length);
-        const share = whole ? 1 : cd.pop[s] ? d3.sum(mine, x => x.pop) / cd.pop[s] : d3.sum(cd.st[s] || []) ? d3.sum(mine, x => d3.sum(x.v || [])) / d3.sum(cd.st[s]) : mine.length / Math.max(1, all.length);
+        const mine = pick.filter(x => x.s === s), left = unused(s);
+        const whole = !left.length || mine.length === left.length;
+        const size = arr => cd.pop[s] ? d3.sum(arr, x => x.pop) : d3.sum(arr, x => d3.sum(x.v || [])) || arr.length;
+        const share = whole ? 1 : size(left) ? size(mine) / size(left) : 0;
         const moved = (scen[s] || 0) * share; pop += moved;
+        mine.forEach(x => used.add(x));
         if (whole) { gone.add(s); delete scen[s]; } else if (scen[s]) scen[s] -= moved;
       }
-      row = {n: def.n, ab: def.ab, kind: "S", win: leaderOf(v), voted: true, sen: null, isNew: true};
-      info.about = def.about; info.votes = d3.sum(v) ? v : null; info.parents = parents; info.prop = true;
-      const geo = rewind({type: "Feature", geometry: topojson.merge(cd.topo, pick.map(x => x.g))}), big = biggest(geo), d = geoPath(geo);
-      if (d) feat = {n: def.n, d, c: geoPath.centroid(big), a: geoPath.area(big), isNew: true};
+      if (!def.remove) {
+        row = {n: def.n, ab: def.ab, kind: "S", win: leaderOf(v), voted: true, sen: null, isNew: true};
+        info.about = def.about || (PROPOSED.find(p => p.bundle && p.bundle.includes(def.id)) || {}).about; info.votes = d3.sum(v) ? v : null; info.parents = parents; info.prop = true;
+        const geo = rewind({type: "Feature", geometry: topojson.merge(cd.topo, pick.map(x => x.g))}), big = biggest(geo), d = geoPath(geo);
+        if (d) feat = {n: def.n, d, c: geoPath.centroid(big), a: geoPath.area(big), isNew: true};
+      }
       // what is left of each parent: its own shape, votes and winner
       parents.filter(s => !gone.has(s)).forEach(s => {
-        const rest = cd.geoms.filter(x => x.s === s && !pick.includes(x));
+        const rest = unused(s);
         if (!rest.length) return;
         const rg = rewind({type: "Feature", geometry: topojson.merge(cd.topo, rest.map(x => x.g))}), f = Y.feats.find(x => x.n === s), rb = biggest(rg);
         if (f && geoPath(rg)) Object.assign(f, {d: geoPath(rg), c: geoPath.centroid(rb), a: geoPath.area(rb)});
@@ -710,7 +720,8 @@ async function applyNew() {
     built.push({e, row, feat, info});
   }
   // re-apportion the same House among the old states that remain and the new ones
-  const seats = huntingtonHill(scen, house - d3.sum(Object.values(fixedNew)));
+  const freed = d3.sum([...gone].filter(n => !(n in units)), n => Y.byName[n].hs);   // seats of absorbed states the House method had held fixed (district states)
+  const seats = huntingtonHill(scen, house + freed - d3.sum(Object.values(fixedNew)));
   const changes = {};
   Object.keys(units).forEach(n => { if (gone.has(n)) return; const d = (seats[n] || 0) - base[n]; if (d) { const r = Y.byName[n]; r.hs += d; r.ev += d; changes[n] = d; } });
   gone.forEach(n => { changes[n] = -Y.byName[n].hs; });
@@ -723,9 +734,9 @@ async function applyNew() {
       const w = partyForIdx(row.win);
       S.included[row.n] = true;
       if (w) { S.assign[row.n] = {party: w, strength: "safe"}; S.house[row.n] = w; S.senate[row.n + "|0"] = S.senate[row.n + "|1"] = w; }
-      delete e.init;
     }
   }
+  S.newStates.forEach(e => delete e.init);
   Y.seatChanges = changes; Y.absorbed = [...gone];
   save();
 }
@@ -758,7 +769,7 @@ function newStateCard() {
   const isl = ISLANDS.filter(x => y >= x.from && !x.annex), ann = ISLANDS.filter(x => y >= x.from && x.annex);
   const terr = Y.feats.filter(f => (!Y.byName[f.n] || Y.byName[f.n].kind === "T") && !f.isNew && !/unorganized|indian|disputed|unsettled|claimed/i.test(f.n)).map(f => f.n).sort();
   const opt = (v, t, dis) => `<option value="${esc(v)}"${dis ? " disabled" : ""}>${esc(t)}</option>`;
-  const props = PROPOSED.filter(p => !p.grow && !p.remove), grow = PROPOSED.filter(p => p.grow), gone = PROPOSED.filter(p => p.remove);
+  const props = PROPOSED.filter(p => !p.grow && !p.remove && !p.sub && !p.bundle), grow = PROPOSED.filter(p => p.grow), gone = PROPOSED.filter(p => (p.remove || p.bundle) && !p.sub);
   el.insertAdjacentHTML("beforeend", `<select class="ns-sel" style="width:100%;padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--panel)">
     <option value="">Pick one…</option>
     ${isl.length ? `<optgroup label="Territories today">${isl.map(x => opt("island|" + x.id, x.n, have.has(x.id))).join("")}</optgroup>` : ""}

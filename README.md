@@ -20,7 +20,7 @@ Live page: https://zachzc3.github.io/politics/
   Thurmond 1948, Wallace 1968) show in purple; before 1868 each year lists its own candidates and colors.
   Switch between counties and states, and add "what if" changes (proposed states that never happened, bigger states, a
   smaller country) to see how their counties voted and how the electoral college would have come out, with the House
-  re-apportioned by the Census Bureau's Huntington–Hill method. Alaska, which has no counties, shows its statewide result.
+  re-apportioned by the Census Bureau's Huntington–Hill method. The States view labels each state's electoral votes. Alaska, which has no counties, shows its statewide result.
   Click a state for its county table (`#/history/1932/Iowa`). Each year (and 2024) names its tipping-point state and
   the fewest voters who, switching sides in the right states, would have elected the runner-up (from 1804 on).
   "Rank all elections" (`#/history/rank`) orders every election from closest to biggest landslide by voters needed
@@ -31,7 +31,7 @@ Live page: https://zachzc3.github.io/politics/
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
-  states by dragging marbles (one marble per vote, Shift moves 5, a spare jar takes votes out), split them by district (Maine and Nebraska are set up for real), add new states (Puerto Rico and the other territories, that year's territories, Cuba or Baja California, or proposed states that never happened, such as Sequoyah, Nickajack, Deseret, West Florida, Westsylvania, Dakota or Cascadia, with their counties' real votes; states that could have been bigger (Greater Texas, Massachusetts and Maine, Connecticut and the Western Reserve); or a smaller country (Confederate victory, Mexico taking back the Mexican Cession, only the 13 colonies); the House keeps its size and is re-apportioned with the Census Bureau's Huntington–Hill method), get a warning when a state falls below 3 electoral votes, leave states out, see a Wikipedia-style
+  states by dragging marbles (one marble per vote, Shift moves 5, a spare jar takes votes out), split them by district (Maine and Nebraska are set up for real), add new states (Puerto Rico and the other territories, that year's territories, Cuba or Baja California, or proposed states that never happened, such as Sequoyah, Nickajack, Deseret, West Florida, Westsylvania, Dakota or Cascadia, with their counties' real votes; states that could have been bigger (Greater Texas, Massachusetts and Maine, Connecticut and the Western Reserve); or a smaller country (Confederate victory, Mexico taking back the Mexican Cession, the 13 states with their 1783 borders, or only the 13 states with today's borders); the House keeps its size and is re-apportioned with the Census Bureau's Huntington–Hill method), get a warning when a state falls below 3 electoral votes, leave states out, see a Wikipedia-style
   summary, and play out a contingent election: the House by state delegation and the Senate seat by seat. Edits are
   kept in the browser, one map per year (`studio.html#/1860/house`).
 - Hover anything for vote counts, shares and the margin; the search box jumps to any state, county or metro.

@@ -115,8 +115,18 @@ details.card summary{cursor:pointer;font-size:11.5px;text-transform:uppercase;le
 .infobox th{text-align:left;font-weight:600;color:var(--muted);padding:3px 6px;width:24%;vertical-align:top}
 .infobox td{padding:3px 6px;text-align:center;border-top:1px solid var(--soft)}
 .infobox .foot th,.infobox .foot td{text-align:center;width:50%}
-.ev-list{max-height:520px;overflow:auto}
-.ev-row{display:grid;grid-template-columns:1fr 1fr 34px;gap:8px;align-items:center;padding:3px 0;font-size:13px}
+.jars{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin-top:10px;align-items:start}
+.jar{border:1px solid var(--line);border-radius:9px;padding:6px 7px 7px;background:var(--panel);min-height:52px;transition:background .12s,border-color .12s}
+.jar.over{background:var(--soft);border-color:var(--ink);box-shadow:0 0 0 2px rgba(29,31,36,.12)}
+.jar.bank{border-style:dashed;background:#faf9f6}
+.jar-h{display:flex;justify-content:space-between;gap:6px;font-size:12px;margin-bottom:4px;white-space:nowrap;overflow:hidden}
+.jar-h span{overflow:hidden;text-overflow:ellipsis}
+.jar-m{display:flex;flex-wrap:wrap;gap:2px;min-height:12px}
+.marble{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 45%),var(--c);box-shadow:inset -1px -1px 2px rgba(0,0,0,.25);cursor:grab;touch-action:none;display:inline-block}
+.marble:hover{transform:scale(1.35)}
+.marble.fixed{cursor:not-allowed;opacity:.8}
+.marble-ghost{position:fixed;z-index:50;pointer-events:none;display:flex;gap:2px}
+.marble-ghost .marble{width:18px;height:18px;cursor:grabbing;box-shadow:0 3px 8px rgba(0,0,0,.3),inset -2px -2px 3px rgba(0,0,0,.25)}
 #tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.12);display:none;z-index:9;max-width:260px}
 #tip .s{color:var(--muted);font-size:11.5px}
 footer{max-width:1500px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12.5px}
@@ -372,7 +382,7 @@ function presCenter(C) {
   C.appendChild(tallyCard("president"));
   const vt = document.createElement("div"); vt.className = "view-toggle";
   const seg = document.createElement("div"); seg.className = "seg";
-  [["map", "Map"], ["summary", "Summary"], ["evedit", "Adjust EVs"]].forEach(([id, label]) => {
+  [["map", "Map"], ["summary", "Summary"], ["evedit", "Move EVs"]].forEach(([id, label]) => {
     const x = document.createElement("button"); x.textContent = label; x.className = view === id ? "on" : ""; x.addEventListener("click", () => { view = id; render(); }); seg.appendChild(x);
   });
   vt.appendChild(seg); C.appendChild(vt);
@@ -499,20 +509,72 @@ function summaryView(C) {
     .attr("fill", f => { const r = Y.byName[f.n]; return !r || r.kind === "T" ? "#ebe8e2" : fillOf(f.n) || "var(--nodata)"; });
   C.appendChild(box);
 }
+// Adjust EVs: every electoral vote is a marble. Drag one from a state to another (or to the spare jar) to move it.
+function marbleColor(id) { const p = id && partyOf(id); return p ? p.color : "#a9a59c"; }
+function marblesOf(n) {   // one colour per marble, at-large first, then district votes
+  const sp = S.districts[n], a = S.assign[n], base = marbleColor(a && a.party);
+  if (!sp) return Array(evOf(n)).fill(base);
+  return [...Array(sp.atLargeEv).fill(base), ...sp.districts.flatMap(d => Array(d.ev).fill(marbleColor(d.winner)))];
+}
+function canGive(n) { if (n === "@bank") return S.bank || 0; const sp = S.districts[n]; return sp ? sp.atLargeEv : evOf(n); }
+function moveEv(from, to, k) {
+  k = Math.min(k, canGive(from)); if (k <= 0 || from === to) return;
+  const add = (n, d) => {
+    if (n === "@bank") { S.bank = (S.bank || 0) + d; return; }
+    const sp = S.districts[n]; if (sp) sp.atLargeEv += d; else S.evOv[n] = evOf(n) + d;
+  };
+  add(from, -k); add(to, k); change();
+}
 function evEditView(C) {
-  const el = card(`Adjust electoral votes <span class="mono" style="float:right">Total ${d3.sum(rowsOf().filter(r => S.included[r.n]), r => evOf(r.n))}</span>`);
-  const rb = document.createElement("button"); rb.className = "scenario-btn"; rb.textContent = `Reset all to the ${Y.y} apportionment`;
-  rb.addEventListener("click", () => { S.evOv = {}; change(); }); el.appendChild(rb);
-  const list = document.createElement("div"); list.className = "ev-list";
-  rowsOf().forEach(r => {
-    const sp = S.districts[r.n], row = document.createElement("div"); row.className = "ev-row";
-    row.innerHTML = `<span style="${S.included[r.n] ? "" : "opacity:.45"}">${esc(r.n)}${sp ? " (districts)" : ""}</span><input type="range" min="0" max="60" value="${evOf(r.n)}" ${sp ? "disabled" : ""}><span class="mono">${evOf(r.n)}</span>`;
-    const [, s, v] = row.children;
-    s.addEventListener("input", e => v.textContent = e.target.value);
-    s.addEventListener("change", e => { S.evOv[r.n] = +e.target.value; change(); });
-    list.appendChild(row);
+  const live = rowsOf().filter(r => S.included[r.n]), total = d3.sum(live, r => evOf(r.n)), base = d3.sum(live, r => r.ev);
+  const el = card(`Move electoral votes <span class="mono" style="float:right">${total} in the Electoral College${total !== base ? ` (real ${Y.y}: ${base})` : ""}</span>`);
+  el.insertAdjacentHTML("beforeend", `<div class="hint" style="margin-bottom:8px">Every marble is one electoral vote, coloured by who wins it. Drag a marble from one state to another; hold Shift to move 5 at once. Drop marbles in the spare jar to take them out of the Electoral College, or drag them back out to add them anywhere.</div>`);
+  const rb = document.createElement("button"); rb.className = "scenario-btn"; rb.textContent = `Put every marble back (${Y.y} apportionment)`;
+  rb.addEventListener("click", () => {
+    S.evOv = {}; S.bank = 0;
+    Object.entries(S.districts).forEach(([n, sp]) => { const d0 = districtsFor(Y.byName[n], S.assign[n] && S.assign[n].party); sp.atLargeEv = d0 ? d0.atLargeEv : Y.byName[n].ev - d3.sum(sp.districts, d => d.ev); });
+    change();
   });
-  el.appendChild(list); C.appendChild(el);
+  el.appendChild(rb);
+  const grid = document.createElement("div"); grid.className = "jars";
+  const jar = (key, label, cols, opts = {}) => {
+    const j = document.createElement("div"); j.className = "jar" + (opts.cls ? " " + opts.cls : ""); j.dataset.k = key;
+    j.innerHTML = `<div class="jar-h"><span>${esc(label)}</span><b class="mono">${cols.length}</b></div><div class="jar-m"></div>`;
+    const m = j.querySelector(".jar-m"), give = canGive(key);
+    cols.forEach((col, i) => {
+      const b = document.createElement("span"); b.className = "marble" + (i < give ? "" : " fixed"); b.style.setProperty("--c", col);
+      if (i < give) b.addEventListener("pointerdown", e => dragMarble(e, key, col));
+      else b.title = "District vote: change it in the state detail";
+      m.appendChild(b);
+    });
+    grid.appendChild(j);
+  };
+  jar("@bank", "Spare marbles", Array(S.bank || 0).fill("#a9a59c"), {cls: "bank"});
+  rowsOf().forEach(r => { if (S.included[r.n]) jar(r.n, r.ab && r.n.length > 13 ? r.ab : r.n, marblesOf(r.n)); });
+  const out = rowsOf().filter(r => !S.included[r.n]);
+  el.appendChild(grid);
+  if (out.length) el.insertAdjacentHTML("beforeend", `<div class="hint" style="margin-top:8px">Left out (double-click on the map to include): ${out.map(r => esc(r.n)).join(", ")}</div>`);
+  C.appendChild(el);
+}
+function dragMarble(e, from, col) {
+  e.preventDefault();
+  const k = e.shiftKey ? 5 : 1, ghost = document.createElement("div");
+  ghost.className = "marble-ghost"; ghost.style.setProperty("--c", col);
+  ghost.innerHTML = Array(Math.min(k, canGive(from))).fill('<span class="marble"></span>').join("");
+  document.body.appendChild(ghost);
+  let over = null;
+  const place = ev => {
+    ghost.style.left = ev.clientX - 9 + "px"; ghost.style.top = ev.clientY - 9 + "px";
+    const t = document.elementFromPoint(ev.clientX, ev.clientY), j = t && t.closest(".jar");
+    if (over && over !== j) over.classList.remove("over");
+    over = j && j.dataset.k !== from ? j : null; if (over) over.classList.add("over");
+  };
+  const up = ev => {
+    removeEventListener("pointermove", place); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    ghost.remove(); if (over) { over.classList.remove("over"); moveEv(from, over.dataset.k, k); }
+  };
+  place(e);
+  addEventListener("pointermove", place); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 }
 function presRight(R) {
   if (sel && Y.byName[sel]) {

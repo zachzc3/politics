@@ -22,6 +22,8 @@ Live page: https://zachzc3.github.io/politics/
 | County results 2024 and 2020 | Tony McGovern, [US_County_Level_Election_Results_08-24](https://github.com/tonmcg/US_County_Level_Election_Results_08-24) | MIT |
 | Precinct results | MEDSL 2024 precinct returns, per-state files from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official) (Dataverse: [doi:10.7910/DVN/XDJYKC](https://doi.org/10.7910/DVN/XDJYKC)) | CC0 1.0 |
 | Precinct shapes | U.S. Census Bureau, 2020 TIGER/Line voting districts (`tl_2020_SS_vtd20`) | Public domain (U.S. government work) |
+| Michigan precinct shapes | State of Michigan, [2024 Voting Precincts](https://gis-michigan.opendata.arcgis.com/) (Bureau of Elections) | Public record: "no restrictions on the use, reproduction, or distribution" |
+| Town shapes and names (for the fill and for Michigan) | Census Bureau `cb_2024_SS_cousub_500k` (CT, MA, ME, NH, RI, VT, WI) and `national_cousub2020.txt` | Public domain |
 | State, county and Alaska house-district shapes | U.S. Census Bureau cartographic boundary files: `cb_2024_us_state_500k`, `cb_2024_us_county_500k`, `cb_2024_02_sldl_500k` | Public domain |
 | Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
@@ -31,6 +33,10 @@ VoteHub's 2024 map was a design reference only; no VoteHub data or code is used.
 
 ## How the precinct map is made (and its limits)
 
+Michigan is drawn on the state's own 2024 precinct boundaries, matched by township or city, ward and precinct
+number: 97% of its votes are on the map, and the rest are absentee counting boards (mostly Detroit's), which have
+no area. Everywhere else:
+
 No openly licensed 2024 precinct boundary file covers the country (VEST has not released 2024; the NYT precinct map
 is not licensed for reuse). So precinct returns (2024) are drawn on the Census Bureau's 2020 voting districts:
 
@@ -39,8 +45,10 @@ is not licensed for reuse). So precinct returns (2024) are drawn on the Census B
   numeric code. Michigan's 2020 districts are named by code (county, township or city, ward, precinct), so their
   names are rebuilt from the Census list of county subdivisions (`national_cousub2020.txt`, public domain).
   A 2024 precinct that combines several 2020 districts ("100_LANCASTER/GLENWOOD" in Missouri, "TOWN OF BARABOO
-  WARDS 1-5" in Wisconsin) is drawn on all of them. Precincts that do not match are still in the county's precinct table (shown in gray text), and
-  voting districts without a match are drawn gray. The county page shows how much of the vote is on the map.
+  WARDS 1-5" in Wisconsin) is drawn on all of them. Precincts that do not match are still in the county's precinct table (shown in gray text).
+- A voting district without a 2024 match is hatched and shaded with the combined result of the unmatched precincts
+  in the same town (Michigan, Wisconsin and New England, where towns come from Census county-subdivision shapes) or
+  else the same county; its tooltip says so. It is gray only where nothing nearby is unmatched. The county page shows how much of the vote is on the map.
 - How well this works depends on how much a state renumbered its precincts since 2020: from about 95% of votes
   mapped (Maryland, Minnesota, South Carolina, New Hampshire, D.C.) and 78–90% (Michigan, Wisconsin, Texas, Ohio,
   Virginia) down to about 8% in New York, whose 2020 districts carry only bare numbers that the 2024 returns do not
@@ -62,6 +70,7 @@ arguments. Needs Python 3.11 with `shapely`, `pyshp`, `topojson` and `openpyxl`.
 ```
 python -I scripts/extract_medsl.py <dl>/dl_medsl <dl>/pres_rows.json          # unzipped MEDSL files in <dl>/dl_medsl/x/<st>/
 python -I scripts/build_base.py <dl> <dl>/pres_rows.json .                   # data/geo.json, data/results.json
-python -I scripts/build_precincts.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip . <dl>/dl_cousub/national_cousub2020.txt   # data/p/<ST>.json
+python -I scripts/build_precincts.py --cousub <dl>/dl_cousub/national_cousub2020.txt --cousub-shp <dl>/dl_cousub/shp     --mi2024 <dl>/dl_mi2024 <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip . [ST ...]   # data/p/<ST>.json
+# <dl>/dl_mi2024/p*.json: the Michigan layer's REST query (MapServer/9, outSR=4326, f=geojson) in pages of 1000
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

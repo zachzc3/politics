@@ -73,10 +73,12 @@ county election offices and OpenElections and checks the totals against the cert
 D.C. still uses the older method: MEDSL 2024 precinct returns (CC0) matched by name and code to the Census
 Bureau's 2020 voting districts (`scripts/build_precincts.py` and `scripts/match_vtd.py`).
 
-The Charts tab lines up the largest metropolitan areas (top 25, top 50, over 1 million people, or all) as bars
+The Charts tab lines up the largest metropolitan areas (top 10, 25, 50 or 100, over 1 million people, or all) as bars
 whose depth is proportional to population, split at 50% of the two-party vote, with a tick for 2020; it sorts by
 population, margin or shift since 2020. Connecticut metros have no 2020 comparison, because 2020 results are by
-the old counties and 2024 by planning region. Each metro page can also show its precincts (Counties / Precincts).
+the old counties and 2024 by planning region. Each metro page can also show its precincts (Counties / Precincts). A "Spectrum" style draws every metro as one line on a
+dark strip, ordered from most Harris to most Trump (or by shift), line height growing with population. Data files
+are requested with a version query (`DV` in `index.html`); bump it whenever `data/` changes.
 
 The national precinct map (National → Precincts, or the Precinct tab from the national view) uses
 `data/p/us.json`, built from the per-state files by `scripts/build_national.py`: every outline simplified to about

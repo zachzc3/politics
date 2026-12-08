@@ -76,7 +76,7 @@ svg.spec{display:block}
 svg.spec .hit{fill:transparent;cursor:pointer}
 svg.spec .b.on .line{filter:drop-shadow(0 0 4px rgba(255,255,255,.8))}
 svg.spec .lab{fill:#e8eaf0;font-size:11px;font-weight:600;pointer-events:none}
-svg.spec .big{fill:rgba(255,255,255,.88);font-size:26px;font-weight:800;letter-spacing:.5px}
+svg.spec .big{fill:rgba(255,255,255,.88);font-size:22px;font-weight:800;letter-spacing:.5px}
 svg.spec .arrow{fill:#e8eaf0;font-size:12px;font-weight:600}
 svg.spec .axis{stroke:rgba(255,255,255,.18)}
 .legend .sw{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
@@ -892,8 +892,8 @@ function drawSpectrum(rows) {   // rows in left-to-right order
     defs.append("pattern").attr("id", "hatchW").attr("width", 14).attr("height", 6).attr("patternUnits", "userSpaceOnUse")
       .append("rect").attr("width", 14).attr("height", 2).attr("fill", "rgba(255,255,255,.35)");
   }
-  s.append("text").attr("class", "big").attr("x", 14).attr("y", 66).text(shift ? "SHIFTED LEAST" : "MOST HARRIS");
-  s.append("text").attr("class", "big").attr("x", Wc - 14).attr("y", 66).attr("text-anchor", "end").text(shift ? "SHIFTED MOST TO TRUMP" : "MOST TRUMP");
+  s.append("text").attr("class", "big").attr("x", 14).attr("y", 62).text(shift ? "SHIFTED LEAST" : "MOST HARRIS");
+  s.append("text").attr("class", "big").attr("x", Wc - 14).attr("y", 62).attr("text-anchor", "end").text(shift ? "SHIFTED MOST TO TRUMP" : "MOST TRUMP");
   const top10 = new Set(rows.slice().sort((a, b) => b.pop - a.pop).slice(0, 10).map(r => r.key));
   const bw = Math.max(1.2, Math.min(slot * 0.5, 14));
   const color = r => shift ? shiftColor(sh(r)) : marginColor(mg(r));
@@ -903,9 +903,17 @@ function drawSpectrum(rows) {   // rows in left-to-right order
   bars.append("rect").attr("class", "line").attr("x", -bw / 2).attr("width", bw).attr("rx", Math.min(bw / 2, 2))
     .attr("fill", r => top10.has(r.key) ? color(r) : "#d8dbe2").attr("y", mid).attr("height", 0)
     .transition().duration(700).delay((r, i) => i / n * 500).attr("y", r => mid - hOf(r)).attr("height", r => 2 * hOf(r));
-  let k = 0;
+  // labels for the ten largest: alternate above/below, and step away from a close neighbour on the same side
+  const lastX = [[], []], ly = new Map();
+  rows.forEach((r, i) => {
+    if (!top10.has(r.key)) return;
+    const x = pad + (i + 0.5) * slot, side = ly.size % 2, L = lastX[side];
+    let lv = 0; while (L[lv] != null && x - L[lv] < 78) lv++;
+    L[lv] = x;
+    ly.set(r.key, side ? Math.min(Hc - 30, mid + hOf(r) + 14 + lv * 13) : Math.max(86, mid - hOf(r) - 7 - lv * 13));
+  });
   bars.filter(r => top10.has(r.key)).append("text").attr("class", "lab").attr("text-anchor", "middle")
-    .attr("y", r => (k++ % 2 ? mid + hOf(r) + 14 : mid - hOf(r) - 7)).text(r => shortMetro(r.n).split(",")[0]);
+    .attr("y", r => ly.get(r.key)).text(r => shortMetro(r.n).split(",")[0]);
   bars.on("mousemove", (e, r) => {
     d3.select(e.currentTarget).classed("on", true).select("rect.line").attr("fill", color(r));
     showTip(e, tipHTML(r.n, r, `${fmt(r.pop)} people (2024 estimate)`));

@@ -62,12 +62,13 @@ Live page: https://zachzc3.github.io/politics/
   elections, runoffs), by county with exact vote counts for nearly every race since 1914 (MEDSL precinct files for
   2018, 2022 and 2024 Senate and 2022 MA governor, Algara & Amlani's Harvard Dataverse county returns for 1914–2020
   Senate and governors, and Wikipedia's "By county" / "By parish" tables for the rest, with SVG map bands retained only
-  for the remaining unparsed historical Senate races), and every House district in 2018, 2022 and 2024 with
-  seats and votes by state; clicking a state zooms in and switches to county mode, and clicking any county opens a trend
-  and comparison panel (shift vs. last race and same Senate seat, ticket split vs. President and Governor/Senate, relative
-  lean vs. state, an interactive multi-series 1912–2025 margin chart, and a jumpable race table). Built by
-  `scripts/build_congress.py`, `scripts/build_racewiki.py` (parser in `scripts/racewiki.py`),
-  `scripts/fill_exact_counties.py`, and `scripts/build_county_trends.py`.
+  for the remaining unparsed historical Senate races), and every U.S. House district from 1976 to 2024 (25 elections,
+  95th–119th Congresses) with historical congressional district maps and seats/votes by state; clicking a state zooms in
+  and switches to county mode, and clicking any county opens a trend and comparison panel (shift vs. last race and same
+  Senate seat, ticket split vs. President and Governor/Senate, relative lean vs. state, an interactive multi-series
+  1912–2025 margin chart, and a jumpable race table). Built by `scripts/build_congress.py`, `scripts/build_racewiki.py`
+  (parser in `scripts/racewiki.py`), `scripts/fill_exact_counties.py`, `scripts/build_county_trends.py`, and
+  `scripts/build_house_history.py`.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
@@ -129,7 +130,8 @@ Live page: https://zachzc3.github.io/politics/
 | Senate races before 1976, all governor races, and county results MEDSL/Algara-Amlani lack | Wikipedia's page for each race ("<year> United States Senate election in <state>", "<year> <state> gubernatorial election"): infobox for statewide totals, "By county" / "By parish" table for counties (including balanced-table extraction for 2020 CO/GA Senate, 2023 LA/MS Governor, 2012 UT Governor, and 1967 MS Governor); New England town tables are added up into counties with the Census town list (`national_cousub2020.txt`). Each county table is checked against the statewide result (same leader, leader's votes 85–105% of statewide) and dropped if it disagrees | CC BY-SA 4.0 |
 | Senate counties where a race's page has no county table, only a map | The county results map in the race page's infobox (SVG on Wikimedia Commons; `scripts/racemaps.py`): the legend ties each fill color to a candidate and a vote-share band, so these counties show who carried them and the band, with no vote counts. A map is used only if at least 85% of the state's counties are found in it and the statewide winner carries at least one | Each file's own Commons license (mostly CC BY-SA or public domain) |
 | Senate counties for the remaining races, 1913–2016 | The site owner's own county maps of Senate results (one national map per year, plus special and off-year elections), made with an interactive map tool: party (or candidate) and vote-share band per county (60% or more, 50–60, 40–50, under 40). Counties are placed by position against the Census county map; checked against the counties with real vote counts (2000–2004: every one agrees). Races the maps' notes list as missing or filled in by assumption are left out | The site owner's own work |
-| Congressional district shapes | Census Bureau cartographic boundary files `cb_2018_us_cd116_20m`, `cb_2022_us_cd118_20m`, `cb_2024_us_cd119_20m` | Public domain |
+| Historical U.S. House results 1976–2016 and 2020 (`scripts/build_house_history.py`) | MEDSL [U.S. House 1976–2018](https://github.com/MEDSL/constituency-returns) (`1976-2018-house.csv`, fusion lines summed per candidate, court-ordered 1996 and 2006 Texas open elections included); Federal Election Commission, *Federal Elections 2020* (`federalelections2020.xlsx`) | CC0 1.0 (MEDSL); public domain (FEC) |
+| Congressional district shapes (95th–119th Congresses, 1976–2024) | Lewis, DeVine, Pitcher & Martis (UCLA), [Digital Boundary Definitions of U.S. Congressional Districts](https://github.com/JeffreyBLewis/congressional-district-boundaries) for 95th–112th Congresses (1976–2010, with missing NY-33 in 98th–102nd reconstructed from state outline) and NC's 117th Congress redraw (2020); U.S. Census Bureau cartographic boundary files `cb_2013_us_cd113_20m` through `cb_2024_us_cd119_20m` | Academic open data (Lewis et al.); public domain (Census) |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
 
 Maps are drawn with [D3](https://d3js.org) and [topojson-client](https://github.com/topojson/topojson-client) (both ISC).
@@ -213,6 +215,7 @@ python -I scripts/build_congress.py <dl>/dl_sen <dl>/dl_medsl <dl>/dl_cd <dl>/dl
 python -I -X utf8 scripts/build_racewiki.py <dl>/dl_racewiki . <dl>/dl_cousub/national_cousub2020.txt <dl>/dl_racemaps <dl>/Senate   # then: Senate before 1976, governors, Wikipedia county tables and maps, the owner's Senate maps
 python -I scripts/fill_exact_counties.py <dl>/politics_counties .   # upgrade map-band & missing Senate/Governor counties (1914-2025) to exact vote counts from Algara-Amlani (doi:10.7910/DVN/DGUMFI), enhanced Wikipedia tables, and MEDSL 2022 MA
 python -I scripts/build_county_trends.py .   # data/cong/st/<sfips>.json: per-state Senate & Governor county histories for the county trend panel in congress.html
+python -I scripts/build_house_history.py <dl>/house .   # data/cong/cd95..cd117.json & house1976..house2020.json (435/435 districts across 1976-2024)
 python -I scripts/build_power.py Party_divisions_of_United_States_Congresses.wiki List_of_justices_of_the_Supreme_Court_of_the_United_States.wiki Political_party_strength_in_U.S._states.wiki .   # data/power.json (wikitext via action=raw; presidents.json first)
 python -I -X utf8 scripts/build_ces.py <dl>/dl_ces/cumulative_2006-2025.dta .   # data/ces.json; before build_swing
 python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json

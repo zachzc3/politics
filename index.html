@@ -519,6 +519,7 @@ async function viewCounty() {
   const rows = P.rows.filter(x => x.c === cf);
   const feats = P.feats.filter(f => f.cty === cf);
   for (const f of feats) f.fill = precFill(f);
+  legend("No 2024 match", feats.some(f => f.grp) ? HATCH : undefined);
   const mapped = rows.filter(x => x.feat);
   const sum = d3.sum(rows, x => x.T);
   if (feats.length) {
@@ -574,6 +575,7 @@ async function viewPrecinct() {
   const sib = P.rows.filter(x => x.c === cf);
   const feats = P.feats.filter(f => f.cty === cf);
   for (const f of feats) f.fill = precFill(f);
+  legend("No 2024 match", feats.some(f => f.grp) ? HATCH : undefined);
   tableState.selKey = row.key;
   if (row.feat) {
     const box = {type: "FeatureCollection", features: row.feats};

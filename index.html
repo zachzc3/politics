@@ -110,6 +110,9 @@ svg.map path.f.dim{opacity:.35}
 svg.map path.f.est{opacity:.6}
 svg.map path.outline{fill:none;stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke;pointer-events:none}
 svg.map path.outline.dark{stroke:#555;stroke-width:1.1}
+svg.map path.propline{fill:none;stroke:#1d1f24;stroke-width:1.6;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.propsel{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:12px;padding:3px 6px;margin-left:6px}
+.propchip{border:1px dashed #1d1f24;background:var(--panel);border-radius:999px;font:inherit;font-size:12px;padding:2px 9px;cursor:pointer;margin-left:4px}
 svg.map path.bg{fill:#e9e7e2;stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke}
 .legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);padding:6px 4px 0;flex-wrap:wrap}
 .legend .grad{height:10px;width:220px;border-radius:5px}
@@ -230,6 +233,7 @@ footer li{margin:3px 0}
 <div id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="proposed.js"></script>
 <script>
 "use strict";
 const W = 975, H = 610;
@@ -939,6 +943,39 @@ async function viewMetro() {
 // in the year's candidate order (index "c"): 1868-2020 from Algara & Amlani (CC0), 1788-1864 from A New Nation Votes
 // (CC0) and Wikipedia (CC BY-SA) where they exist; elsewhere the statewide result ("st") colors the state, faded.
 const HIST = {idx: null, by: {}, years: {}};
+const esc = t => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+state.hlayer = (() => { try { return localStorage.getItem("histLayer") === "states" ? "states" : "counties"; } catch (e) { return "counties"; } })();
+state.hprops = (() => { try { return JSON.parse(localStorage.getItem("histProps") || "[]").filter(id => PROPOSED.some(p => p.id === id)); } catch (e) { return []; } })();
+function saveHist() { try { localStorage.setItem("histLayer", state.hlayer); localStorage.setItem("histProps", JSON.stringify(state.hprops)); } catch (e) {} }
+// proposed states that never happened, cut from this year's counties; their parents keep what is left
+function histProps(Y, P, e, P0) {
+  const list = [], gone = new Set(), carved = {}, used = new Set();
+  const items = H => H.counties.map(f => ({s: f.properties.s, n: f.properties.n, g: f.g, feat: f}));
+  const cur = items(Y), prev = P ? items(P) : null;
+  for (const id of state.hprops) {
+    const def = PROPOSED.find(p => p.id === id); if (!def) continue;
+    const pick = proposalCounties(def, cur, Y.topo).filter(x => !used.has(x.feat));
+    if (!pick.length) continue;
+    pick.forEach(x => used.add(x.feat));
+    const sumv = (arr, E) => E.c.map((c, i) => d3.sum(arr, x => x.feat.r0 ? x.feat.r0.v[i] : 0));
+    const r = vrow(sumv(pick, e), e);
+    const pp = prev ? proposalCounties(def, prev, P.topo) : [];
+    const q = pp.length ? vrow(sumv(pp, P0), P0) : null;
+    if (r && q && q.R != null) r.p = [q.R, q.D, q.T];
+    for (const s of new Set(pick.map(x => x.s).concat(Object.keys(def.parts).filter(k => def.parts[k] === "*")))) {
+      if (!Y.st[s]) continue;
+      const all = Y.counties.filter(f => f.properties.s === s), mine = pick.filter(x => x.s === s);
+      if (def.parts[s] === "*" || (all.length && mine.length === all.length)) gone.add(s);
+      const c = carved[s] || (carved[s] = {v: e.c.map(() => 0), p: [0, 0, 0]});
+      sumv(mine, e).forEach((a, i) => c.v[i] += a);
+      const pq = vrow(sumv(pp.filter(x => x.s === s), P0 || e), P0 || e);
+      if (pq && pq.R != null) { c.p[0] += pq.R; c.p[1] += pq.D; c.p[2] += pq.T; }
+    }
+    const geo = rewind({type: "Feature", geometry: topojson.merge(Y.topo, pick.map(x => x.g))});
+    list.push({def, r, geo, n: def.n});
+  }
+  return {list, gone, carved};
+}
 const OTH = "#5b2c86";
 const PARTY_RD = {R: "#b3201c", D: "#174f97"};
 function normYear(e) {      // 1868-2020 entries are R, D, other; earlier ones list their candidates
@@ -968,9 +1005,9 @@ async function histYear(y) {
   const st = {};
   for (const [n, s] of Object.entries(d.st)) st[n] = Array.isArray(s) ? {v: s, ev: null, leg: false} : s;
   const own = n => !st[n] && st[n.replace(/ Territory$/, "")] ? n.replace(/ Territory$/, "") : n;   // voted just before statehood (Indiana 1816, Michigan 1836)
-  for (const f of counties) { f.r0 = vrow(f.properties.v, e); f.properties.s = own(f.properties.s); }
+  counties.forEach((f, i) => { f.r0 = vrow(f.properties.v, e); f.properties.s = own(f.properties.s); f.g = d.topo.objects.c.geometries[i]; });
   for (const f of states) f.properties.n = own(f.properties.n);
-  return (HIST.years[y] = {y, counties, states, mesh: topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b), st});
+  return (HIST.years[y] = {y, counties, states, topo: d.topo, mesh: topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b), st});
 }
 function shortN(c) { return /electors$/.test(c.n) ? c.n.split(" ")[0] : c.n.split(" ").pop(); }   // "Anti-Federalist electors" -> "Anti-Federalist"
 function ranked(v) { return v.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]); }
@@ -1055,6 +1092,19 @@ async function viewHistory(y, stName) {
     seg.append("button").text(label).classed("on", state.mode === val).attr("disabled", val === "shift" && !canShift ? true : null)
       .attr("title", val === "shift" && !canShift ? "Shift needs a Republican and a Democrat in both elections (1860 on)" : null)
       .on("click", () => { state.mode = val; route(); });
+  if (!stName) {
+    const ls = t.append("div").attr("class", "seg");
+    for (const [val, label] of [["counties", "Counties"], ["states", "States"]])
+      ls.append("button").text(label).classed("on", state.hlayer === val).on("click", () => { state.hlayer = val; saveHist(); route(); });
+    const ps = t.append("select").attr("class", "propsel").attr("title", "Show a state that was proposed but never made, from its counties' votes")
+      .on("change", function () { const v = this.value; if (!v) return; const ids = v === "texas5" ? PROPOSED.filter(p => p.group === "texas5").map(p => p.id) : [v];
+        ids.forEach(id => { if (!state.hprops.includes(id)) state.hprops.push(id); }); saveHist(); route(); });
+    ps.append("option").attr("value", "").text("+ Proposed state…");
+    PROPOSED.filter(p => !p.group).forEach(p => ps.append("option").attr("value", p.id).property("disabled", state.hprops.includes(p.id)).text(`${p.n} (${p.yr})`));
+    ps.append("option").attr("value", "texas5").text("Texas split into five");
+    state.hprops.forEach(id => { const p = PROPOSED.find(x => x.id === id); t.append("button").attr("class", "propchip").attr("title", "Remove").text(p.n + " ×")
+      .on("click", () => { state.hprops = state.hprops.filter(x => x !== id); saveHist(); route(); }); });
+  }
   // previous election attached for shifts (counties by FIPS code, states by name)
   const pc = P ? new Map(P.counties.filter(f => f.r0 && f.properties.f).map(f => [f.properties.f, f.r0])) : null;
   const srow = n => { const s = Y.st[n], r = s && vrow(s.v, e); if (r) { r.n = n; r.key = n; const q = P && P.st[n] && vrow(P.st[n].v, P0); if (q && q.R != null) r.p = [q.R, q.D, q.T]; } return r; };
@@ -1097,16 +1147,40 @@ async function viewHistory(y, stName) {
   } else {
     crumbs([["All elections"], [`${y}`]]);
     const order = ranked(e.ev);
-    d3.select("#maptitle").text(`${y}: ${order.filter(([x]) => x > 0).slice(0, 3).map(([, i]) => e.c[i].n).join(" vs. ")}, by county`);
+    d3.select("#maptitle").text(`${y}: ${order.filter(([x]) => x > 0).slice(0, 3).map(([, i]) => e.c[i].n).join(" vs. ")}, by ${state.hlayer === "states" ? "state" : "county"}`);
     d3.select("#mapnote").text(`${dayNote}${cov} Click a state to open it; use ◀ ▶ or the arrow keys to step through the years.`);
-    draw(fs, {proj: natProj, cls: "thin", tipFn, bg: Y.states, outline: {geo: Y.mesh}, onClick: d => d.properties.s && Y.st[d.properties.s] && go(H(y, d.properties.s))});
-    g.selectAll("path.f").classed("est", d => d.est);
+    const PR = histProps(Y, P, e, P0);
+    const srowP = n => {   // a state's own result, less any counties a proposed state took
+      const r = srow(n), c = PR.carved[n]; if (!r || !c) return r;
+      const v = r.v.map((a, i) => Math.max(0, a - c.v[i])), q = vrow(v, e); if (!q) return null;
+      Object.assign(q, {n, key: n}); if (r.p && c.p[2]) q.p = [r.p[0] - c.p[0], r.p[1] - c.p[1], r.p[2] - c.p[2]]; else if (r.p) q.p = r.p;
+      return q;
+    };
+    const pfs = PR.list.map(p => Object.assign(p.geo, {key: "p:" + p.def.id, r: p.r, prop: p, properties: {n: p.n, s: null}, fill: p.r ? histFill(p.r, e) : "var(--nodata)"}));
+    const ptip = d => histTip(`${d.prop.n} <span class="s">(proposed ${d.prop.def.yr}, never a state)</span>`, d.r, e, d.r ? "Its counties' votes added up" : "No county returns here this year");
+    const pclick = d => d.r && histResult(`${d.prop.n} (proposed state)`, `${y} · ${esc(d.prop.def.about)}`, d.r, e);
+    let path;
+    if (state.hlayer === "states") {
+      const sfs = Y.states.filter(f => Y.st[f.properties.n] && !PR.gone.has(f.properties.n)).map(f => {
+        const n = f.properties.n, r = srowP(n), s = Y.st[n];
+        return Object.assign(f, {key: "s:" + n, r, fill: r ? histFill(r, e) : (s.ev && d3.sum(s.ev) ? winFill(s.ev, e) : "var(--nodata)")});
+      });
+      path = draw(sfs.concat(pfs), {proj: natProj, tipFn: d => d.prop ? ptip(d) : histTip(d.properties.n, d.r, e, d.r ? "" : stateNote(d.properties.n)), bg: Y.states, outline: {geo: Y.mesh},
+        onClick: d => d.prop ? pclick(d) : go(H(y, d.properties.n))});
+    } else {
+      path = draw(fs, {proj: natProj, cls: "thin", tipFn, bg: Y.states, outline: {geo: Y.mesh}, onClick: d => d.properties.s && Y.st[d.properties.s] && go(H(y, d.properties.s))});
+      g.selectAll("path.f").classed("est", d => d.est);
+    }
+    if (pfs.length) {
+      g.append("g").selectAll("path").data(pfs).join("path").attr("class", "propline").attr("d", path);
+    }
     const T = d3.sum(e.pv);
     histResult(`United States, ${y}`, T ? (y >= 1868 ? "Popular vote summed from county returns" : "Popular vote in the states that held one") : "No popular vote: electors chosen by legislatures or by districts",
       T ? {v: e.pv, T} : null, e,
       `<div class="meta" style="margin-top:8px">Electoral votes: ${order.filter(([x]) => x).map(([x, i]) => `${e.c[i].n} ${x}`).join(", ")}${e.note ? ` (${e.note})` : ""}</div>`);
-    table("States", Object.keys(Y.st).map(n => { const r = srow(n), s = Y.st[n]; return r ? Object.assign(r, {fill: stFill(n) || histFill(r, e)}) : {n, key: n, T: 0, v: e.c.map(() => 0), fill: stFill(n) || "var(--nodata)", leg: s.leg}; }),
-      {first: "State", cols: tcols, onClick: r => go(H(y, r.n))});
+    table("States", Object.keys(Y.st).filter(n => !PR.gone.has(n)).map(n => { const r = srowP(n), s = Y.st[n]; return r ? Object.assign(r, {fill: stFill(n) || histFill(r, e)}) : {n, key: n, T: 0, v: e.c.map(() => 0), fill: stFill(n) || "var(--nodata)", leg: s.leg}; })
+        .concat(PR.list.filter(p => p.r).map(p => Object.assign({}, p.r, {n: p.n + " (proposed)", key: "p:" + p.def.id, fill: histFill(p.r, e), prop: p}))),
+      {first: "State", cols: tcols, onClick: r => r.prop ? histResult(`${r.prop.n} (proposed state)`, `${y} · ${esc(r.prop.def.about)}`, r.prop.r, e) : go(H(y, r.n))});
   }
 }
 // ---------- every election ranked: electoral-vote margin, tipping-point margin, voters needed to flip ----------

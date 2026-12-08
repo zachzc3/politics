@@ -58,9 +58,11 @@ Live page: https://zachzc3.github.io/politics/
 - **Congress, Court & Governors** (`power.html`): party control of the presidency, Senate and House for every Congress
   since 1789, the Supreme Court by the appointing president's party, and governorships, legislatures and trifectas.
   Built by `scripts/build_power.py` from Wikipedia tables (CC BY-SA 4.0).
-- **Senate & House** (`congress.html`): every Senate race since 1976 on a state map (regular and special elections,
-  Georgia's runoffs), the 2018, 2022 and 2024 Senate races by county, and every House district in 2018, 2022 and 2024
-  with seats and votes by state; click a state to zoom in. Built by `scripts/build_congress.py`.
+- **Senate & House** (`congress.html`): every Senate and governor race since 1914 on a state map (regular and special
+  elections, runoffs), by county for every race with a county count (MEDSL precinct files for the 2018, 2022 and 2024
+  Senate races, Wikipedia's "By county" tables for the rest), and every House district in 2018, 2022 and 2024 with
+  seats and votes by state; click a state to zoom in. Built by `scripts/build_congress.py`, then
+  `scripts/build_racewiki.py` (parser in `scripts/racewiki.py`).
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
@@ -117,6 +119,7 @@ Live page: https://zachzc3.github.io/politics/
 | NBA arena capacities, aircraft carrier crew ("≈" chips) | Wikipedia, "List of National Basketball Association arenas" (CC BY-SA 4.0); [militarymachine.com](https://militarymachine.com/aircraft-carrier-crew-size) (about 5,000 aboard a deployed Nimitz-class carrier, from the Navy fact file) | Public facts |
 | Senate and House results (`data/cong/`) | MEDSL, [U.S. Senate statewide 1976–2024](https://doi.org/10.7910/DVN/PEJ5QU); precinct returns added up by county and district: 2018 Senate and House from [MEDSL/2018-elections-official](https://github.com/MEDSL/2018-elections-official), 2022 [Senate](https://doi.org/10.7910/DVN/IAD3XR) and [House](https://doi.org/10.7910/DVN/EOKNGW), 2024 per-state files ([doi:10.7910/DVN/NYTPDU](https://doi.org/10.7910/DVN/NYTPDU)). Connecticut's 2022 Senate race, missing from the statewide file, is added up from the county file. MEDSL's 2016 and 2020 Senate/House precinct files and its 1976–2024 House file sit behind a download form and are not used | CC0 1.0 |
 | House districts missing or incomplete in MEDSL; check of every district's winner | Wikipedia, "2018/2022/2024 United States House of Representatives elections" (results tables; percentages only) | CC BY-SA 4.0 |
+| Senate races before 1976, all governor races, and county results MEDSL lacks | Wikipedia's page for each race ("<year> United States Senate election in <state>", "<year> <state> gubernatorial election"): infobox for statewide totals, "By county" table for counties; New England town tables are added up into counties with the Census town list (`national_cousub2020.txt`). Each county table is checked against the statewide result (same leader, leader's votes 85–105% of statewide) and dropped if it disagrees | CC BY-SA 4.0 |
 | Congressional district shapes | Census Bureau cartographic boundary files `cb_2018_us_cd116_20m`, `cb_2022_us_cd118_20m`, `cb_2024_us_cd119_20m` | Public domain |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
 
@@ -198,6 +201,7 @@ python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: count
 python -I scripts/build_records.py .   # data/records.json (after the election data)
 python -I scripts/build_pres_extra.py <wiki dir> .   # religion, schools, offices and the vice presidents into data/presidents.json
 python -I scripts/build_congress.py <dl>/dl_sen <dl>/dl_medsl <dl>/dl_cd <dl>/dl_hwiki .   # data/cong/: Senate by state and county, House by district, district shapes
+python -I -X utf8 scripts/build_racewiki.py <dl>/dl_racewiki . <dl>/dl_cousub/national_cousub2020.txt   # then: Senate before 1976, governors, Wikipedia county tables
 python -I scripts/build_power.py Party_divisions_of_United_States_Congresses.wiki List_of_justices_of_the_Supreme_Court_of_the_United_States.wiki Political_party_strength_in_U.S._states.wiki .   # data/power.json (wikitext via action=raw; presidents.json first)
 python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json
 python -I scripts/build_swing.py 2020 <dl>/dl_cps/p20_585_table04b.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/x2020/County.csv   # data/swing_2020.json

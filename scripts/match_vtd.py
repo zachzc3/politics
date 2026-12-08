@@ -202,9 +202,11 @@ def match_state(st, d, recs):
         else:
             pc[x[0]].append((i, x[2], None))
     out = {}
-    if st == "MI" and recs and "MCDFIPS" in recs[0]:
-        out = michigan_2024(d, recs)
-        done = {g for g in out.values()}
+    if st in PREPASS and any(r.get("_official") for r in recs):
+        out = PREPASS[st](d, recs)
+        done = set()
+        for g in out.values():
+            done.update(g if isinstance(g, list) else [g])
         for cf in list(byc):
             byc[cf] = [v for v in byc[cf] if v[0] not in done]
         for cf in list(pc):
@@ -331,3 +333,52 @@ def michigan_2024(d, recs):
             out[i] = next(iter(c))
             used |= c
     return out
+
+
+# ---------- New York City: Board of Elections election districts ----------
+def nyc_eds(d, recs):
+    """MEDSL NYC rows '001/23' (election district / assembly district) -> ElectDist 23001."""
+    ix = {}
+    for rec in recs:
+        if rec.get("ElectDist") is not None:
+            ix[int(rec["ElectDist"])] = rec["GEOID20"]
+    out = {}
+    for i, x in enumerate(d["rows"]):
+        m = re.fullmatch(r"\s*(\d+)\s*/\s*(\d+)\s*", x[2])
+        if m and x[0] in ("36005", "36047", "36061", "36081", "36085"):
+            g = ix.get(int(m.group(2)) * 1000 + int(m.group(1)))
+            if g:
+                out[i] = g
+    return out
+
+
+# ---------- Utah: VISTA ballot areas (precinct + subprecinct) ----------
+def utah_ballot(d, recs):
+    """'ALT001' = precinct ALT001; 'APV01' = precinct 27APV subprecinct 01; a precinct reported whole takes all its
+    subprecinct shapes. Matched within the county."""
+    k1, k2 = collections.defaultdict(set), collections.defaultdict(set)
+    for rec in recs:
+        if "PrecinctID" not in rec:
+            continue
+        pid = re.sub(r"^\d+", "", (rec["PrecinctID"] or "").upper())
+        sub = str(rec.get("SubPrecinctID") or "")
+        sub = "" if sub in ("None", "") else sub
+        c = rec["STATEFP20"] + rec["COUNTYFP20"]
+        k1[(c, compact(pid + sub))].add(rec["GEOID20"])
+        k2[(c, compact(pid))].add(rec["GEOID20"])
+    out, used = {}, set()
+    rows = [(i, x[0], compact(x[2])) for i, x in enumerate(d["rows"])]
+    for i, c, k in rows:
+        s = k1.get((c, k), set()) - used
+        if len(s) == 1:
+            out[i] = next(iter(s)); used |= s
+    for i, c, k in rows:
+        if i in out:
+            continue
+        s = k2.get((c, k), set()) - used
+        if s:
+            out[i] = sorted(s) if len(s) > 1 else next(iter(s)); used |= s
+    return out
+
+
+PREPASS = {"MI": michigan_2024, "NY": nyc_eds, "UT": utah_ballot}

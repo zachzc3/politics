@@ -165,7 +165,7 @@ footer li{margin:3px 0}
     <li><b>States:</b> official certified totals compiled by the MIT Election Data + Science Lab (MEDSL), CC0. Electoral votes as cast (Maine and Nebraska split by district).</li>
     <li><b>Counties:</b> Tony McGovern's county-level results (MIT License). Alaska reports by state house district, so its "counties" are the 40 districts; Connecticut uses its nine planning regions. The 2020 comparison uses the same source.</li>
     <li><b>Metro areas:</b> county results summed over the Census Bureau's 2023 metropolitan and micropolitan statistical area (CBSA) delineations. Alaska's boroughs are summed from precinct returns.</li>
-    <li><b>Precincts:</b> MEDSL 2024 precinct returns (CC0), drawn on the Census Bureau's 2020 voting districts (public domain). The precinct lines of 2024 differ from 2020's in many places, so precincts are matched by name and code (a precinct that merged several 2020 districts is drawn on all of them); those that do not match are still listed in the county's table but have no shape, and 2020 districts without a 2024 match are hatched with the combined result of the unmatched precincts in the same town (Michigan, Wisconsin, New England) or county, or left gray where there are none. Michigan uses the State of Michigan's own 2024 precinct boundaries (public record, no restrictions). California, Hawaii and Oregon have no Census voting districts on this site, so their precincts are listed only. Louisiana's early votes are reported by parish only, so its precinct numbers leave them out; Indiana's precinct files include some double-reported batches.</li>
+    <li><b>Precincts:</b> MEDSL 2024 precinct returns (CC0), drawn on the Census Bureau's 2020 voting districts (public domain). The precinct lines of 2024 differ from 2020's in many places, so precincts are matched by name and code (a precinct that merged several 2020 districts is drawn on all of them); those that do not match are still listed in the county's table but have no shape, and 2020 districts without a 2024 match are hatched with the combined result of the unmatched precincts in the same town (Michigan, Wisconsin, New England) or county, or left gray where there are none. Michigan uses the State of Michigan's own 2024 precinct boundaries (public record, no restrictions), New York City the Board of Elections' election districts (NYC Open Data) and Utah its VISTA ballot areas (UGRC, CC BY 4.0). California, Hawaii and Oregon have no Census voting districts on this site, so their precincts are listed only. Louisiana's early votes are reported by parish only, so its precinct numbers leave them out; Indiana's precinct files include some double-reported batches.</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
   <p>Sources, licenses and build scripts: <a href="https://github.com/zachzc3/politics">github.com/zachzc3/politics</a>.</p>
@@ -470,18 +470,24 @@ async function loadPrec(po) {
         f.grp = r < 0 && f.properties.g >= 0 ? groups[f.properties.g] : null;
       }
     }
-    const shape = d.source === "Michigan 2024" ? "2024 precinct" : "2020 voting district";
+    const shape = d.source === "Michigan 2024" ? "2024 precinct" : d.source === "Utah VISTA" ? "ballot area" : "2020 voting district";
     return (PREC[po] = {rows, feats, shape, source: d.source});
   } finally { loading(false); }
 }
 
 function precFill(f) { return f.row ? marginColor(mg(f.row)) : f.grp ? marginColor(mg(f.grp)) : "var(--nodata)"; }
 function precTip(d, P, place) {
-  if (d.row) return tipHTML(d.row.n, d.row, P.source === "Michigan 2024" ? "Precinct (2024 boundary)" :
-    `Precinct · drawn on ${P.shape}${d.row.feats.length > 1 ? "s" : ""} ${d.row.feats.map(f => "“" + f.properties.n + "”").join(", ")}`);
+  if (d.row) return tipHTML(d.row.n, d.row, shapeNote(d.row, P));
   if (d.grp) return tipHTML(`${d.properties.n} <span class="s">· estimate</span>`, d.grp,
     `No 2024 precinct matched this ${P.shape}. Hatched areas show the combined result of the ${fmt(d.grp.n)} unmatched reporting unit${d.grp.n > 1 ? "s" : ""} in ${d.grp.label || place}.`);
   return tipHTML(d.properties.n, null, `${P.shape[0].toUpperCase() + P.shape.slice(1)} with no matching 2024 precinct`);
+}
+function shapeNote(row, P) {
+  const f = row.feats[0], names = row.feats.map(f => "“" + f.properties.n + "”").join(", ");
+  if (P.source === "Michigan 2024") return "Shape: the State of Michigan's 2024 precinct boundary";
+  if (/^Election District /.test(f.properties.n)) return `Shape: NYC Board of Elections ${f.properties.n}`;
+  if (P.source === "Utah VISTA") return `Shape: Utah ballot area${row.feats.length > 1 ? "s" : ""} ${names}`;
+  return `Shape: 2020 Census voting district${row.feats.length > 1 ? "s" : ""} ${names}`;
 }
 const HATCH = "Combined result of unmatched precincts in the town or county";
 
@@ -514,6 +520,8 @@ async function viewCounty() {
     : `No precinct shapes for ${s.n}; precincts are listed in the table.`);
   if (feats.some(f => f.grp)) notes.push("Hatched areas have no matching 2024 precinct and show the combined result of the unmatched ones nearby.");
   if (P.source === "Michigan 2024") notes.push("Shapes: State of Michigan 2024 voting precincts.");
+  if (P.source === "Utah VISTA") notes.push("Shapes: Utah VISTA ballot areas (current release).");
+  if (feats.some(f => /^Election District /.test(f.properties.n))) notes.push("Shapes: NYC Board of Elections election districts.");
   if (r && sum && Math.abs(sum - r.T) / r.T > 0.02) notes.push(`Precinct returns add up to ${fmt(sum)} votes, ${pct(sum / r.T)} of the county total.`);
   if (!rows.length) notes.push("No precinct returns for this county.");
   d3.select("#mapnote").text(notes.join(" "));
@@ -547,8 +555,7 @@ async function viewPrecinct() {
     const path = d3.geoPath(proj), [[x0, y0], [x1, y1]] = path.bounds(box);
     const k = Math.min(40, 0.7 / Math.max((x1 - x0) / W, (y1 - y0) / H));
     svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
-    d3.select("#mapnote").text(P.source === "Michigan 2024" ? "Shape: the State of Michigan's 2024 precinct boundary. Click another precinct, or use the table." :
-      `Shape: 2020 Census voting district${row.feats.length > 1 ? "s" : ""} ${row.feats.map(f => "“" + f.properties.n + "”").join(", ")}. Click another precinct, or use the table.`);
+    d3.select("#mapnote").text(shapeNote(row, P) + ". Click another precinct, or use the table.");
   } else {
     draw(feats.length ? feats : (cfeat ? [Object.assign(cfeat, {key: cf, fill: "var(--nodata)"})] : []),
       {proj: localProj(cfeat || ST[sf]), dim: () => true, tipFn: d => d.row ? tipHTML(d.row.n, d.row) : precTip(d, P, cname), onClick: d => d.row && go(`#/precinct/${po}/${d.row.key}`), outline: cfeat ? {geo: cfeat, dark: true} : null});

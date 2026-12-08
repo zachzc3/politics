@@ -23,6 +23,8 @@ Live page: https://zachzc3.github.io/politics/
 | Precinct results | MEDSL 2024 precinct returns, per-state files from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official) (Dataverse: [doi:10.7910/DVN/XDJYKC](https://doi.org/10.7910/DVN/XDJYKC)) | CC0 1.0 |
 | Precinct shapes | U.S. Census Bureau, 2020 TIGER/Line voting districts (`tl_2020_SS_vtd20`) | Public domain (U.S. government work) |
 | Michigan precinct shapes | State of Michigan, [2024 Voting Precincts](https://gis-michigan.opendata.arcgis.com/) (Bureau of Elections) | Public record: "no restrictions on the use, reproduction, or distribution" |
+| New York City precinct shapes | NYC Department of City Planning, Election Districts (Board of Elections boundaries), [NYC Open Data h2n3-98hq](https://data.cityofnewyork.us/d/h2n3-98hq), downloaded from DCP's ArcGIS service | NYC Open Data terms of use (free to use) |
+| Utah precinct shapes | Utah Geospatial Resource Center (UGRC), [Utah Vista Ballot Areas](https://opendata.gis.utah.gov/) (county clerks via the Lt. Governor's VISTA system) | CC BY 4.0 |
 | Town shapes and names (for the fill and for Michigan) | Census Bureau `cb_2024_SS_cousub_500k` (CT, MA, ME, NH, RI, VT, WI) and `national_cousub2020.txt` | Public domain |
 | State, county and Alaska house-district shapes | U.S. Census Bureau cartographic boundary files: `cb_2024_us_state_500k`, `cb_2024_us_county_500k`, `cb_2024_02_sldl_500k` | Public domain |
 | Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
@@ -35,7 +37,9 @@ VoteHub's 2024 map was a design reference only; no VoteHub data or code is used.
 
 Michigan is drawn on the state's own 2024 precinct boundaries, matched by township or city, ward and precinct
 number: 97% of its votes are on the map, and the rest are absentee counting boards (mostly Detroit's), which have
-no area. Everywhere else:
+no area. New York City uses the Board of Elections' election districts (matched exactly: "001/23" is election district
+1 of Assembly District 23), and Utah its VISTA ballot areas (precinct and subprecinct codes; a precinct reported whole
+takes all its subprecincts). Both are the current releases, which may differ in places from 2024. Everywhere else:
 
 No openly licensed 2024 precinct boundary file covers the country (VEST has not released 2024; the NYT precinct map
 is not licensed for reuse). So precinct returns (2024) are drawn on the Census Bureau's 2020 voting districts:

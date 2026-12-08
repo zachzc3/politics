@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Senate & House elections — results by state, county and district</title>
+<meta name="description" content="U.S. Senate elections by state since 1976 and by county for 2018, 2022 and 2024, and U.S. House elections by district for 2018, 2022 and 2024.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--ind:#7b4fa6;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;max-width:900px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-top:14px}
+.card h2{font-size:17px;margin:0}
+.ds{color:var(--muted);font-size:12.5px;margin:2px 0 8px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.ctl label{font-size:12.5px;color:var(--muted)}
+select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--panel);font:inherit;font-size:12.5px;padding:4px 11px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff} .seg button:disabled{opacity:.35;cursor:default}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:1000px){.grid{grid-template-columns:1fr}}
+.mapbox{position:relative}
+svg.map{width:100%;height:auto;display:block;background:#fbfaf8;border-radius:8px}
+svg.map path{vector-effect:non-scaling-stroke}
+svg.map path.st{stroke:#fff;stroke-width:.9;cursor:pointer}
+svg.map path.cty{stroke:#fff;stroke-width:.25;cursor:pointer}
+svg.map path.cd{stroke:#fff;stroke-width:.5;cursor:pointer}
+svg.map path.smesh{fill:none;stroke:#fff;stroke-width:1.4;pointer-events:none}
+svg.map path.hl{fill:none;stroke:#1d1f24;stroke-width:1.6;pointer-events:none}
+.back{position:absolute;left:8px;top:8px;display:none;font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 9px;cursor:pointer}
+.legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin:6px 0 2px}
+.legend .grad{width:120px;height:9px;border-radius:5px;display:inline-block;vertical-align:-1px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.sum{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;margin:2px 0 8px}
+.sum .big{font-size:26px;font-weight:750;letter-spacing:-.02em}
+.sum .D{color:var(--dem)} .sum .R{color:var(--rep)} .sum .I{color:var(--ind)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:4px 0 10px;background:var(--soft)}
+.bar div{height:100%}
+.note{font-size:12.5px;color:#3d4048;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);padding:3px 4px;cursor:pointer;white-space:nowrap}
+td{padding:3px 4px;border-bottom:1px solid var(--soft);vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.row{cursor:pointer} tr.row:hover td{background:#f7f5f0}
+.tbl{max-height:560px;overflow:auto}
+.pD{color:var(--dem);font-weight:650}.pR{color:var(--rep);font-weight:650}.pI{color:var(--ind);font-weight:650}.pL{color:#a37b00;font-weight:650}
+.chip{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:0}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9;min-width:230px;max-width:340px}
+#tip .t{font-weight:700} #tip .r{display:flex;justify-content:space-between;gap:12px} #tip .m{color:#6b6f78;margin-top:3px}
+.about{margin-top:14px;font-size:12.5px;color:#3d4048}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a class="on" href="congress.html">Senate &amp; House</a></nav>
+  <h1>Senate and House elections</h1>
+  <div class="sub">Every Senate race since 1976 by state, the 2018, 2022 and 2024 Senate races by county, and every House district in 2018, 2022 and 2024. Hover for votes; click a state to zoom in.</div>
+</header>
+<div class="wrap">
+  <div class="card" id="sen">
+    <h2>Senate</h2>
+    <div class="ctl"><label>Year</label><select id="sy"></select>
+      <span class="seg" id="sgeo"><button data-g="s" class="on">States</button><button data-g="c">Counties</button></span>
+      <span class="seg" id="srace" hidden><button data-r="0" class="on">Regular races</button><button data-r="1">Special elections</button></span>
+      <span class="seg" id="sro" hidden><button data-o="1" class="on">After runoffs</button><button data-o="0">November vote</button></span></div>
+    <div class="grid">
+      <div><div class="mapbox"><svg class="map" id="smap" viewBox="0 0 975 610"></svg><button class="back" id="sback">← Whole country</button></div>
+        <div class="legend" id="sleg"></div><div class="note" id="snote"></div></div>
+      <div><div id="ssum"></div><div class="tbl"><table id="stab"></table></div></div>
+    </div>
+  </div>
+  <div class="card" id="hou">
+    <h2>House of Representatives</h2>
+    <div class="ctl"><label>Year</label><span class="seg" id="hy"><button data-y="2018">2018</button><button data-y="2022">2022</button><button data-y="2024" class="on">2024</button></span></div>
+    <div class="grid">
+      <div><div class="mapbox"><svg class="map" id="hmap" viewBox="0 0 975 610"></svg><button class="back" id="hback">← Whole country</button></div>
+        <div class="legend" id="hleg"></div><div class="note" id="hnote"></div></div>
+      <div><div id="hsum"></div><div class="tbl"><table id="htab"></table></div></div>
+    </div>
+  </div>
+  <div class="about">Sources: MIT Election Data and Science Lab (MEDSL), CC0: "U.S. Senate statewide 1976–2024" (doi:10.7910/DVN/PEJ5QU) for every statewide Senate result; precinct returns for 2018 (github.com/MEDSL/2018-elections-official), 2022 (Senate doi:10.7910/DVN/IAD3XR, House doi:10.7910/DVN/EOKNGW) and 2024 (doi:10.7910/DVN/NYTPDU), added up by county and by district (Connecticut's 2022 Senate race is missing from the statewide file and is added up from the county file). MEDSL's 2016 and 2020 Senate and House precinct files can only be downloaded after filling in a form, so those years are shown by state only (Senate) or not at all (House). District maps: Census Bureau cartographic boundary files (public domain) for the 116th (2018), 118th (2022) and 119th (2024) Congresses. Where MEDSL lacks a district or its precinct files are incomplete (mostly unopposed races that some states don't print, all of Indiana in 2018, and a few counties' missing precincts) the district's percentages come from Wikipedia's "<i>year</i> United States House of Representatives elections" tables (CC BY-SA 4.0); those districts have no vote counts and are left out of the popular-vote totals. Wikipedia was also used to check every district's winner. A few party labels the source files get wrong on nonpartisan or top-two ballots were corrected (for example Lisa Murkowski, Cynthia Lummis, Ronnie Musgrove, Dan Osborn). Ranked-choice races (Maine since 2018, Alaska since 2022) show the first round; Maine's 2nd district in 2018 was won by Jared Golden in the instant runoff. North Carolina's 9th district in 2018 was never certified and was rerun in 2019; it is shown with the November count. County maps: Alaska reports by state house district, not borough, Connecticut's counties were replaced by planning regions in 2022, and some states' precinct files are missing in a year (Indiana 2018, California 2022), so those are shaded with the statewide result.</div>
+</div>
+<div id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script>
+const DV = "?v=20261218a";
+const PO = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
+const FIPS = Object.fromEntries(Object.entries(PO).map(([f, p]) => [p, f]));
+const PN = {D: "Democratic", R: "Republican", I: "Independent / other", L: "Libertarian"};
+const PCOL = {D: "#174f97", R: "#b3201c", I: "#5b2d8c", L: "#a37b00"}, PMID = {D: "#2f6db5", R: "#d03f3a", I: "#7b4fa6", L: "#c79a00"};
+const NEUT = "#f4f1ec", NONE = "#e7e4de";
+const col = (p, m) => { if (m == null || isNaN(m)) return NONE; const k = Math.pow(Math.min(1, Math.abs(m) / 0.6), 0.75); return d3.interpolateLab(NEUT, PCOL[p] || PCOL.I)(0.14 + 0.86 * k); };
+const fmt = d3.format(","), pct = x => (x * 100).toFixed(1) + "%";
+const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), path = d3.geoPath(proj);
+const tip = d3.select("#tip");
+const showTip = (e, h) => tip.style("display", "block").html(h).style("left", Math.min(innerWidth - 350, e.clientX + 14) + "px").style("top", Math.min(innerHeight - 160, e.clientY + 14) + "px");
+const hideTip = () => tip.style("display", "none");
+function ringArea(r) { let a = 0; for (let i = 0, n = r.length - 1; i < n; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
+function rewindPoly(rings) { rings.forEach((r, i) => { const a = ringArea(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); }); }
+function rewind(f) { const g = f.geometry; if (!g) return f; if (g.type === "Polygon") rewindPoly(g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach(rewindPoly); return f; }
+const legend = () => `<span>Margin:</span>${["D", "R", "I"].map(p => `<span><span class="grad" style="background:linear-gradient(90deg,${d3.range(0, 1.001, 0.1).map(t => col(p, t * 0.6)).join(",")})"></span> ${PN[p]}</span>`).join("")}<span><i style="background:${NONE}"></i>No race</span>`;
+let GEO, STF, SNAME = {}, CTYF, SEN, SC = {}, H = {}, CD = {};
+
+// zoomable map: a <g> that zooms to a state on click
+function zoomer(svgSel, backSel) {
+  const svg = d3.select(svgSel), g = svg.append("g"), z = {g, st: null};
+  z.to = (fips) => {
+    z.st = fips; d3.select(backSel).style("display", fips ? "block" : "none");
+    let t = d3.zoomIdentity;
+    if (fips) { const f = STF.find(f => f.id === fips), [[x0, y0], [x1, y1]] = path.bounds(f), s = Math.min(8, 0.9 / Math.max((x1 - x0) / 975, (y1 - y0) / 610));
+      t = d3.zoomIdentity.translate(487.5 - s * (x0 + x1) / 2, 305 - s * (y0 + y1) / 2).scale(s); }
+    g.transition().duration(600).attr("transform", t.toString());
+  };
+  d3.select(backSel).on("click", () => z.to(null));
+  return z;
+}
+
+// ---------------- Senate ----------------
+const S = {y: 2024, geo: "s", sp: 0, ro: 1};
+let SZ;
+function raceWinner(r) { return r.c.reduce((a, b) => b[2] > a[2] ? b : a, r.c[0]); }
+function stateRaces(y) {   // per state: the race to show, given the regular/special and runoff choices
+  const all = SEN.hist[y] || [], out = {};
+  for (const s of new Set(all.map(r => r.s))) {
+    const rs = all.filter(r => r.s === s), sps = [...new Set(rs.map(r => r.sp))], sp = sps.includes(S.sp) ? S.sp : sps[0];
+    const mine = rs.filter(r => r.sp === sp), ro = mine.find(r => r.ro === 1), nov = mine.find(r => r.ro === 0) || ro;
+    out[s] = {r: S.ro && ro ? ro : nov, nov, ro, two: sps.length > 1};
+  }
+  return out;
+}
+function margin(c, t) { const v = c.map(x => x[2]).sort((a, b) => b - a); return (v[0] - (v[1] || 0)) / t; }
+function senRaceHtml(r, title) {
+  const tot = r.t || d3.sum(r.c, x => x[2]) + r.o;
+  return `<div class="t">${title}</div>` + r.c.map(c => `<div class="r"><span><span class="chip" style="background:${PMID[c[1]]}"></span>${c[0]} (${c[1]})</span><b>${fmt(c[2])} · ${pct(c[2] / tot)}</b></div>`).join("") + (r.o ? `<div class="r"><span>Others</span><span>${fmt(r.o)} · ${pct(r.o / tot)}</span></div>` : "");
+}
+const raceLabel = (s, r, y) => `${SNAME[FIPS[s]] || s} ${y}${r.sp ? " (special)" : ""}${r.ro ? " runoff" : ""}`;
+async function drawSenate() {
+  const y = S.y, R = stateRaces(y), hasC = [2018, 2022, 2024].includes(+y);
+  if (!hasC && S.geo === "c") S.geo = "s";
+  d3.selectAll("#sgeo button").classed("on", function () { return this.dataset.g === S.geo; }).property("disabled", function () { return this.dataset.g === "c" && !hasC; });
+  const all = SEN.hist[y] || [];
+  d3.select("#srace").property("hidden", !all.some(r => r.sp)); d3.selectAll("#srace button").classed("on", function () { return +this.dataset.r === S.sp; });
+  d3.select("#sro").property("hidden", !all.some(r => r.ro)); d3.selectAll("#sro button").classed("on", function () { return +this.dataset.o === S.ro; });
+  let C = null;
+  if (S.geo === "c") { if (!SC[y]) SC[y] = await d3.json(`data/cong/sen${y}.json` + DV); C = SC[y]; }
+  const g = SZ.g; g.selectAll("*").remove();
+  const sColor = s => { const x = R[s]; if (!x) return NONE; const w = raceWinner(x.r); return col(w[1], margin(x.r.c, x.r.t)); };
+  if (C) {
+    const cr = {};   // state -> county race matching the statewide race shown
+    for (const [s, x] of Object.entries(R)) cr[s] = C.races.find(r => r.s === s && r.sp === x.r.sp && r.ro === x.r.ro);
+    g.append("g").selectAll("path").data(CTYF).join("path").attr("class", "cty").attr("d", path)
+      .attr("fill", f => { const s = PO[f.properties.i.slice(0, 2)], r = cr[s], v = r && r.cty[f.properties.i]; if (!R[s]) return NONE;
+        if (!v) return d3.interpolateLab(sColor(s), "#ffffff")(0.45);
+        const t = d3.sum(v); if (!t) return NONE; const i = d3.maxIndex(v.slice(0, -1)), sv = v.slice(0, -1).slice().sort((a, b) => b - a); return col(r.c[i][1], (sv[0] - (sv[1] || 0)) / t); })
+      .on("mousemove", (e, f) => { const s = PO[f.properties.i.slice(0, 2)], x = R[s], r = cr[s], v = r && r.cty[f.properties.i];
+        if (!x) return showTip(e, `<div class="t">${f.properties.n}, ${s}</div><div class="m">No Senate race in ${s} in ${y}</div>`);
+        if (!v) return showTip(e, senRaceHtml(x.r, raceLabel(s, x.r, y)) + `<div class="m">${f.properties.n}: ${s === "AK" ? "Alaska reports by state house district, not borough" : s === "CT" && y < 2024 ? "Connecticut's old counties don't match today's planning regions" : "no county figures in the source for this race"}; shaded with the statewide result.</div>`);
+        const t = d3.sum(v);
+        showTip(e, `<div class="t">${f.properties.n}, ${s} · ${y}${r.sp ? " special" : ""}${r.ro ? " runoff" : ""}</div>` + r.c.map((c, i) => `<div class="r"><span><span class="chip" style="background:${PMID[c[1]]}"></span>${c[0]} (${c[1]})</span><b>${fmt(v[i])} · ${pct(v[i] / t)}</b></div>`).join("") + (v[v.length - 1] ? `<div class="r"><span>Others</span><span>${fmt(v[v.length - 1])}</span></div>` : "") + `<div class="m">Statewide: ${raceWinner(x.r)[0]} won by ${pct(margin(x.r.c, x.r.t))}</div>`); })
+      .on("mouseleave", hideTip).on("click", (e, f) => SZ.to(SZ.st === f.properties.i.slice(0, 2) ? null : f.properties.i.slice(0, 2)));
+    g.append("path").attr("class", "smesh").attr("d", path(topojson.mesh(GEO, GEO.objects.states, (a, b) => a !== b)));
+  } else {
+    g.append("g").selectAll("path").data(STF).join("path").attr("class", "st").attr("d", path).attr("fill", f => sColor(PO[f.id]))
+      .on("mousemove", (e, f) => { const s = PO[f.id], x = R[s]; if (!x) return showTip(e, `<div class="t">${f.properties.n}</div><div class="m">No Senate race in ${y}</div>`);
+        const other = (SEN.hist[y] || []).filter(r => r.s === s && r !== x.r);
+        showTip(e, senRaceHtml(x.r, raceLabel(s, x.r, y)) + other.map(r => `<div class="m">${r.sp ? "Special" : "Regular"}${r.ro ? " runoff" : r.sp !== x.r.sp ? " race" : " November vote"}: ${raceWinner(r)[0]} (${raceWinner(r)[1]}) ${pct(raceWinner(r)[2] / r.t)}</div>`).join("")); })
+      .on("mouseleave", hideTip).on("click", (e, f) => SZ.to(SZ.st === f.id ? null : f.id));
+  }
+  d3.select("#sleg").html(legend());
+  // table and seat count: every race that year (final round)
+  const fin = [];
+  for (const s of new Set(all.map(r => r.s))) for (const sp of new Set(all.filter(r => r.s === s).map(r => r.sp))) {
+    const rs = all.filter(r => r.s === s && r.sp === sp); fin.push(rs.find(r => r.ro) || rs[0]); }
+  const won = d3.rollup(fin, v => v.length, r => raceWinner(r)[1]);
+  const seg = ["D", "I", "L", "R"].filter(p => won.get(p));
+  d3.select("#ssum").html(`<div class="sum">${seg.map(p => `<span><span class="big ${p === "L" ? "I" : p}">${won.get(p)}</span> ${PN[p].split(" ")[0]}</span>`).join("")}<span style="color:var(--muted)">races won, of ${fin.length} in ${y}${fin.length > new Set(fin.map(r => r.s)).size ? " (a state with two races counts twice)" : ""}</span></div>
+    <div class="bar">${seg.map(p => `<div style="width:${won.get(p) / fin.length * 100}%;background:${PMID[p]}"></div>`).join("")}</div>`);
+  const rows = fin.map(r => { const w = raceWinner(r), sv = r.c.slice().sort((a, b) => b[2] - a[2]); return {r, s: r.s, n: SNAME[FIPS[r.s]] || r.s, w, ru: sv[1], m: margin(r.c, r.t)}; }).sort((a, b) => a.m - b.m);
+  d3.select("#stab").html(`<tr><th>State</th><th>Winner</th><th>Runner-up</th><th style="text-align:right">Margin</th></tr>` + rows.map(o => `<tr class="row" data-s="${o.s}"><td>${o.n}${o.r.sp ? " <small>(special)</small>" : ""}${o.r.ro ? " <small>(runoff)</small>" : ""}</td><td class="p${o.w[1]}">${o.w[0]}</td><td>${o.ru ? `<span class="p${o.ru[1]}" style="font-weight:400">${o.ru[0]}</span>` : "<small>unopposed</small>"}</td><td class="n p${o.w[1]}">${o.w[1]}+${(o.m * 100).toFixed(1)}</td></tr>`).join(""));
+  d3.selectAll("#stab tr.row").on("click", function () { SZ.to(FIPS[this.dataset.s]); });
+  d3.select("#snote").html(S.geo === "c" ? `Counties are colored by whoever led there, shaded by the lead. Counties without figures in the source are a lighter shade of the statewide result. Click a county to zoom to its state.` : `Each state is colored by the winner of the race shown, shaded by the winning margin over the runner-up.${(SEN.hist[y] || []).some(r => r.ro) ? " Georgia's runoffs decided its seats." : ""}`);
+}
+
+// ---------------- House ----------------
+let HY = 2024, HZ;
+const dname = k => { const [s, n] = k.split("-"); return `${SNAME[FIPS[s]] || s} ${+n ? ord(+n) : s === "DC" ? "delegate" : "at-large"}`; };
+async function drawHouse() {
+  const y = HY; d3.selectAll("#hy button").classed("on", function () { return +this.dataset.y === y; });
+  if (!H[y]) H[y] = await d3.json(`data/cong/house${y}.json` + DV);
+  const d = H[y].d, cdn = H[y].cd;
+  if (!CD[cdn]) { const t = await d3.json(`data/cong/${cdn}.json` + DV); CD[cdn] = topojson.feature(t, t.objects.d).features.map(rewind); }
+  const win = v => v.c[v.win || 0], tot = v => d3.sum(v.c, c => c[2]) + v.o;
+  const mar = v => { if (v.c.length < 2) return 1; const s = v.c.map(c => c[2]).sort((a, b) => b - a), w = win(v)[2]; return (w - (w === s[0] ? s[1] : s[0])) / tot(v); };
+  const g = HZ.g; g.selectAll("*").remove();
+  g.append("g").selectAll("path").data(CD[cdn]).join("path").attr("class", "cd").attr("d", path)
+    .attr("fill", f => { const v = d[f.properties.k]; return v ? col(win(v)[1], Math.abs(mar(v))) : NONE; })
+    .on("mousemove", (e, f) => { const k = f.properties.k, v = d[k]; if (!v) return showTip(e, `<div class="t">${dname(k)}</div><div class="m">No result</div>`);
+      const t = tot(v);
+      showTip(e, `<div class="t">${dname(k)} district · ${y}</div>` + v.c.map((c, i) => `<div class="r"><span><span class="chip" style="background:${PMID[c[1]]}"></span>${c[0]} (${c[1]})${i === (v.win || 0) ? " ✓" : ""}</span><b>${v.w ? c[2].toFixed(1) + "%" : fmt(c[2]) + " · " + pct(c[2] / t)}</b></div>`).join("")
+        + (v.o && !v.w ? `<div class="r"><span>Others</span><span>${fmt(v.o)}</span></div>` : "") + (v.c.length === 1 ? `<div class="m">Unopposed</div>` : "")
+        + (v.w ? `<div class="m">Percentages from Wikipedia: not in MEDSL's precinct files${v.win ? ". Won in the ranked-choice runoff" : ""}</div>` : "") + (k.startsWith("DC") ? `<div class="m">Non-voting delegate; not counted in the seat totals</div>` : "")); })
+    .on("mouseleave", hideTip).on("click", (e, f) => { const s = FIPS[f.properties.k.split("-")[0]]; HZ.to(HZ.st === s ? null : s); });
+  g.append("path").attr("class", "smesh").attr("d", path(topojson.mesh(GEO, GEO.objects.states, (a, b) => a !== b)));
+  d3.select("#hleg").html(legend());
+  // seats and votes
+  const ks = Object.keys(d).filter(k => !k.startsWith("DC"));
+  const seats = d3.rollup(ks, v => v.length, k => win(d[k])[1]);
+  const votes = {D: 0, R: 0, O: 0}; let nw = 0;
+  for (const k of ks) { const v = d[k]; if (v.w) { nw++; continue; } for (const c of v.c) votes[c[1] === "D" || c[1] === "R" ? c[1] : "O"] += c[2]; votes.O += v.o; }
+  const VT = votes.D + votes.R + votes.O, segs = ["D", "I", "R"].filter(p => seats.get(p));
+  d3.select("#hsum").html(`<div class="sum">${segs.map(p => `<span><span class="big ${p}">${seats.get(p)}</span> ${PN[p].split(" ")[0]}</span>`).join("")}<span style="color:var(--muted)">of ${ks.length} seats · 218 for a majority</span></div>
+    <div class="bar">${segs.map(p => `<div style="width:${seats.get(p) / ks.length * 100}%;background:${PMID[p]}"></div>`).join("")}</div>
+    <div class="note" style="margin:-4px 0 8px">Votes cast: <span class="pD">D ${pct(votes.D / VT)}</span> · <span class="pR">R ${pct(votes.R / VT)}</span> · other ${pct(votes.O / VT)} (${fmt(VT)} votes in ${ks.length - nw} districts; unopposed seats, where many states print no votes, pull these shares around)</div>`);
+  const by = d3.groups(ks, k => k.split("-")[0]).map(([s, kk]) => { const t = {D: 0, R: 0, n: kk.length, vD: 0, vR: 0, vT: 0};
+    for (const k of kk) { const v = d[k], p = win(v)[1]; t[p] = (t[p] || 0) + 1; if (!v.w) for (const c of v.c) { if (c[1] === "D") t.vD += c[2]; if (c[1] === "R") t.vR += c[2]; t.vT += c[2]; } if (!v.w) t.vT += v.o; }
+    return {s, nm: SNAME[FIPS[s]] || s, ...t}; }).sort((a, b) => b.n - a.n || d3.ascending(a.nm, b.nm));
+  d3.select("#htab").html(`<tr><th>State</th><th style="text-align:right">Seats</th><th style="text-align:right">D</th><th style="text-align:right">R</th><th style="text-align:right">D votes</th><th style="text-align:right">R votes</th></tr>` + by.map(o => `<tr class="row" data-s="${o.s}"><td>${o.nm}</td><td class="n">${o.n}</td><td class="n pD">${o.D || ""}</td><td class="n pR">${o.R || ""}</td><td class="n">${o.vT ? pct(o.vD / o.vT) : "—"}</td><td class="n">${o.vT ? pct(o.vR / o.vT) : "—"}</td></tr>`).join(""));
+  d3.selectAll("#htab tr.row").on("click", function () { HZ.to(FIPS[this.dataset.s]); });
+  d3.select("#hnote").html(`Each district is colored by its winner, shaded by the winning margin. District lines are the ones used in ${y} (${{cd116: "116th", cd118: "118th", cd119: "119th"}[cdn]} Congress maps). Click a district to zoom to its state.`);
+}
+
+Promise.all([d3.json("data/geo.json" + DV), d3.json("data/cong/senate.json" + DV)]).then(([geo, sen]) => {
+  GEO = geo; SEN = sen;
+  STF = topojson.feature(geo, geo.objects.states).features.map(rewind).map(f => { f.id = f.properties.i; SNAME[f.id] = f.properties.n; return f; });
+  CTYF = topojson.feature(geo, geo.objects.counties).features.map(rewind);
+  SZ = zoomer("#smap", "#sback"); HZ = zoomer("#hmap", "#hback");
+  const yrs = Object.keys(SEN.hist).map(Number).sort((a, b) => b - a);
+  d3.select("#sy").html(yrs.map(y => `<option>${y}</option>`).join("")).property("value", 2024).on("change", function () { S.y = +this.value; drawSenate(); });
+  d3.selectAll("#sgeo button").on("click", function () { S.geo = this.dataset.g; drawSenate(); });
+  d3.selectAll("#srace button").on("click", function () { S.sp = +this.dataset.r; drawSenate(); });
+  d3.selectAll("#sro button").on("click", function () { S.ro = +this.dataset.o; drawSenate(); });
+  d3.selectAll("#hy button").on("click", function () { HY = +this.dataset.y; drawHouse(); });
+  drawSenate(); drawHouse();
+});
+</script>
+</body>
+</html>

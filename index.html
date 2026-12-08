@@ -841,12 +841,12 @@ function viewChart() {
 }
 function drawChart(rows) {
   const box = d3.select("#chart").html(""), Wc = box.node().clientWidth || 600;
-  const lab = Math.min(170, Wc * 0.3), x0 = lab + 8, x1 = Wc - 6, top = 30, z = state.chartZoom;
+  const lab = Math.min(170, Wc * 0.3), x0 = lab + 8, x1 = Wc - 22, top = 30, z = state.chartZoom;
   const maxPop = d3.max(rows, r => r.pop), minH = 15;
   const hOf = r => Math.max(minH, r.pop / maxPop * 150 * z);
   let y = top;
   const pos = rows.map(r => { const h = hOf(r), o = {r, y, h}; y += h + 2; return o; });
-  const s = box.append("svg").attr("width", Wc).attr("height", y + 26).attr("class", "bars");
+  const s = box.append("svg").attr("width", Wc - 16).attr("height", y + 26).attr("class", "bars");
   const X = v => x0 + v * (x1 - x0);
   s.append("text").attr("x", X(0) + 4).attr("y", 18).attr("class", "hd").text("Harris");
   s.append("text").attr("x", X(1) - 4).attr("y", 18).attr("class", "hd").attr("text-anchor", "end").text("Trump");

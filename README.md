@@ -20,9 +20,10 @@ Live page: https://zachzc3.github.io/politics/
 | --- | --- | --- |
 | State totals | MIT Election Data + Science Lab (MEDSL), `2024-president-state.csv` from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official); the same data are published on Harvard Dataverse, [U.S. President Precinct-Level Returns 2024](https://doi.org/10.7910/DVN/XDJYKC) | CC0 1.0 |
 | County results 2024 and 2020 | Tony McGovern, [US_County_Level_Election_Results_08-24](https://github.com/tonmcg/US_County_Level_Election_Results_08-24) | MIT |
-| Precinct results | MEDSL 2024 precinct returns, per-state files from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official) (Dataverse: [doi:10.7910/DVN/XDJYKC](https://doi.org/10.7910/DVN/XDJYKC)) | CC0 1.0 |
-| Precinct shapes | U.S. Census Bureau, 2020 TIGER/Line voting districts (`tl_2020_SS_vtd20`) | Public domain (U.S. government work) |
-| Michigan precinct shapes | State of Michigan, [2024 Voting Precincts](https://gis-michigan.opendata.arcgis.com/) (Bureau of Elections) | Public record: "no restrictions on the use, reproduction, or distribution" |
+| Precinct results and shapes (all states but Missouri and D.C.) | [Redistricting Data Hub](https://redistrictingdatahub.org/), 2024 general election precinct boundaries and results per state (from state and county election offices and OpenElections; sources listed per county in each file's README) | **No open license**; downloaded under RDH's terms of use and used at the site owner's decision, with credit |
+| Precinct results (Missouri, D.C.; earlier builds everywhere) | MEDSL 2024 precinct returns, per-state files from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official) (Dataverse: [doi:10.7910/DVN/XDJYKC](https://doi.org/10.7910/DVN/XDJYKC)) | CC0 1.0 |
+| Precinct shapes (Missouri, D.C.) | U.S. Census Bureau, 2020 TIGER/Line voting districts (`tl_2020_SS_vtd20`) | Public domain (U.S. government work) |
+| Michigan precinct shapes (earlier builds; the state layers below are still read by `build_precincts.py` but RDH replaces their output) | State of Michigan, [2024 Voting Precincts](https://gis-michigan.opendata.arcgis.com/) (Bureau of Elections) | Public record: "no restrictions on the use, reproduction, or distribution" |
 | New York City precinct shapes | NYC Department of City Planning, Election Districts (Board of Elections boundaries), [NYC Open Data h2n3-98hq](https://data.cityofnewyork.us/d/h2n3-98hq), downloaded from DCP's ArcGIS service | NYC Open Data terms of use (free to use) |
 | Utah precinct shapes | Utah Geospatial Resource Center (UGRC), [Utah Vista Ballot Areas](https://opendata.gis.utah.gov/) (county clerks via the Lt. Governor's VISTA system) | CC BY 4.0 |
 | New York State precinct shapes (outside NYC) | NYS Office of Information Technology Services GIS, [NYS Elections Districts and Polling Locations](https://services6.arcgis.com/EbVsqZ18sv1kVJ3k/arcgis/rest/services/NYS_Elections_Districts_and_Polling_Locations/FeatureServer/4), layer "Election Districts" | **No license stated**; used at the site owner's decision |
@@ -49,59 +50,34 @@ VoteHub's 2024 map was a design reference only; no VoteHub data or code is used.
 
 ## How the precinct map is made (and its limits)
 
-Michigan is drawn on the state's own 2024 precinct boundaries, matched by township or city, ward and precinct
-number: 97% of its votes are on the map, and the rest are absentee counting boards (mostly Detroit's), which have
-no area. New York City uses the Board of Elections' election districts (matched exactly: "001/23" is election district
-1 of Assembly District 23), and Utah its VISTA ballot areas (precinct and subprecinct codes; a precinct reported whole
-takes all its subprecincts). Both are the current releases, which may differ in places from 2024. The rest of New
-York uses the State's election districts, Iowa the State's precinct boundaries (January 2024) and Tennessee the
-Comptroller's November 2024 precincts; these are matched by the same name and code keys as below, plus leading
-precinct codes ("06 Green School" = "06"), Assembly and election district numbers (Nassau "220067" = "AD 20 ED 67")
-and abbreviated town names ("ALDN 001" = "Alden 1"). These three layers state no license; the site owner chose to
-use them. Coverage: New York 89%, Tennessee 84%, Iowa 79% of votes. California, Washington, Hawaii, Idaho, Indiana,
-Arkansas and Montana are drawn on their own state precinct files (sources table; California's mail ballots, filed as
-"<precinct>A", and Hawaii's voter service center votes are folded into their precinct). These are official
-government files; most state no license. Where a county's 2024 returns use numbers the state file does not
-(Washington's Snohomish County renumbered; a dozen Arkansas counties, a few in Idaho and Montana), the build
-matches that county against the 2020 Census districts too and keeps whichever places more of its votes; those
-shapes say so in their tooltip. Alaska uses the Division of Elections' precincts; its absentee, early and question
-ballots (about half its votes) are counted by house district only, so they are not on the map. North Dakota uses
-the Secretary of State's precincts ("092201": county 09, district 22, precinct 01). Maine reports by town, so it is
-drawn on the Census Bureau's town boundaries (`cb_2024_23_cousub_500k`). South Dakota matches ward-precinct pairs
-("Precinct-0104" = "VTD 1-4"); several of its counties report by vote center, which has no area. MEDSL files all of King County, Washington as a single row, so its precincts
-come from King County Elections' own final precinct results (same county totals). Everywhere else:
+Every state except Missouri (and D.C.) is drawn from the [Redistricting Data Hub](https://redistrictingdatahub.org/)'s
+2024 general-election precinct file for that state (`<st>_2024_gen_all_prec`, Texas `tx_2024_gen_tx_vtd`,
+California `ca_2024_gen_prec`). Each file joins the 2024 presidential vote to the 2024 precinct shapes, so every
+shape on the map carries its own result: no name matching and no estimated fill. The Hub builds them from state and
+county election offices and OpenElections and checks the totals against the certified results; each zip's
+`README.txt` lists its sources per county. Limits:
 
-No openly licensed 2024 precinct boundary file covers the country (VEST has not released 2024; the NYT precinct map
-is not licensed for reuse). So precinct returns (2024) are drawn on the Census Bureau's 2020 voting districts:
+- Where a county reports some ballots (absentee, early, provisional) only countywide, the Hub spreads them over that
+  county's precincts (Alabama, for example, by election-day share), so those precinct numbers are estimates. Small
+  write-in differences mean a state's precinct sum can differ from its certified total by a fraction of a percent; the
+  county page notes any county more than 2% off.
+- Alaska's file is by house district and precinct, with district-level absentee and early votes spread to precincts.
+- Some counties' shapes are 2020 Census voting districts or georeferenced maps where no 2024 file existed (see each
+  README, e.g. La Paz County, Arizona).
+- The files carry no open license: they are downloaded with an RDH account under the Hub's terms of use and used
+  here at the site owner's decision, with credit.
+- Map projections: the files come in Web Mercator, UTM/Transverse Mercator, Lambert conformal conic, Michigan's
+  oblique Mercator or plain longitude/latitude; `scripts/proj.py` converts them (NAD83 is treated as WGS84).
 
-- Precinct names and codes are matched to voting districts county by county (town by town in New England,
-  Wisconsin and Alaska), one to one, strongest key first: exact name, compact code, loose name + number,
-  numeric code. Michigan's 2020 districts are named by code (county, township or city, ward, precinct), so their
-  names are rebuilt from the Census list of county subdivisions (`national_cousub2020.txt`, public domain).
-  A 2024 precinct that combines several 2020 districts ("100_LANCASTER/GLENWOOD" in Missouri, "TOWN OF BARABOO
-  WARDS 1-5" in Wisconsin) is drawn on all of them. Precincts that do not match are still in the county's precinct table (shown in gray text).
-- A voting district without a 2024 match is hatched and shaded with the combined result of the unmatched precincts
-  in the same town (Michigan, Wisconsin and New England, where towns come from Census county-subdivision shapes) or
-  else the same county; its tooltip says so. It is gray only where nothing nearby is unmatched. The county page shows how much of the vote is on the map.
-- How well this works depends on how much a state renumbered its precincts since 2020: from about 95% of votes
-  mapped (Maryland, Minnesota, South Carolina, New Hampshire, D.C.) and 78–90% (Michigan, Wisconsin, Texas, Ohio,
-  Virginia) down to about 45% in Missouri, which renumbered and merged many precincts (St. Louis city also redrew its
-  wards from 28 to 14, so its 2024 wards are not matched to 2020 shapes).
-  `data/p/index.json` lists the share for every state.
-- Oregon has no statewide precinct map (none in the 2020 Census release; the Secretary of State publishes results
-  and a precinct-to-district table only). The Portland area (Oregon Metro's layer for Multnomah, Washington and
-  Clackamas), Marion, Jackson and Deschutes are drawn from county layers (current releases, pieces of one precinct
-  merged), about 61% of Oregon's votes; the other 30 counties are listed only.
-- New Mexico and Alabama stay on 2020 voting districts. New Mexico's returns number precincts ("PRECINCT 001")
-  as the Census names them ("Luna County Precinct 1"), so they match by number. Alabama names precincts after
-  polling places, abbreviated differently in the returns and the Census file ("BABBIE FIRE" / "Babbie FD"), so a
-  last pass matches the first distinctive word(s), one to one per county. No official statewide 2024 Alabama file was
-  found (the Redistricting Data Hub's compilation needs a sign-in and agreement to its terms).
-- MEDSL notes: Louisiana reports early votes only by parish, so its precinct numbers leave them out; some
-  Indiana and New Jersey county files double-report batches. County and state numbers come from the county and
-  state files, not from the precincts, so they are not affected.
-- Connecticut's county level is its nine planning regions. Precincts are placed in a region by the location of
-  their voting district (or their town).
+Missouri (only the Kansas City area is in the Hub's download used here) and D.C. still use the older method:
+MEDSL 2024 precinct returns (CC0) matched by name and code to the Census Bureau's 2020 voting districts
+(`scripts/build_precincts.py` and `scripts/match_vtd.py`). Voting districts without a 2024 match are hatched with the
+combined result of the county's unmatched precincts; `data/p/index.json` lists the share of votes on the map.
+Missouri renumbered and merged many precincts since 2020 (St. Louis city went from 28 to 14 wards), so only about
+45% of its votes are matched.
+
+County and state numbers come from the county and state files (tonmcg, MEDSL), not from the precincts.
+Connecticut's county level is its nine planning regions.
 
 ## Rebuilding
 
@@ -116,5 +92,7 @@ python -I scripts/build_precincts.py --cousub <dl>/dl_cousub/national_cousub2020
 # dl_nyc, dl_ut, dl_nys, dl_ia, dl_tn, dl_hi, dl_id, dl_in, dl_ar, dl_mt, dl_or are the same kind of pages from the layers in
 # the sources table (dl_or: one file per Oregon layer; Deschutes only answers f=json, converted to GeoJSON);
 # dl_ca: the Statewide Database srprec_<county>_g24_v01.geojson.zip files; dl_wa: the SoS 2024 statewide zip
+python -I scripts/build_rdh.py <dl>/dl_rdh <dl>/dl_tiger/county500.zip <dl>/pres_rows.json . [ST ...]   # RDH states; run after build_precincts.py (it overwrites those states)
+# <dl>/dl_rdh: the Redistricting Data Hub's 2024 general precinct zips, one per state, as downloaded (sign-in needed)
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

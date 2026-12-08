@@ -51,7 +51,7 @@ OTHER = {1892: "Weaver", 1912: "Roosevelt", 1924: "La Follette", 1948: "Thurmond
          1860: "", 1980: "Anderson", 1992: "Perot", 1996: "Perot"}
 
 
-FIX = {"Charles Evan Hughes": "Charles Evans Hughes", "Calvin Cooldige": "Calvin Coolidge", "Thomes E. Dewey": "Thomas E. Dewey"}
+FIX = {"Charles Evan Hughes": "Charles Evans Hughes", "Calvin Cooldige": "Calvin Coolidge", "Thomes E. Dewey": "Thomas E. Dewey", "Herbert H. Humphrey": "Hubert H. Humphrey"}
 
 
 def eday(y):

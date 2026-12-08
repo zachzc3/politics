@@ -59,7 +59,8 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .seg button{border:0;background:var(--panel);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
-svg.map{width:100%;height:auto;display:block;touch-action:none}
+svg.map{width:100%;height:auto;display:block;touch-action:none;position:relative}
+#pcan{position:absolute;display:none;pointer-events:none}
 svg.map path.f{stroke:#fff;stroke-width:.5;vector-effect:non-scaling-stroke;cursor:pointer}
 svg.map path.f.thin{stroke-width:.25}
 svg.map path.f:hover{stroke:var(--ink);stroke-width:1.5}
@@ -144,6 +145,7 @@ footer li{margin:3px 0}
   <div class="main">
     <div class="card mapcard">
       <div class="maphead"><h2 id="maptitle"></h2><div class="toggles" id="toggles"></div></div>
+      <canvas id="pcan"></canvas>
       <svg class="map" id="map" viewBox="0 0 975 610"></svg>
       <div class="zoombtns"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zreset" title="Reset view">⟲</button></div>
       <div class="legend" id="legend"></div>
@@ -226,7 +228,7 @@ function showTip(ev, html) {
 const hideTip = () => tip.style("display", "none");
 
 // ---------- zoom ----------
-const zoom = d3.zoom().scaleExtent([1, 60]).on("zoom", e => g.attr("transform", e.transform));
+const zoom = d3.zoom().scaleExtent([1, 60]).on("zoom", e => { g.attr("transform", e.transform); npZoom(e.transform); });
 svg.call(zoom).on("dblclick.zoom", null);
 d3.select("#zin").on("click", () => svg.transition().call(zoom.scaleBy, 1.6));
 d3.select("#zout").on("click", () => svg.transition().call(zoom.scaleBy, 1 / 1.6));
@@ -297,8 +299,9 @@ async function route() {
 function setTabs() {
   d3.selectAll("#tabs button").each(function () {
     const b = d3.select(this), v = b.attr("data-v");
-    b.classed("on", v === state.view);
-    const enabled = v === "national" || v === "metro" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && state.prec != null);
+    const natP = state.view === "national" && state.natLayer === "precincts";
+    b.classed("on", natP ? v === "precinct" : v === state.view);
+    const enabled = v === "national" || v === "metro" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && (state.prec != null || state.view === "national"));
     b.attr("disabled", enabled ? null : true);
   }).on("click", function () {
     const v = this.dataset.v;
@@ -306,9 +309,10 @@ function setTabs() {
     else if (v === "metro") go(state.met ? "#/metro/" + state.met : "#/metro");
     else if (v === "state" && state.st) go("#/state/" + state.st);
     else if (v === "county" && state.cty) go("#/county/" + state.cty);
+    else if (v === "precinct" && state.view === "national") { state.natLayer = "precincts"; route(); }
   });
   d3.select("#tabs button[data-v=county]").attr("title", "Pick a state, then a county");
-  d3.select("#tabs button[data-v=precinct]").attr("title", "Open a county, then pick a precinct");
+  d3.select("#tabs button[data-v=precinct]").attr("title", "Every precinct in the country, or open a county and pick one");
 }
 function crumbs(items) {
   d3.select("#crumbs").html(items.map(([t, h]) => h ? `<a data-h="${h}">${t}</a>` : `<b>${t}</b>`).join('<span class="sep">›</span>'))
@@ -386,6 +390,7 @@ function hilite(key, on) { g.selectAll("path.f").filter(d => d && d.key === key)
 
 // ---------- drawing ----------
 function draw(feats, {proj, cls = "", onClick, tipFn, outline, bg, dim}) {
+  npOff();
   const path = d3.geoPath(proj);
   g.selectAll("*").remove();
   svg.call(zoom.transform, d3.zoomIdentity);
@@ -406,12 +411,18 @@ function loading(on) { d3.select("#loading").style("display", on ? "flex" : "non
 // ---------- national ----------
 function viewNational() {
   crumbs([["United States"]]);
-  toggles([{key: "natLayer", opts: [["states", "States"], ["counties", "Counties"]]}, {key: "mode", opts: [["margin", "Margin"], ["shift", "Shift from 2020"]]}]);
-  d3.select("#maptitle").text(state.natLayer === "states" ? "Results by state" : "Results by county");
-  d3.select("#mapnote").text(state.natLayer === "states" ? "Click a state to see its counties." : "Click a county to see its precincts.");
-  legend();
+  const isP = state.natLayer === "precincts";
+  toggles([{key: "natLayer", opts: [["states", "States"], ["counties", "Counties"], ["precincts", "Precincts"]]}].concat(isP ? [] : [{key: "mode", opts: [["margin", "Margin"], ["shift", "Shift from 2020"]]}]));
+  if (isP) state.mode = "margin";
+  d3.select("#maptitle").text({states: "Results by state", counties: "Results by county", precincts: "Results by precinct"}[state.natLayer]);
+  d3.select("#mapnote").text(state.natLayer === "states" ? "Click a state to see its counties." : state.natLayer === "counties" ? "Click a county to see its precincts."
+    : "About 179,000 precincts. Outlines are simplified (to roughly 400 m) for the national map; open a county for exact boundaries. Scroll or use + to zoom; hover a precinct for its result, click for details.");
+  legend(isP ? "No votes" : undefined);
   const srows = Object.entries(RES.states).map(([f, s]) => ({...s, key: f, ev: s.ev}));
-  if (state.natLayer === "states") {
+  if (isP) {
+    npOff();
+    viewNationalPrecincts();
+  } else if (state.natLayer === "states") {
     const feats = Object.values(ST).map(f => Object.assign(f, {key: f.id, r: RES.states[f.id]}, {fill: fillFor(RES.states[f.id])}));
     draw(feats, {proj: natProj, onClick: d => go("#/state/" + d.properties.a),
       tipFn: d => tipHTML(`${d.properties.n} <span class="s">· ${d.r.ev} EV${d.r.evR && d.r.evD ? ` (split ${d.r.evR} R, ${d.r.evD} D)` : ""}</span>`, d.r)});
@@ -425,6 +436,138 @@ function viewNational() {
     extraCols: [{k: "ev", t: "EV", f: r => `<b style="color:${r.evR >= r.evD ? "var(--rep)" : "var(--dem)"}">${r.ev}</b>`, v: r => r.ev}],
     onClick: r => go("#/state/" + r.po)});
 }
+
+// ---------- national precinct layer (canvas) ----------
+// data/p/us.json: every precinct, simplified (~400 m), drawn on a canvas under the SVG. Shapes are batched into
+// one path per margin color, so a redraw is a few hundred fills. Names and votes come from the state's own file.
+const NP = {data: null, on: false, cache: null, t0: null, timer: null, hover: -1};
+const pcan = document.getElementById("pcan"), pctx = pcan.getContext("2d");
+function npBox() {  // canvas placement and viewBox -> CSS pixel scale
+  const card = pcan.parentNode.getBoundingClientRect(), r = svg.node().getBoundingClientRect();
+  const s = Math.min(r.width / W, r.height / H);
+  const cl = pcan.parentNode.clientLeft, ct = pcan.parentNode.clientTop;
+  return {left: r.left - card.left - cl, top: r.top - card.top - ct, w: r.width, h: r.height, s, ox: (r.width - W * s) / 2, oy: (r.height - H * s) / 2};
+}
+async function npLoad() {
+  if (NP.data) return NP.data;
+  loading(true);
+  try {
+    const d = await d3.json("data/p/us.json");
+    const q = d.q, x0 = d.x0, y0 = d.y0, bins = new Map(), feats = [];
+    const G = 5, cols = Math.ceil(W / G), grid = new Map();
+    for (let i = 0; i < d.f.length; i++) {
+      const [si, r, m] = d.f[i], path = new Path2D(), key = m == null ? "n" : Math.round(m / 10);
+      let bin = bins.get(key);
+      if (!bin) bins.set(key, bin = {path: new Path2D(), color: m == null ? "#d9d7d2" : marginColor(key / 100)});
+      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity, rings = [];
+      for (let j = 3; j < d.f[i].length; j++) {
+        const a = d.f[i][j]; let gx = 0, gy = 0, pts = [];
+        for (let k = 0; k < a.length; k += 2) {
+          gx += a[k]; gy += a[k + 1];
+          const p = natProj([x0 + gx * q, y0 + gy * q]);
+          if (p) pts.push(p);
+        }
+        if (pts.length < 3) continue;
+        rings.push(pts);
+        path.moveTo(pts[0][0], pts[0][1]); bin.path.moveTo(pts[0][0], pts[0][1]);
+        for (const [x, y] of pts) {
+          path.lineTo(x, y); bin.path.lineTo(x, y);
+          if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
+        }
+        path.closePath(); bin.path.closePath();
+      }
+      if (!rings.length) continue;
+      const fi = feats.push({po: d.po[si], r, m, path, rings, area: (x2 - x1) * (y2 - y1)}) - 1;
+      for (let cx = Math.floor(x1 / G); cx <= Math.floor(x2 / G); cx++)
+        for (let cy = Math.floor(y1 / G); cy <= Math.floor(y2 / G); cy++) {
+          const k = cy * cols + cx; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(fi);
+        }
+    }
+    return (NP.data = {feats, bins: [...bins.values()], grid, G, cols});
+  } finally { loading(false); }
+}
+function npRender(t) {  // full redraw at zoom transform t
+  const b = npBox(), dpr = window.devicePixelRatio || 1;
+  Object.assign(pcan.style, {left: b.left + "px", top: b.top + "px", width: b.w + "px", height: b.h + "px", display: "block"});
+  if (pcan.width !== Math.round(b.w * dpr)) pcan.width = Math.round(b.w * dpr);
+  if (pcan.height !== Math.round(b.h * dpr)) pcan.height = Math.round(b.h * dpr);
+  pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pcan.width, pcan.height);
+  const k = b.s * t.k * dpr;
+  pctx.setTransform(k, 0, 0, k, dpr * (b.ox + b.s * t.x), dpr * (b.oy + b.s * t.y));
+  pctx.lineJoin = "round";
+  for (const bin of NP.data.bins) {  // same-color stroke closes the hairline gaps left by simplifying each outline
+    pctx.fillStyle = pctx.strokeStyle = bin.color; pctx.lineWidth = 0.8 / k * dpr;
+    pctx.fill(bin.path); pctx.stroke(bin.path);
+  }
+  if (t.k >= 6) {  // precinct borders once they are big enough to see
+    pctx.strokeStyle = "rgba(255,255,255,.55)"; pctx.lineWidth = 0.6 / k * dpr;
+    for (const bin of NP.data.bins) pctx.stroke(bin.path);
+  }
+  NP.cache = NP.cache || document.createElement("canvas");
+  NP.cache.width = pcan.width; NP.cache.height = pcan.height;
+  NP.cache.getContext("2d").drawImage(pcan, 0, 0);
+  NP.t0 = t; NP.b0 = b;
+}
+function npZoom(t) {  // during a gesture: scale the last frame, redraw properly once it settles
+  if (!NP.on || !NP.data) return;
+  if (NP.cache && NP.t0) {
+    const b = NP.b0, dpr = window.devicePixelRatio || 1, r = t.k / NP.t0.k;
+    pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pcan.width, pcan.height);
+    const dx = dpr * (b.ox + b.s * t.x - r * (b.ox + b.s * NP.t0.x)), dy = dpr * (b.oy + b.s * t.y - r * (b.oy + b.s * NP.t0.y));
+    pctx.drawImage(NP.cache, dx, dy, NP.cache.width * r, NP.cache.height * r);
+  }
+  clearTimeout(NP.timer);
+  NP.timer = setTimeout(() => NP.on && npRender(d3.zoomTransform(svg.node())), 140);
+}
+function npOff() { NP.on = false; pcan.style.display = "none"; svg.on("mousemove.np", null).on("mouseleave.np", null).on("click.np", null); }
+function npPick(x, y) {
+  const D = NP.data, c = D.grid.get(Math.floor(y / D.G) * D.cols + Math.floor(x / D.G));
+  if (!c) return -1;
+  pctx.save(); pctx.setTransform(1, 0, 0, 1, 0, 0);
+  let best = -1;
+  for (const i of c) if (D.feats[i].path && pctx.isPointInPath(D.feats[i].path, x, y) && (best < 0 || D.feats[i].area < D.feats[best].area)) best = i;
+  pctx.restore();
+  return best;
+}
+async function npTip(ev, i) {
+  const f = NP.data.feats[i], s = RES.states[stateOfPo[f.po]];
+  const P = PREC[f.po];
+  if (P && f.r >= 0 && P.rows[f.r]) {
+    const row = P.rows[f.r], c = CTY[row.c];
+    return showTip(ev, tipHTML(row.n, row, `${c ? c.properties.n + ", " : ""}${s.n} · click for details`));
+  }
+  showTip(ev, `<b class="t">Precinct in ${s.n}</b><div class="m"><span>Margin <b class="marg ${f.m > 0 ? "R" : "D"}">${f.m == null ? "—" : mtxt(f.m / 1000)}</b></span></div><div class="s">Loading name and votes…</div>`);
+  if (!P && !NP.pending) {
+    NP.pending = f.po;
+    try { await loadPrec(f.po, true); } catch (e) {} finally { NP.pending = null; }
+    if (NP.on && NP.hover === i) npTip(NP.lastEv, i);
+  }
+}
+async function viewNationalPrecincts() {
+  const t = d3.zoomTransform(svg.node());
+  g.selectAll("*").remove();
+  await npLoad();
+  if (state.view !== "national" || state.natLayer !== "precincts") return;
+  NP.on = true;
+  svg.call(zoom.transform, d3.zoomIdentity);
+  g.append("path").attr("class", "outline").attr("d", d3.geoPath(natProj)(STATE_MESH));
+  const hl = g.append("path").attr("class", "f sel").attr("fill", "none").style("pointer-events", "none");
+  npRender(d3.zoomIdentity);
+  svg.on("mousemove.np", ev => {
+    const [x, y] = d3.pointer(ev, g.node()), i = npPick(x, y);
+    NP.lastEv = ev;
+    if (i !== NP.hover) {
+      NP.hover = i;
+      hl.attr("d", i < 0 ? null : NP.data.feats[i].rings.map(r => "M" + r.join("L") + "Z").join(""));
+    }
+    if (i < 0) hideTip(); else npTip(ev, i);
+  }).on("mouseleave.np", () => { NP.hover = -1; hl.attr("d", null); hideTip(); })
+    .on("click.np", ev => {
+      const [x, y] = d3.pointer(ev, g.node()), i = npPick(x, y);
+      if (i >= 0 && NP.data.feats[i].r >= 0) { hideTip(); go(`#/precinct/${NP.data.feats[i].po}/${NP.data.feats[i].r}`); }
+    });
+}
+window.addEventListener("resize", () => { if (NP.on) npRender(d3.zoomTransform(svg.node())); });
 
 // ---------- state ----------
 function countiesOf(sf) { return Object.values(CTY).filter(f => f.id.slice(0, 2) === sf); }
@@ -450,9 +593,9 @@ function viewState() {
 }
 
 // ---------- precinct data ----------
-async function loadPrec(po) {
+async function loadPrec(po, quiet) {
   if (PREC[po]) return PREC[po];
-  loading(true);
+  if (!quiet) loading(true);
   try {
     const d = await d3.json(`data/p/${po}.json`);
     const rows = d.rows.map((x, i) => ({key: i, c: x[0], n: x[1], R: x[2], D: x[3], T: x[2] + x[3] + x[4]}));
@@ -476,7 +619,7 @@ async function loadPrec(po) {
       "Arkansas GIS": "precinct", "Montana State Library": "precinct", "Oregon counties": "precinct", "Alaska Division of Elections": "precinct",
       "North Dakota SoS": "precinct", "Census towns": "town", "Redistricting Data Hub 2024": "2024 precinct"}[d.source] || "2020 voting district";
     return (PREC[po] = {rows, feats, shape, source: d.source});
-  } finally { loading(false); }
+  } finally { if (!quiet) loading(false); }
 }
 
 function precFill(f) { return f.row ? marginColor(mg(f.row)) : f.grp ? marginColor(mg(f.grp)) : "var(--nodata)"; }

@@ -60,6 +60,11 @@ def keys(name, juris=None, vtd_code=None):
     if words and nums and len(words) <= 4:
         K["words"].append(" ".join(words))
     digits = re.sub(r"\D", "", name)
+    m_cp = re.search(r"\bCOUNTY PRECINCT (\d+)$", name.upper())  # New Mexico VTDs: "Luna County Precinct 12"
+    if m_cp:
+        K["code"].append(str(int(m_cp.group(1))))
+    elif len(t) == 1 and t[0].isdigit() and not re.fullmatch(r"[\d\s\-/.]+", name):
+        K["code"].append(t[0])  # "PRECINCT 001", "PCT 001"
     if digits and re.fullmatch(r"[\d\s\-/.]+", name):
         K["code"].append(str(int(digits)))
         if len(digits) >= 5:
@@ -196,10 +201,29 @@ def _adeds(name, is_row):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+GENERIC = {"CHURCH", "CH", "BAPTIST", "BAPT", "BC", "FIRST", "1ST", "COMMUNITY", "COMM", "CTR", "CENTER", "SCHOOL",
+           "SCH", "ELEM", "HIGH", "FIRE", "DEPT", "FD", "VFD", "VOL", "HALL", "TOWN", "CITY", "COUNTY", "METHODIST",
+           "UMC", "UM", "NEW", "OLD", "MT", "ST", "N", "S", "E", "W_", "W", "LIBRARY", "PARK", "ABSENTEE", "PROVISIONAL",
+           "VOTING", "VTG", "HOUSE", "BOX", "BEAT", "ROAD", "RD", "THE", "AND", "OF", "GYM", "UNITED", "CHRISTIAN"}
+
+
+def _first_words(name, n):
+    """Leading distinctive words of a polling-place name: "PREC 1010 - HUFFMAN BAPTIST CH" -> "HUFFMAN"
+    (Alabama names precincts after polling places, abbreviated differently in returns and shapes)."""
+    s = name.upper()
+    if " - " in s and re.match(r"^\s*(PREC|PCT|PRECINCT)?\s*\d+\s+-", s):
+        s = s.split(" - ", 1)[1]
+    s = re.sub(r"^\s*\d+\s+(?=[A-Z])", "", s)
+    w = [x for x in toks(s) if not x.isdigit()]
+    if not w or w[0] in GENERIC or len(w[0]) < 4 or len(w) < n:
+        return None
+    return " ".join(w[:n])
+
+
 def late_pass(prec, vtds, out, used):
     """Weaker keys, tried only on what the main kinds left, still one-to-one:
     a shared leading code, 'Assembly District + Election District', and abbreviated town + number."""
-    for test in ("lead", "aded", "abbr"):
+    for test in ("lead", "aded", "abbr", "fw2", "fw1"):
         rows = [(i, n) for i, n, _ in prec if i not in out]
         shapes = [(g, n) for g, n, _ in vtds if g not in used]
         cand = {}
@@ -210,6 +234,9 @@ def late_pass(prec, vtds, out, used):
             elif test == "aded":
                 k = _adeds(n, True)
                 cand[i] = {g for g, m in shapes if k and _adeds(m, False) == k}
+            elif test in ("fw2", "fw1"):
+                k = _first_words(n, 2 if test == "fw2" else 1)
+                cand[i] = {g for g, m in shapes if k and _first_words(m, len(k.split())) == k}
             else:
                 k = _abbr_parts(n)
                 cand[i] = set()

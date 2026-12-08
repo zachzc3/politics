@@ -14,6 +14,7 @@ New England) or else the same county.
 """
 import argparse, glob, json, os, sys, collections, re
 import shapefile
+import shapely
 from shapely.geometry import shape, mapping
 from shapely.strtree import STRtree
 import topojson as tp
@@ -29,8 +30,11 @@ ap.add_argument("--ut-vista", help="dir of Utah VISTA ballot area GeoJSON pages 
 ap.add_argument("--nys-ed", help="dir of New York State election district GeoJSON pages (no license stated)")
 ap.add_argument("--ia-prec", help="dir of Iowa precinct GeoJSON pages (no license stated)")
 ap.add_argument("--tn-prec", help="dir of Tennessee Nov 2024 precinct GeoJSON pages (no license stated)")
+ap.add_argument("--layer", action="append", default=[], metavar="ST=PATH",
+                help="a state's own precinct layer: CA (dir of SWDB srprec_<ccc>.zip), WA (SoS zip), HI/ID/IN/AR/MT/OR (dirs of GeoJSON pages)")
 ap.add_argument("states", nargs="*")
 A = ap.parse_args()
+LAYER = dict(x.split("=", 1) for x in A.layer)
 if A.cousub:
     load_cousub(A.cousub)
 allrows = json.load(open(A.rows))
@@ -38,6 +42,7 @@ out_dir = os.path.join(A.site, "data", "p")
 os.makedirs(out_dir, exist_ok=True)
 
 TOWN_FILL = {"MI", "WI", "CT", "MA", "ME", "NH", "RI", "VT"}
+GRID = {"CA": 1e-4}
 TYPED = {"MI", "WI"}  # town names carry city/town/village type and are unique only within a county
 
 # County shapes (for Connecticut planning regions, which MEDSL still files under the old counties)
@@ -47,7 +52,7 @@ ct_polys = []
 county_polys = collections.defaultdict(list)  # state fips -> [(county fips, polygon)]
 for sr in cz.iterShapeRecords():
     rec = dict(zip(cn, sr.record))
-    if rec["STATEFP"] in ("09", "19", "36", "47", "49"):
+    if rec["STATEFP"] in ("09", "16", "19", "36", "47", "49"):
         g = shape(sr.shape.__geo_interface__)
         county_polys[rec["STATEFP"]].append((rec["GEOID"], g))
         if rec["STATEFP"] == "09":
@@ -93,7 +98,7 @@ def cousub_index(fips):
     return items, STRtree([g for _, _, g in items])
 
 
-def read_shapes(st, fips):
+def read_shapes(st, fips, vtd_only=False):
     """-> (records, geojson geometries) from Michigan's 2024 file or the Census 2020 VTD zip."""
     if st == "MI" and A.mi2024:
         recs, geoms = [], []
@@ -120,6 +125,8 @@ def read_shapes(st, fips):
                          "SubPrecinctID": q.get("SubPrecinctID"), "_official": 1})
             geoms.append(f["geometry"])
         return recs, geoms, "Utah VISTA"
+    if st in LAYER and not vtd_only:
+        return read_layer(st, fips, LAYER[st])
     if st in ("IA", "TN") and (A.ia_prec if st == "IA" else A.tn_prec):
         recs, geoms = [], []
         for f in geojson_pages(A.ia_prec if st == "IA" else A.tn_prec):
@@ -177,6 +184,119 @@ def read_shapes(st, fips):
     return recs, geoms, "Census 2020"
 
 
+HI_COUNTY = {"HAWAII": "15001", "OAHU": "15003", "HONOLULU": "15003", "KALAWAO": "15005", "KAUAI": "15007", "MAUI": "15009"}
+LAYER_SOURCE = {"CA": "California SWDB 2024", "WA": "Washington SoS 2024", "HI": "Hawaii 2024",
+                "ID": "Idaho SoS", "IN": "Indiana 2024", "AR": "Arkansas GIS", "MT": "Montana State Library", "OR": "Oregon counties"}
+
+
+def read_layer(st, fips, path):
+    """State precinct layers -> (records, geometries, source). Names and codes as the state files them."""
+    recs, geoms = [], []
+
+    def add(c, name, code, geom):
+        recs.append({"GEOID20": st + str(len(recs)), "NAME20": str(name or ""), "STATEFP20": fips,
+                     "COUNTYFP20": c[2:], "VTDST20": str(code or "")})
+        geoms.append(geom)
+    if st == "CA":
+        import zipfile
+        for zp in sorted(glob.glob(os.path.join(path, "srprec_*.zip"))):
+            z = zipfile.ZipFile(zp)
+            for f in json.loads(z.read([n for n in z.namelist() if n.endswith("json")][0]))["features"]:
+                if f.get("geometry"):
+                    add("06" + zp[-7:-4], f["properties"]["srprec"], f["properties"]["srprec"], f["geometry"])
+    elif st == "WA":
+        r = shapefile.Reader(path)
+        names = [f[0] for f in r.fields[1:]]
+        for sr in r.iterShapeRecords():
+            q = dict(zip(names, sr.record))
+            if sr.shape.points:
+                add(q["County"], q["PrecinctNa"], q["PrecinctNu"], sr.shape.__geo_interface__)
+    else:
+        for f in geojson_pages(path):
+            q = f["properties"]
+            if st == "HI":
+                c, nm, code = HI_COUNTY.get((q["county"] or "").upper()), q["dp"], q["dp"]
+            elif st == "ID":
+                c, nm, code = county_at("16", shape(f["geometry"])), q["PCNCT_NME"], q["CNTY_PR_ID"]
+            elif st == "OR":  # Metro (Multnomah/Washington/Clackamas), Marion, Jackson, Deschutes county layers
+                if "PRECINCTID" in q:
+                    c, nm = {"M": "41051", "W": "41067", "C": "41005"}.get(q["COUNTY"]), q["PRECINCT"]
+                elif "PrecinctNumber" in q:
+                    c, nm = "41029", q["PrecinctNumber"]
+                elif "HOUSE" in q:
+                    c, nm = "41017", q["PRECINCT"]
+                else:
+                    c, nm = "41047", q["Precinct"]
+                code = nm
+            elif st == "MT":
+                c, nm, code = "30" + str(q["COUNTYFP20"] or "").zfill(3), q["SOSPRECINCT"] or q["NAME"], q["NUMBER"]
+            elif st == "IN":
+                c, nm, code = "18" + q["county"], q["p24"], q["p24county"]
+            else:  # AR
+                c, nm, code = "05" + str(q["county_fips"]).zfill(3)[-3:], q["precinct"], q["precinct_code_1"]
+            if c:
+                add(c, nm, code, f["geometry"])
+    if st == "OR":  # county files split some precincts into several pieces: one shape per precinct
+        from shapely.ops import unary_union
+        by = collections.OrderedDict()
+        for r, g in zip(recs, geoms):
+            by.setdefault((r["COUNTYFP20"], r["NAME20"]), []).append((r, g))
+        recs, geoms = [], []
+        for parts in by.values():
+            r = dict(parts[0][0], GEOID20=st + str(len(recs)))
+            g = parts[0][1] if len(parts) == 1 else mapping(unary_union([shape(x[1]).buffer(0) for x in parts]))
+            recs.append(r); geoms.append(g)
+    return recs, geoms, LAYER_SOURCE[st]
+
+
+def merge_rows(st, d, recs):
+    """California files mail ballots as "<precinct>A" (LA "<precinct>A" after a letter, Alpine "_A") and Hawaii
+    its voter service centers as "<precinct> VSC": fold them into the reporting precinct the shapes use."""
+    if st not in ("CA", "HI") or not recs:
+        return
+    have = collections.defaultdict(set)
+    for r in recs:
+        have[r["STATEFP20"] + r["COUNTYFP20"]].add(r["NAME20"])
+    out, at = [], {}
+    for x in d["rows"]:
+        n = x[2].strip()
+        cands = [n, re.sub(r"\s*VSC$", "", n)] if st == "HI" else             [n, n[:-1], n[:-2] if n.endswith("_A") else None, re.sub(r"[A-Z]+$", "", n)]
+        base = next((k for k in cands if k and k in have[x[0]]), n)
+        key = (x[0], base)
+        if key in at:
+            y = out[at[key]]
+            y[3] += x[3]; y[4] += x[4]; y[5] += x[5]
+        else:
+            at[key] = len(out)
+            out.append([x[0], x[1], base, x[3], x[4], x[5]])
+    d["rows"] = out
+
+
+def best_per_county(st, d, recs, geoms):
+    """Where a county's own numbering changed after the state file (Washington's Snohomish and Pierce), the 2020
+    Census districts can match more of its 2024 returns: keep whichever matches more votes, county by county."""
+    vrecs, vgeoms, _ = read_shapes(st, d["fips"], vtd_only=True)
+    if not vrecs:
+        return recs, geoms
+    def share(rs):
+        m = match_state(st, d, rs)
+        got, tot = collections.Counter(), collections.Counter()
+        for i, x in enumerate(d["rows"]):
+            v = x[3] + x[4] + x[5]
+            tot[x[0]] += v
+            if i in m:
+                got[x[0]] += v
+        return {c: got[c] / tot[c] for c in tot if tot[c]}
+    a, b = share(recs), share(vrecs)
+    swap = {c for c in b if b[c] > a.get(c, 0) + 0.02}
+    if not swap:
+        return recs, geoms
+    print(st, "2020 districts used instead in", sorted(swap))
+    keep = [(r, g) for r, g in zip(recs, geoms) if r["STATEFP20"] + r["COUNTYFP20"] not in swap]
+    keep += [(dict(r, _vtd=1), g) for r, g in zip(vrecs, vgeoms) if r["STATEFP20"] + r["COUNTYFP20"] in swap]
+    return [r for r, _ in keep], [g for _, g in keep]
+
+
 def row_town(st, x):
     """Town of a MEDSL row, as (scope, name, type) or None."""
     if st == "MI":
@@ -198,11 +318,14 @@ def row_town(st, x):
 summary = {}
 for st in A.states or sorted(allrows):
     d = allrows[st]
+    recs, geoms, source = read_shapes(st, d["fips"])
+    merge_rows(st, d, recs)
+    if st in LAYER:
+        recs, geoms = best_per_county(st, d, recs, geoms)
     rows = d["rows"]
     cty = [x[0] for x in rows]  # county of each row, as in results.json
     if st == "AK":  # results are by state house district: "001-600" -> district 1
         cty = ["02" + x[2][:3] if re.match(r"\d{3}-", x[2]) else x[0] for x in rows]
-    recs, geoms, source = read_shapes(st, d["fips"])
     feats, m = [], {}
     if recs:
         m = match_state(st, d, recs)
@@ -216,6 +339,10 @@ for st in A.states or sorted(allrows):
             g = shape(gj)
             if not g.is_valid:
                 g = g.buffer(0)
+            if st in GRID:  # very detailed files: snap to a ~10 m grid first (shared borders snap alike)
+                g = shapely.set_precision(g, GRID[st])
+                if g.is_empty:
+                    continue
             c = rec["STATEFP20"] + rec["COUNTYFP20"]
             if st == "CT":
                 c = region_of(g) or c
@@ -233,7 +360,10 @@ for st in A.states or sorted(allrows):
                     if poly.contains(pt):
                         town = ((cf,) + town_key(nm)) if st in TYPED else (("*",) + town_key(nm, False))
                         break
-            feats.append({"type": "Feature", "properties": {"r": ri, "n": rec["NAME20"], "c": c},
+            props = {"r": ri, "n": rec["NAME20"], "c": c}
+            if rec.get("_vtd"):
+                props["v"] = 1  # a 2020 Census district standing in for a state file that did not match here
+            feats.append({"type": "Feature", "properties": props,
                           "geometry": mapping(g), "_town": town})
     if st == "CT":  # unmatched CT precincts: the region most of their town's matched precincts fell in
         town = collections.defaultdict(collections.Counter)

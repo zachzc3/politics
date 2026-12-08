@@ -28,6 +28,14 @@ Live page: https://zachzc3.github.io/politics/
 | New York State precinct shapes (outside NYC) | NYS Office of Information Technology Services GIS, [NYS Elections Districts and Polling Locations](https://services6.arcgis.com/EbVsqZ18sv1kVJ3k/arcgis/rest/services/NYS_Elections_Districts_and_Polling_Locations/FeatureServer/4), layer "Election Districts" | **No license stated**; used at the site owner's decision |
 | Iowa precinct shapes | Iowa Secretary of State and Legislative Services Agency, [State of Iowa Precinct Boundaries](https://services.arcgis.com/vPD5PVLI6sfkZ5E4/arcgis/rest/services/Iowa_Precincts/FeatureServer/0) (January 2024 release) | **No license stated**; used at the site owner's decision |
 | Tennessee precinct shapes | Tennessee Comptroller, Office of Local Government, [Tennessee Historical Voting Precincts](https://services2.arcgis.com/63Ka7QbNqm4NLbeo/arcgis/rest/services/Tennessee_Historical_Voting_Precincts/FeatureServer/19), November 2024 State General layer | **No license stated**; used at the site owner's decision |
+| California precinct shapes | Statewide Database (UC Berkeley Law), [2024 General SR precincts](https://statewidedatabase.org/d20/g24_geo_conv.html) (`srprec_<county>_g24_v01`) | No license stated (public redistricting database of the State of California) |
+| Washington precinct shapes | Washington Secretary of State, [2024 General statewide precincts](https://www.sos.wa.gov/elections/data-research/election-data-and-maps/reports-data-and-statistics/precinct-shapefiles) | No license stated (public records) |
+| Hawaii precinct shapes | Hawaii Office of Elections via Hawaii Statewide GIS Program, [Election Precincts – 2024](https://geodata.hawaii.gov/arcgis/rest/services/AdminBnd/MapServer/13) | Public domain (State of Hawaii terms) |
+| Idaho precinct shapes | Idaho Secretary of State and Idaho ITS, [Idaho Voting Precincts](https://services1.arcgis.com/CNPdEkvnGl65jCX8/arcgis/rest/services/Idaho_Voting_Precincts_Precinct_Boundaries_-_Master_Data_-_DO_NOT_SHARE_view/FeatureServer/0) | Public record (Idaho Public Records Act); disclaimer only |
+| Indiana precinct shapes | Indiana General Assembly and Indiana Election Division via IndianaMap, [Voting District Boundaries 2024](https://gisdata.in.gov/server/rest/services/Hosted/Voting_District_Boundaries_2024/FeatureServer/1) | No license stated (warranty disclaimer only) |
+| Arkansas precinct shapes | Arkansas GIS Office, [Election Precincts](https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/Boundaries/FeatureServer/11) (current release, from county election commissions) | No license stated |
+| Montana precinct shapes | Montana State Library, [Montana Administrative Boundaries Framework](https://services.arcgis.com/qnjIrwR8z5Izc0ij/arcgis/rest/services/Montana_Administrative_Boundaries_Framework/FeatureServer/19), layer "Montana Voting Precincts" (from county election offices) | No license stated (disclaimer only) |
+| Oregon precinct shapes (Multnomah, Washington, Clackamas, Marion, Jackson, Deschutes counties) | [Oregon Metro RLIS Voter Precincts](https://services2.arcgis.com/McQ0OlIABe29rJJy/arcgis/rest/services/Voter_Precincts/FeatureServer/0); Marion County GIS and Elections, [Election Precincts](https://services1.arcgis.com/sYGZnQPdJ0azuLyn/arcgis/rest/services/ElectionPrecincts/FeatureServer/0); Jackson County GIS, [Voting Precincts](https://jcportal.jacksoncountyor.gov/server/rest/services/AdministrativeBoundary/Voting_Precincts/MapServer/0); Deschutes County Clerk/IT GIS, [Voting Precinct](https://maps.deschutes.org/arcgis/rest/services/OpenData/BoundaryFD/MapServer/15) | No license stated (county open-data services) |
 | Town shapes and names (for the fill and for Michigan) | Census Bureau `cb_2024_SS_cousub_500k` (CT, MA, ME, NH, RI, VT, WI) and `national_cousub2020.txt` | Public domain |
 | State, county and Alaska house-district shapes | U.S. Census Bureau cartographic boundary files: `cb_2024_us_state_500k`, `cb_2024_us_county_500k`, `cb_2024_02_sldl_500k` | Public domain |
 | Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
@@ -47,7 +55,13 @@ York uses the State's election districts, Iowa the State's precinct boundaries (
 Comptroller's November 2024 precincts; these are matched by the same name and code keys as below, plus leading
 precinct codes ("06 Green School" = "06"), Assembly and election district numbers (Nassau "220067" = "AD 20 ED 67")
 and abbreviated town names ("ALDN 001" = "Alden 1"). These three layers state no license; the site owner chose to
-use them. Coverage: New York 89%, Tennessee 84%, Iowa 79% of votes. Everywhere else:
+use them. Coverage: New York 89%, Tennessee 84%, Iowa 79% of votes. California, Washington, Hawaii, Idaho, Indiana,
+Arkansas and Montana are drawn on their own state precinct files (sources table; California's mail ballots, filed as
+"<precinct>A", and Hawaii's voter service center votes are folded into their precinct). These are official
+government files; most state no license. Where a county's 2024 returns use numbers the state file does not
+(Washington's Snohomish County renumbered; a dozen Arkansas counties, a few in Idaho and Montana), the build
+matches that county against the 2020 Census districts too and keeps whichever places more of its votes; those
+shapes say so in their tooltip. Everywhere else:
 
 No openly licensed 2024 precinct boundary file covers the country (VEST has not released 2024; the NYT precinct map
 is not licensed for reuse). So precinct returns (2024) are drawn on the Census Bureau's 2020 voting districts:
@@ -63,10 +77,17 @@ is not licensed for reuse). So precinct returns (2024) are drawn on the Census B
   else the same county; its tooltip says so. It is gray only where nothing nearby is unmatched. The county page shows how much of the vote is on the map.
 - How well this works depends on how much a state renumbered its precincts since 2020: from about 95% of votes
   mapped (Maryland, Minnesota, South Carolina, New Hampshire, D.C.) and 78–90% (Michigan, Wisconsin, Texas, Ohio,
-  Virginia) down to under 40% in states that renumbered or merged precincts (Alabama, Missouri, New Mexico).
+  Virginia) down to about 40% in Missouri, which renumbered and merged many precincts.
   `data/p/index.json` lists the share for every state.
-- California, Hawaii and Oregon have no voting-district file on this site (Hawaii and Oregon have none in the 2020
-  release; the Census server refused California's), so their precincts are listed but not mapped.
+- Oregon has no statewide precinct map (none in the 2020 Census release; the Secretary of State publishes results
+  and a precinct-to-district table only). The Portland area (Oregon Metro's layer for Multnomah, Washington and
+  Clackamas), Marion, Jackson and Deschutes are drawn from county layers (current releases, pieces of one precinct
+  merged), about 61% of Oregon's votes; the other 30 counties are listed only.
+- New Mexico and Alabama stay on 2020 voting districts. New Mexico's returns number precincts ("PRECINCT 001")
+  as the Census names them ("Luna County Precinct 1"), so they match by number. Alabama names precincts after
+  polling places, abbreviated differently in the returns and the Census file ("BABBIE FIRE" / "Babbie FD"), so a
+  last pass matches the first distinctive word(s), one to one per county. No official statewide 2024 Alabama file was
+  found (the Redistricting Data Hub's compilation needs a sign-in and agreement to its terms).
 - MEDSL notes: Louisiana reports early votes only by parish, so its precinct numbers leave them out; some
   Indiana and New Jersey county files double-report batches. County and state numbers come from the county and
   state files, not from the precincts, so they are not affected.
@@ -81,8 +102,10 @@ arguments. Needs Python 3.11 with `shapely`, `pyshp`, `topojson` and `openpyxl`.
 ```
 python -I scripts/extract_medsl.py <dl>/dl_medsl <dl>/pres_rows.json          # unzipped MEDSL files in <dl>/dl_medsl/x/<st>/
 python -I scripts/build_base.py <dl> <dl>/pres_rows.json .                   # data/geo.json, data/results.json
-python -I scripts/build_precincts.py --cousub <dl>/dl_cousub/national_cousub2020.txt --cousub-shp <dl>/dl_cousub/shp     --mi2024 <dl>/dl_mi2024 --nyc-ed <dl>/dl_nyc --ut-vista <dl>/dl_ut --nys-ed <dl>/dl_nys --ia-prec <dl>/dl_ia --tn-prec <dl>/dl_tn <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip . [ST ...]   # data/p/<ST>.json
+python -I scripts/build_precincts.py --cousub <dl>/dl_cousub/national_cousub2020.txt --cousub-shp <dl>/dl_cousub/shp     --mi2024 <dl>/dl_mi2024 --nyc-ed <dl>/dl_nyc --ut-vista <dl>/dl_ut --nys-ed <dl>/dl_nys --ia-prec <dl>/dl_ia --tn-prec <dl>/dl_tn --layer CA=<dl>/dl_ca --layer WA=<dl>/dl_wa/wa2024.zip --layer HI=<dl>/dl_hi --layer ID=<dl>/dl_id --layer IN=<dl>/dl_in --layer AR=<dl>/dl_ar --layer MT=<dl>/dl_mt --layer OR=<dl>/dl_or <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip . [ST ...]   # data/p/<ST>.json
 # <dl>/dl_mi2024/p*.json: the Michigan layer's REST query (MapServer/9, outSR=4326, f=geojson) in pages of 1000;
-# dl_nyc, dl_ut, dl_nys, dl_ia, dl_tn are the same kind of pages from the layers in the sources table
+# dl_nyc, dl_ut, dl_nys, dl_ia, dl_tn, dl_hi, dl_id, dl_in, dl_ar, dl_mt, dl_or are the same kind of pages from the layers in
+# the sources table (dl_or: one file per Oregon layer; Deschutes only answers f=json, converted to GeoJSON);
+# dl_ca: the Statewide Database srprec_<county>_g24_v01.geojson.zip files; dl_wa: the SoS 2024 statewide zip
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

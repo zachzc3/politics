@@ -20,9 +20,11 @@ Live page: https://zachzc3.github.io/politics/
   Thurmond 1948, Wallace 1968) show in purple; before 1868 each year lists its own candidates and colors.
   Click a state for its county table (`#/history/1932/Iowa`). Each year (and 2024) names its tipping-point state and
   the fewest voters who, switching sides in the right states, would have elected the runner-up (from 1804 on).
+  "Rank all elections" (`#/history/rank`) orders every election from closest to biggest landslide by voters needed
+  to flip it (as a share of the vote or a count), by tipping-point margin, or by electoral-vote margin.
 - Vote leads and swing counts carry a "≈" chip: click it to see the number as the nearest-sized U.S. stadium
   ("99.92% of Bryant–Denny Stadium", or an indoor arena for smaller numbers), full Boeing 747s, the county closest in
-  population, a line of people 2 feet apart, or the share of all votes cast.
+  population, or a line of people 2 feet apart. The share of all votes cast is always shown beside the count.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, change any state's electoral

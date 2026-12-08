@@ -43,6 +43,7 @@ Live page: https://zachzc3.github.io/politics/
 | Town shapes and names (for the fill and for Michigan) | Census Bureau `cb_2024_SS_cousub_500k` (CT, MA, ME, NH, RI, VT, WI) and `national_cousub2020.txt` | Public domain |
 | State, county and Alaska house-district shapes | U.S. Census Bureau cartographic boundary files: `cb_2024_us_state_500k`, `cb_2024_us_county_500k`, `cb_2024_02_sldl_500k` | Public domain |
 | Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
+| Metro populations | Census Bureau Vintage 2024 population estimates, `cbsa-est2024-alldata.csv` (July 1, 2024; 2023 CBSA delineations), added by `scripts/add_metro_pop.py` | Public domain |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
 
 Maps are drawn with [D3](https://d3js.org) and [topojson-client](https://github.com/topojson/topojson-client) (both ISC).
@@ -72,6 +73,11 @@ county election offices and OpenElections and checks the totals against the cert
 D.C. still uses the older method: MEDSL 2024 precinct returns (CC0) matched by name and code to the Census
 Bureau's 2020 voting districts (`scripts/build_precincts.py` and `scripts/match_vtd.py`).
 
+The Charts tab lines up the largest metropolitan areas (top 25, top 50, over 1 million people, or all) as bars
+whose depth is proportional to population, split at 50% of the two-party vote, with a tick for 2020; it sorts by
+population, margin or shift since 2020. Connecticut metros have no 2020 comparison, because 2020 results are by
+the old counties and 2024 by planning region. Each metro page can also show its precincts (Counties / Precincts).
+
 The national precinct map (National → Precincts, or the Precinct tab from the national view) uses
 `data/p/us.json`, built from the per-state files by `scripts/build_national.py`: every outline simplified to about
 400 m and snapped to a 0.0005° grid (about 5 MB gzipped for 179,000 precincts). The page draws it on a canvas, one
@@ -96,6 +102,7 @@ python -I scripts/build_precincts.py --cousub <dl>/dl_cousub/national_cousub2020
 # dl_ca: the Statewide Database srprec_<county>_g24_v01.geojson.zip files; dl_wa: the SoS 2024 statewide zip
 python -I scripts/build_rdh.py <dl>/dl_rdh <dl>/dl_tiger/county500.zip <dl>/pres_rows.json . [ST ...]   # RDH states; run after build_precincts.py (it overwrites those states)
 # <dl>/dl_rdh: the Redistricting Data Hub's 2024 general precinct zips, one per state, as downloaded (sign-in needed)
+python -I scripts/add_metro_pop.py <dl>/dl_pop/cbsa-est2024-alldata.csv .        # metro populations and 2020 totals, after build_base.py
 python -I scripts/build_national.py .                                             # data/p/us.json, after the state files
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

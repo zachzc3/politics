@@ -14,7 +14,7 @@ Live page: https://zachzc3.github.io/politics/
   with a county table and links to the state's metro areas.
 - **County:** click a county to see its precincts on the map and every reporting unit in the table, plus its story:
   how it voted in every election since it existed (the winner each year and the Republican-minus-Democratic margin),
-  turnout over time, its population at every census, race and Hispanic origin in 2000 and 2024, and median age,
+  turnout over time, its population at every census with the growth or loss since the census before, race and Hispanic origin in 2000 and 2024, and median age,
   household income and schooling (ACS 2020–24). Clicking a county in Past Elections shows the same panel.
 - **Precinct:** click a precinct (on the map or in the table) for its result, with the rest of the county dimmed around it.
 - **Metro:** every metropolitan (and, if you like, micropolitan) area, built from its counties, with a table and a
@@ -34,9 +34,13 @@ Live page: https://zachzc3.github.io/politics/
   the fewest voters who, switching sides in the right states, would have elected the runner-up (from 1804 on).
   "Rank all elections" (`#/history/rank`) orders every election from closest to biggest landslide by voters needed
   to flip it (as a share of the vote or a count), by tipping-point margin, or by electoral-vote margin.
-- Vote leads and swing counts carry a "≈" chip: click it to see the number as the nearest-sized U.S. stadium
-  ("99.92% of Bryant–Denny Stadium", or an indoor arena for smaller numbers), full Boeing 747s, the county closest in
-  population, or a line of people 2 feet apart. The share of all votes cast is always shown beside the count.
+- Vote leads and swing counts carry a "≈" chip: click it to cycle the comparison. By size: a planeload (full Boeing 747s)
+  under 1,000; aircraft carrier crews (about 5,000 aboard a deployed Nimitz-class carrier) up to 12,000; the nearest NBA
+  arena up to about 22,500; the nearest U.S. stadium above that. Other choices: always carriers, always 747s, the county
+  closest in population, or a line of people 2 feet apart. The share of all votes cast is always shown beside the count.
+- **2024 Swingometer** (`swing.html`): five groups of voters (white without a degree, white with one, Black,
+  Hispanic, Asian and other), each with a vote slider and a turnout slider, redrawing the electoral map, the popular
+  vote and a state table. It starts at the real 2024 result in every state; see "How this works" on the page.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
@@ -73,7 +77,7 @@ Live page: https://zachzc3.github.io/politics/
 | Statewide results and electoral votes 1788–1864 | Infoboxes of Wikipedia's "<year> United States presidential election in <state>" pages, with a few electoral votes they omit taken from the national pages (`EV_FIX` in `scripts/build_early.py`) | CC BY-SA 4.0 |
 | Electoral votes by state 1868–2020, House seats by census (Make Your Own) | Wikipedia's national election pages ("Results by state") and "United States congressional apportionment" | CC BY-SA 4.0 |
 | Stadium capacities, Boeing 747 seating (the "≈" chips) | Wikipedia, "List of U.S. stadiums by capacity", "List of indoor arenas in the United States" and "Boeing 747" (747-400 typical load, 416) | CC BY-SA 4.0 |
-| County results 1868–2020 (Past Elections) | Javier Algara and Isaac Amlani, county-level presidential returns 1868–2020 (St. Louis County, MO, whose "other" column repeats the two-party total in 1888–2016, has it set to zero; [Harvard Dataverse, doi:10.7910/DVN/DGUMFI](https://doi.org/10.7910/DVN/DGUMFI)); Democratic, Republican and total votes per county, so third parties are one "other" column. No Alaska county returns. | CC0 1.0 |
+| County results 1868–2020 (Past Elections) | Javier Algara and Isaac Amlani, county-level presidential returns 1868–2020 (St. Louis County, MO, whose "other" column repeats the two-party total in 1888–2016, has it set to zero, and Bennington, Grand Isle and Lamoille counties, VT, 1920, which filed Harding's votes as "other", use Robinson's *Presidential Vote 1896–1932* as listed on Wikipedia; [Harvard Dataverse, doi:10.7910/DVN/DGUMFI](https://doi.org/10.7910/DVN/DGUMFI)); Democratic, Republican and total votes per county, so third parties are one "other" column. No Alaska county returns. | CC0 1.0 |
 | Historical county and state boundaries to 2000 (Past Elections) | Newberry Library, [Atlas of Historical County Boundaries](https://digital.newberry.org/ahcb/) (`US_AtlasHCB_Counties_Gen001`, `US_AtlasHCB_StateTerr_Gen001`); 2004–2020 use the Census Bureau 2024 county file, with Connecticut's old counties and Bedford city, VA from the atlas | Free to reuse for any lawful purpose (Newberry); CC0 via the Library of Congress |
 | King County, WA precinct results | King County Elections, [November 2024 General Election Final Precinct Results](https://data.kingcounty.gov/d/uuda-pmuy) (MEDSL files the whole county as one row) | Public domain |
 | Alaska precinct shapes | Alaska Division of Elections via Department of Commerce (DCCED/DCRA), [Alaska Election Precincts](https://maps.commerce.alaska.gov/server/rest/services/Govt_Related/Govt_House_and_Senate_Districts/MapServer/4) (2022 redistricting precincts) | No license stated |
@@ -83,6 +87,10 @@ Live page: https://zachzc3.github.io/politics/
 | Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
 | Populations (metros, counties, states) | Census Bureau Vintage 2024 population estimates, `cbsa-est2024-alldata.csv` and `co-est2024-alldata.csv` (July 1, 2024; 2023 CBSA delineations), added by `scripts/add_metro_pop.py` | Public domain |
 | County populations 1790–2024, race and Hispanic origin 2000–2024, ACS 2020–24 sex, age, schooling and income (county panel, turnout) | Built in the site owner's [state-migration](https://github.com/zachzc3/state-migration) repo (`history.json`, `demog.json`, `social_cty.json`) from Census Bureau tables and Jonathan P. Schroeder, *Historical Population Estimates for 2010 U.S. States, Counties and Metro/Micro Areas, 1790–2010* (doi:10.13020/D6XW2H) | Census tables public domain; Schroeder CC BY 4.0 |
+| Swingometer: group votes | 2024 national exit poll (National Election Pool / Edison Research, as published by [NBC News](https://www.nbcnews.com/politics/2024-elections/exit-polls), CNN and CBS News; [Roper Center summary](https://ropercenter.cornell.edu/how-groups-voted-2024)) | Published percentages only |
+| Swingometer: citizens and turnout by group and state | Census Bureau, [Voting and Registration in the Election of November 2024](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-590.html) (CPS Tables 4b and 5); ACS 2020–24 5-year table C15002H (white non-Hispanic adults by education) | Public domain |
+| Swingometer: Maine and Nebraska districts | Wikipedia's "2024 United States presidential election in Maine/Nebraska" (from the Secretaries of State) | Public facts |
+| NBA arena capacities, aircraft carrier crew ("≈" chips) | Wikipedia, "List of National Basketball Association arenas" (CC BY-SA 4.0); [militarymachine.com](https://militarymachine.com/aircraft-carrier-crew-size) (about 5,000 aboard a deployed Nimitz-class carrier, from the Navy fact file) | Public facts |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
 
 Maps are drawn with [D3](https://d3js.org) and [topojson-client](https://github.com/topojson/topojson-client) (both ISC).
@@ -155,11 +163,12 @@ python -I scripts/build_early.py <dl>/early.json <ahcb counties .shp> <ahcb stat
 python -I scripts/parse_apportionment.py <dl>/dl_wiki/apportionment.html <dl>/apport.json
 python -I scripts/parse_natev.py data/h/index.json <dl>/dl_wiki/natr <dl>/natev.json   # natr: nat_<year>.html national pages, 1868-2020
 python -I scripts/build_studio.py <dl>/apport.json . <dl>/natev.json   # data/studio/<year>.json and index.json; after the data/h files
-python -I scripts/build_fun.py <dl>/dl_fun/stadiums.html . <dl>/dl_fun/arenas.html   # data/fun.json: stadium and arena capacities (Wikipedia lists), 747 seating
+python -I scripts/build_fun.py <dl>/dl_fun/stadiums.html . <dl>/dl_fun/arenas.html <dl>/dl_nba/nba.html   # data/fun.json: stadium and arena capacities (Wikipedia lists), 747 seating
 python -I scripts/build_tipping.py .                                      # data/h/tipping.json: tipping-point states and swing voters; after build_studio
 python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Alaska.wiki .   # Alaska statewide 1960-2020 (no county returns); then build_tipping
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
 python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: county and metro vote histories, populations, demographics; after the data/h files
+python -I scripts/build_swing.py <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat .   # data/swing.json
 python -I scripts/build_islands.py <dl>/ne_10m_admin_0_countries.geojson <dl>/ne_10m_admin_1_states_provinces.geojson .   # data/studio/islands.json
 # scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only

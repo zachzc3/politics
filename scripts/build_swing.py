@@ -1,0 +1,118 @@
+"""Data for the 2024 swingometer (swing.html): data/swing.json.
+
+Usage: python -I scripts/build_swing.py <vote04b_2024.xlsx> <acsdt5y2024-c15002h.dat> <site dir>
+
+Five groups of citizens 18 and over: white (non-Hispanic) without a four-year degree, white with one, Black, Hispanic,
+and Asian or other. For each state:
+- citizens in each group: Census Bureau, Current Population Survey November 2024 Voting and Registration Supplement,
+  Table 4b (https://www2.census.gov/programs-surveys/cps/tables/p20/587/vote04b_2024.xlsx; public domain). "Asian or
+  other" is Asian alone plus everyone not in the other four rows. White citizens are split by degree with the share of
+  non-Hispanic white adults 25+ holding a bachelor's degree, from the American Community Survey 2020-2024 5-year table
+  C15002H (https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/).
+- turnout: the CPS group rates, with small groups pulled toward the national rate for that group (scaled by the state's
+  overall rate); college whites vote at 1.38 times the rate of other whites (CPS Table 5: 79.1% of citizens with a
+  bachelor's degree voted, 57.2% of those without). Then every group in the state is scaled by one factor so the votes
+  add up to the state's real 2024 total.
+- vote: the 2024 national exit poll (National Election Pool / Edison Research, as published by NBC News, CNN and CBS
+  News; Roper Center "How Groups Voted in 2024"): white non-college Harris 32, Trump 66; white college 53/45;
+  Black 86/13; Hispanic 51/46; Asian 55/40 and other 41/55 (3% of voters each), combined here as 48/47.5. Each state then
+  gets one offset on the log-odds of Harris's two-party share (full strength for white voters, 0.8 for Hispanic and Asian
+  or other, 0.4 for Black voters, whose vote varies less from state to state), solved so the state comes out exactly
+  as it really voted; third-party shares are scaled the same way to match.
+Maine's and Nebraska's districts (Wikipedia's state pages, from the Maine Secretary of State and Nebraska Secretary of State
+canvasses) move with their state's two-party margin.
+"""
+import json, math, os, sys
+import openpyxl
+
+CPS, ACS, SITE = sys.argv[1:4]
+RES = json.load(open(os.path.join(SITE, "data", "results.json"), encoding="utf8"))
+GROUPS = [["wnc", "White, no college degree"], ["wc", "White, college graduate"], ["b", "Black"], ["h", "Hispanic or Latino"], ["ao", "Asian and other"]]
+EXIT = {"wnc": (0.32, 0.66, 0.38), "wc": (0.53, 0.45, 0.33), "b": (0.86, 0.13, 0.11), "h": (0.51, 0.46, 0.11), "ao": (0.48, 0.475, 0.06)}   # Harris, Trump, share of voters
+WEIGHT = {"wnc": 1, "wc": 1, "b": 0.4, "h": 0.8, "ao": 0.8}
+RATIO = 0.791 / 0.572
+DISTRICTS = [   # [state FIPS, name, Harris, Trump, other]
+    ["23", "ME-1", 258863, 165214, 9632], ["23", "ME-2", 176789, 212763, 8114],
+    ["31", "NE-1", 136153, 177666, 6375], ["31", "NE-2", 163541, 148905, 6200], ["31", "NE-3", 70301, 238245, 4796]]
+
+name_to_fips = {s["n"].upper(): f for f, s in RES["states"].items()}
+name_to_fips["DIST. OF COL."] = "11"; name_to_fips["DISTRICT OF COLUMBIA"] = "11"
+cps = {}
+ws = openpyxl.load_workbook(CPS, read_only=True, data_only=True).worksheets[0]
+for row in ws.iter_rows(values_only=True):
+    if not row or not isinstance(row[0], str) or row[1] is None: continue
+    st, k = row[0].strip().upper(), str(row[1]).strip()
+    if st != "UNITED STATES" and st not in name_to_fips: continue
+    cit, voted = row[3], row[9]
+    if not isinstance(cit, (int, float)): continue
+    cps.setdefault(st, {})[k] = (cit * 1000, (voted or 0) * 1000)
+missing = [n for n in name_to_fips if n not in cps and n != "DISTRICT OF COLUMBIA"]
+assert not [n for n in missing if n != "DIST. OF COL."], missing
+
+col = {}
+for line in open(ACS, encoding="latin1"):
+    if line.startswith("0400000US"):
+        p = line.split("|")
+        col[p[0][-2:]] = (int(p[11]) + int(p[21])) / int(p[1])   # E006 + E011 over E001
+
+
+def rows(st):
+    d = cps[st]
+    tot, wnh, b, h, a = (d[k] for k in ("Total", "White non-Hispanic alone", "Black alone", "Hispanic (any race)", "Asian alone"))
+    oth = max(0, tot[0] - wnh[0] - b[0] - h[0] - a[0]), max(0, tot[1] - wnh[1] - b[1] - h[1] - a[1])
+    return tot, wnh, b, h, (a[0] + oth[0], a[1] + oth[1])
+
+
+US = rows("UNITED STATES")
+nat_rate = US[0][1] / US[0][0]
+nat_g = [x[1] / x[0] for x in US[1:]]   # white NH, Black, Hispanic, Asian+other
+sig = lambda x: 1 / (1 + math.exp(-x))
+logit = lambda p: math.log(p / (1 - p))
+
+out = {}
+for st, f in sorted(name_to_fips.items(), key=lambda x: x[1]):
+    if st not in cps or f in out: continue
+    s = RES["states"][f]
+    tot, *grp = rows(st)
+    rate = tot[1] / tot[0]
+    t4 = []
+    for (c, v), ng in zip(grp, nat_g):
+        prior = ng * rate / nat_rate
+        w = c / (c + 300000)
+        t4.append(w * (v / c if c else prior) + (1 - w) * prior)
+    fc = col[f]
+    cit = [grp[0][0] * (1 - fc), grp[0][0] * fc, grp[1][0], grp[2][0], grp[3][0]]
+    tn = t4[0] / (fc * RATIO + 1 - fc)
+    t = [tn, tn * RATIO] + t4[1:]
+    T = s["T"]
+    for _ in range(20):   # scale turnout to the real total, keeping every rate under 97%
+        k = T / sum(c * x for c, x in zip(cit, t))
+        t = [min(0.97, x * k) for x in t]
+    votes = [c * x for c, x in zip(cit, t)]
+    O = T - s["R"] - s["D"]
+    o0 = [1 - EXIT[g][0] - EXIT[g][1] for g, _ in GROUPS]
+    ko = O / sum(v * o for v, o in zip(votes, o0))
+    o = [min(0.5, x * ko) for x in o0]
+    L = [logit(EXIT[g][0] / (EXIT[g][0] + EXIT[g][1])) for g, _ in GROUPS]
+    lo, hi = -6.0, 6.0
+    for _ in range(80):   # the state's offset, so Harris's votes come out right
+        dlt = (lo + hi) / 2
+        H = sum(v * (1 - oo) * sig(l + WEIGHT[g] * dlt) for v, oo, l, (g, _) in zip(votes, o, L, GROUPS))
+        lo, hi = (dlt, hi) if H < s["D"] else (lo, dlt)
+    hs = [(1 - oo) * sig(l + WEIGHT[g] * dlt) for oo, l, (g, _) in zip(o, L, GROUPS)]
+    out[f] = {"po": s["po"], "n": s["n"], "ev": s["ev"], "c": [round(x) for x in cit], "t": [round(x, 4) for x in t],
+              "h": [round(x, 4) for x in hs], "o": [round(x, 4) for x in o], "off": round(dlt, 3), "R": s["R"], "D": s["D"], "T": T}
+json.dump({"groups": [{"k": g, "n": n, "exit": EXIT[g]} for g, n in GROUPS], "states": out,
+           "districts": DISTRICTS}, open(os.path.join(SITE, "data", "swing.json"), "w", encoding="utf8"), separators=(",", ":"))
+
+# check: the baseline reproduces 2024, and how the national groups come out
+nat = [[0, 0, 0] for _ in GROUPS]
+for f, d in out.items():
+    for i in range(5):
+        v = d["c"][i] * d["t"][i]; nat[i][0] += v; nat[i][1] += v * d["h"][i]; nat[i][2] += d["c"][i]
+    H = sum(d["c"][i] * d["t"][i] * d["h"][i] for i in range(5)); V = sum(d["c"][i] * d["t"][i] for i in range(5))
+    if abs(H - d["D"]) > 200 or abs(V - d["T"]) > 200: print("off", d["po"], H - d["D"], V - d["T"])
+V = sum(x[0] for x in nat)
+for (g, n), (v, h, c) in zip(GROUPS, nat):
+    print(f"{n:28s} share of voters {v / V:.3f} (exit {EXIT[g][2]})  Harris {h / v:.3f} (exit {EXIT[g][0]})  turnout {v / c:.3f}")
+print(sorted((d["off"], d["po"]) for d in out.values())[:3], sorted((d["off"], d["po"]) for d in out.values())[-3:])

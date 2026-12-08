@@ -127,11 +127,18 @@ RENAMED = {"46113": "46102"}  # Shannon County SD became Oglala Lakota County (s
 ST_NAME = {p["STUSPS"]: p["NAME"] for p, _ in modern_s}
 
 
+# Rows the source got wrong (Republican votes filed as "other"), from Robinson, The Presidential Vote 1896-1932, as
+# listed on Wikipedia's "1920 United States presidential election in Vermont"
+FIX_ROWS = {(1920, "50003"): (4172, 1615, 54), (1920, "50013"): (928, 354, 14), (1920, "50015"): (2311, 458, 47)}
+
+
 def build(y):
     e = eday(y)
     feats, st = [], collections.defaultdict(lambda: [0, 0, 0])
     res = {}
     for f, s, n, R, D, O in rows[y]:
+        if (y, f) in FIX_ROWS:
+            R, D, O = FIX_ROWS[y, f]
         if f == "29189" and O > 1000 and O == R + D:   # the source repeats the two-party total as "other" (St. Louis County, MO, 1888-2016)
             O = 0
         a = st[s]; a[0] += R; a[1] += D; a[2] += O

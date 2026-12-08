@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2024 Swingometer — move each group's vote and turnout</title>
+<meta name="description" content="Re-run the 2024 presidential election: change how white non-college, white college, Black, Hispanic and Asian and other voters voted and turned out, and see the electoral map.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;max-width:900px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.grid{display:grid;grid-template-columns:380px 1fr;gap:14px;align-items:start;margin-top:12px}
+@media (max-width:980px){.grid{grid-template-columns:1fr}}
+.groups{padding:12px 14px}
+.groups h2{font-size:14px;margin:0 0 4px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+.btns button{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:12px;padding:3px 10px;cursor:pointer}
+.btns button:hover{border-color:#bbb}
+.grp{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin-bottom:10px;background:#fbfaf8}
+.grp .hd{display:flex;justify-content:space-between;align-items:baseline;font-weight:650;font-size:13px}
+.grp .hd .sh{font-weight:400;color:var(--muted);font-size:12px}
+.lbl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:6px}
+.lbl b.d{color:var(--dem)} .lbl b.r{color:var(--rep)}
+input[type=range]{width:100%;margin:2px 0;accent-color:#1d1f24}
+input.vote{-webkit-appearance:none;appearance:none;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--dem),#e9e4f0 50%,var(--rep))}
+input.vote::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #1d1f24;cursor:pointer}
+input.vote::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #1d1f24;cursor:pointer}
+input.turn{-webkit-appearance:none;appearance:none;height:10px;border-radius:5px;background:linear-gradient(90deg,#e7e3da,#4a4d55)}
+input.turn::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid #1d1f24;cursor:pointer}
+input.turn::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #1d1f24;cursor:pointer}
+.ex{font-size:11px;color:var(--muted)}
+.ex.chg{color:#9a5b00}
+.summary{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;padding:12px 16px}
+.cand{display:flex;flex-direction:column}.cand .nm{font-weight:650;font-size:15px}.cand .ev{font-size:34px;font-weight:750;line-height:1}
+.cand .pv{color:var(--muted);font-size:13px}.cand.r{align-items:flex-end;text-align:right}
+.cand.d .ev{color:var(--dem)}.cand.r .ev{color:var(--rep)}
+.need{color:var(--muted);font-size:12px;text-align:center}
+.evbar{grid-column:1/-1;position:relative;height:14px;border-radius:7px;overflow:hidden;background:var(--soft);display:flex}
+.evbar div{height:100%;transition:width .15s}.evbar .mark{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.delta{grid-column:1/-1;text-align:center;font-size:12.5px;color:var(--muted)}
+.delta b.d{color:var(--dem)} .delta b.r{color:var(--rep)}
+.mapcard{padding:8px 12px 10px;margin-top:12px}
+svg.map{width:100%;height:auto;display:block}
+svg.map path.st{stroke:#fff;stroke-width:.8}
+svg.map path.flip{stroke:#1d1f24;stroke-width:2.2}
+svg.map text.evl{font-size:11.5px;font-weight:700;fill:#1d1f24;stroke:#fff;stroke-width:3px;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;pointer-events:none}
+svg.map text.evl.co{font-size:10.5px;text-anchor:start}
+svg.map path.evlead{stroke:#9a968e;stroke-width:.7;fill:none;pointer-events:none}
+.note{color:var(--muted);font-size:12px;margin-top:6px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
+.legend .grad{width:200px;height:10px;border-radius:5px}
+.legend .fl{display:inline-block;width:14px;height:10px;border:2px solid #1d1f24;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.tcard{margin-top:14px;padding:10px 12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{background:#22365e;color:#fff;font-weight:600;padding:6px 8px;text-align:right;cursor:pointer;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tr.us td{font-weight:650;background:var(--soft)}
+td .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.m.D{color:var(--dem);font-weight:650}.m.R{color:var(--rep);font-weight:650}
+.flipt{font-size:10.5px;border:1px solid #1d1f24;border-radius:4px;padding:0 4px;margin-left:5px}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9;min-width:220px}
+#tip .t{font-weight:700} #tip .r{display:flex;justify-content:space-between;gap:12px}
+.about{margin-top:14px;padding:12px 16px;font-size:12.5px;color:#3d4048}
+.about h3{font-size:13.5px;margin:0 0 4px}
+.about p{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a class="on" href="swing.html">2024 Swingometer</a></nav>
+  <h1>2024 Swingometer</h1>
+  <div class="sub">Change how each group voted and how many of its citizens turned out, and watch the 2024 map move. The starting point is the real 2024 result in every state, built up from the national exit poll and Census turnout figures.</div>
+</header>
+<div class="wrap">
+<div class="grid">
+  <div class="card groups">
+    <h2>Demographic groups</h2>
+    <div class="ex">Sliders show the national figure; every state moves by the same amount from where it really was.</div>
+    <div class="btns"><button id="reset">Reset to 2024 results</button><button data-p="exit">Exit poll as published</button><button data-p="r5">Every group 5 points redder</button><button data-p="d5">Every group 5 points bluer</button><button data-p="t20">Black turnout +5 points</button></div>
+    <div id="groups"></div>
+  </div>
+  <div>
+    <div class="card summary" id="summary"></div>
+    <div class="card mapcard">
+      <div class="legend" id="legend"></div>
+      <svg class="map" id="map" viewBox="0 0 975 610"></svg>
+      <div class="note" id="splits"></div>
+    </div>
+  </div>
+</div>
+<div class="card tcard"><table id="table"><thead></thead><tbody></tbody></table></div>
+<div class="card about">
+  <h3>How this works</h3>
+  <p><b>Groups.</b> Citizens 18 and over in five groups: white (non-Hispanic) without a four-year degree, white with one, Black, Hispanic or Latino, and Asian and everyone else.</p>
+  <p><b>Starting point.</b> Each group's 2024 vote is the national exit poll (National Election Pool / Edison Research, as published by NBC News, CNN and CBS News; summarized by the Roper Center): white non-college Harris 32%, Trump 66%; white college 53–45; Black 86–13; Hispanic 51–46; Asian 55–40 and other 41–55. How many citizens are in each group in each state, and how many voted, comes from the Census Bureau's November 2024 Current Population Survey (Table 4b), with white citizens split by degree using the American Community Survey 2020–24 (table C15002H); college-educated whites vote at 1.38 times the rate of other whites (CPS Table 5). Each state's turnout is then scaled to its real vote total, and the groups' votes are moved by one state-wide amount (smaller for Black voters, whose vote varies less from state to state) until the state comes out exactly as it really voted. So the sliders start at the real 2024 map, and the national numbers they show land close to the exit poll.</p>
+  <p><b>Moving a slider.</b> The vote slider sets the group's national Harris share; every state's group moves by the same amount on a log-odds scale (a 5-point move is a bit smaller where the group was already lopsided). Third-party shares stay as they were. The turnout slider multiplies every state's turnout for that group by the same factor. Maine's and Nebraska's districts move with their state.</p>
+  <p><b>Limits.</b> Exit polls and the CPS are surveys, and the exit poll overstates college graduates; this is a guesstimate for exploring "what if", not a forecast. Inspired by the Cook Political Report's swingometer; no Cook data or code is used.</p>
+</div>
+</div>
+<div id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script>
+const DV = "?v=20261213a";
+const fmt = d3.format(","), pct = d3.format(".1%");
+const sig = x => 1 / (1 + Math.exp(-x)), logit = p => Math.log(p / (1 - p));
+const NEUT = "#f4f1ec";
+function marginColor(m) { if (m == null || isNaN(m)) return "#d9d7d2"; const k = Math.pow(Math.min(1, Math.abs(m) / 0.6), 0.75); return d3.interpolateLab(NEUT, m > 0 ? "#b3201c" : "#174f97")(0.12 + 0.88 * k); }
+const mtxt = m => (m > 0 ? "R+" : m < 0 ? "D+" : "") + (Math.abs(m) * 100).toFixed(1);
+let SW, BASE, cur, sort = {k: "ev", dir: -1};
+const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), path = d3.geoPath(proj);
+const svg = d3.select("#map"), tip = d3.select("#tip");
+
+function nationalOf(S, vals) {   // per group: votes, Harris votes, other votes, citizens
+  const n = SW.groups.map(() => ({v: 0, h: 0, o: 0, c: 0}));
+  for (const d of Object.values(S)) d.g.forEach((x, i) => { n[i].v += x.v; n[i].h += x.h; n[i].o += x.o; n[i].c += x.c; });
+  return n;
+}
+function baseStates() {
+  const S = {};
+  for (const [f, d] of Object.entries(SW.states)) S[f] = {f, d, g: d.c.map((c, i) => { const v = c * d.t[i]; return {c, t: d.t[i], v, h: v * d.h[i], o: v * d.o[i]}; })};
+  return S;
+}
+function run(vals) {   // vals: [{h: national Harris share, t: national turnout}] per group
+  const S = {};
+  const shift = vals.map((x, i) => { const b = BASE[i], O = b.o / b.v, H0 = b.h / b.v, H1 = Math.min(x.h, 1 - O - 0.001);
+    return {dl: logit(H1 / (1 - O)) - logit(H0 / (1 - O)), k: x.t / (b.v / b.c)}; });
+  for (const [f, d] of Object.entries(SW.states)) {
+    S[f] = {f, d, g: d.c.map((c, i) => {
+      const t = Math.min(0.98, d.t[i] * shift[i].k), v = c * t, o = d.o[i], p = d.h[i] / (1 - o);
+      return {c, t, v, h: v * (1 - o) * sig(logit(p) + shift[i].dl), o: v * o};
+    })};
+  }
+  for (const s of Object.values(S)) { s.T = d3.sum(s.g, x => x.v); s.D = d3.sum(s.g, x => x.h); s.O = d3.sum(s.g, x => x.o); s.R = s.T - s.D - s.O; s.m = (s.R - s.D) / s.T; s.m2 = (s.R - s.D) / (s.R + s.D); }
+  return S;
+}
+function evs(S) {
+  let D = 0, R = 0;
+  const dist = [];
+  for (const s of Object.values(S)) {
+    const split = s.d.po === "ME" || s.d.po === "NE";
+    const ev = split ? 2 : s.d.ev;
+    if (s.D > s.R) D += ev; else R += ev;
+    s.evD = s.D > s.R ? ev : 0; s.evR = ev - s.evD;
+  }
+  for (const [sf, n, h, t, o] of SW.districts) {
+    const s = S[sf], m0 = (SW.states[sf].R - SW.states[sf].D) / (SW.states[sf].R + SW.states[sf].D), m = (t - h) / (t + h) + (s.m2 - m0);
+    dist.push({n, m, sf}); if (m < 0) { D++; s.evD++; } else { R++; s.evR++; }
+  }
+  return {D, R, dist};
+}
+function groupsUI() {
+  const box = d3.select("#groups").html("");
+  SW.groups.forEach((gr, i) => {
+    const el = box.append("div").attr("class", "grp").attr("data-i", i);
+    el.html(`<div class="hd"><span>${gr.n}</span><span class="sh" id="sh${i}"></span></div>
+      <div class="lbl"><span>Harris <b class="d" id="hv${i}"></b></span><span id="ov${i}"></span><span>Trump <b class="r" id="tv${i}"></b></span></div>
+      <input type="range" class="vote" id="h${i}" min="0" max="100" step="0.5">
+      <div class="lbl"><span>Turnout of voting-age citizens</span><b id="tt${i}"></b></div>
+      <input type="range" class="turn" id="t${i}" min="20" max="98" step="0.5">
+      <div class="ex" id="ex${i}"></div>`);
+    el.select(".vote").on("input", function () { cur[i].h = this.value / 100; update(); });
+    el.select(".turn").on("input", function () { cur[i].t = this.value / 100; update(); });
+  });
+}
+function setSliders() { cur.forEach((x, i) => { d3.select("#h" + i).property("value", x.h * 100); d3.select("#t" + i).property("value", x.t * 100); }); }
+function update() {
+  const S = run(cur), E = evs(S), N = nationalOf(S), V = d3.sum(N, x => x.v);
+  const H = d3.sum(N, x => x.h), O = d3.sum(N, x => x.o), R = V - H - O;
+  N.forEach((x, i) => {
+    const b = BASE[i], o = x.o / x.v, h = x.h / x.v;
+    d3.select("#hv" + i).text(pct(h)); d3.select("#tv" + i).text(pct(1 - h - o)); d3.select("#ov" + i).text(`other ${pct(o)}`);
+    d3.select("#tt" + i).text(pct(x.v / x.c)); d3.select("#sh" + i).text(`${pct(x.v / V)} of all voters`);
+    const ch = Math.abs(cur[i].h - b.h / b.v) > 0.0005 || Math.abs(cur[i].t - b.v / b.c) > 0.0005;
+    d3.select("#ex" + i).classed("chg", ch).text(ch ? `2024: Harris ${pct(b.h / b.v)}, turnout ${pct(b.v / b.c)}` : `Exit poll: Harris ${Math.round(SW.groups[i].exit[0] * 100)}%, Trump ${Math.round(SW.groups[i].exit[1] * 100)}%, ${Math.round(SW.groups[i].exit[2] * 100)}% of voters`);
+  });
+  const win = E.D >= 270 ? "D" : E.R >= 270 ? "R" : null;
+  const b0 = evs(run(BASE.map(b => ({h: b.h / b.v, t: b.v / b.c}))));
+  const dD = E.D - b0.D;
+  d3.select("#summary").html(`<div class="cand d"><span class="nm">Kamala Harris${win === "D" ? " ✓" : ""}</span><span class="ev">${E.D}</span><span class="pv">${fmt(Math.round(H))} votes · ${pct(H / V)}</span></div>
+    <div class="need">270 to win<br><b class="m ${R > H ? "R" : "D"}">${mtxt((R - H) / V)}</b> popular vote<br>${fmt(Math.round(V))} votes</div>
+    <div class="cand r"><span class="nm">Donald Trump${win === "R" ? " ✓" : ""}</span><span class="ev">${E.R}</span><span class="pv">${fmt(Math.round(R))} votes · ${pct(R / V)}</span></div>
+    <div class="evbar"><div style="width:${E.D / 538 * 100}%;background:var(--dem)"></div><div style="flex:1"></div><div style="width:${E.R / 538 * 100}%;background:var(--rep)"></div><span class="mark"></span></div>
+    <div class="delta">${dD === 0 ? "Same electoral votes as the real 2024 result (Harris 226, Trump 312)" : `Compared with the real result: <b class="${dD > 0 ? "d" : "r"}">${dD > 0 ? "Harris" : "Trump"} +${Math.abs(dD)}</b> electoral votes`}${!win ? " · <b>269–269: the House would decide</b>" : ""}</div>`);
+  drawMap(S, E);
+  drawTable(S, N, V);
+}
+let FEATS;
+function bigPart(f) { const gm = f.geometry; if (gm.type !== "MultiPolygon") return f; let b = f, ba = -1; for (const c of gm.coordinates) { const ff = {type: "Feature", geometry: {type: "Polygon", coordinates: c}}, a = path.area(ff); if (a > ba) { ba = a; b = ff; } } return b; }
+function drawMap(S, E) {
+  svg.selectAll("*").remove();
+  svg.append("g").selectAll("path").data(FEATS).join("path")
+    .attr("class", f => "st" + (S[f.id] && (S[f.id].D > S[f.id].R) !== (SW.states[f.id].D > SW.states[f.id].R) ? " flip" : ""))
+    .attr("d", path).attr("fill", f => S[f.id] ? marginColor(S[f.id].m) : "#d9d7d2")
+    .on("mousemove", (e, f) => { const s = S[f.id]; if (!s) return; const d = s.d, m0 = (d.R - d.D) / d.T;
+      tip.style("display", "block").html(`<div class="t">${d.n} · ${d.ev} EV</div><div class="r"><span>Harris</span><b>${fmt(Math.round(s.D))} · ${pct(s.D / s.T)}</b></div><div class="r"><span>Trump</span><b>${fmt(Math.round(s.R))} · ${pct(s.R / s.T)}</b></div>
+        <div class="r"><span>Margin</span><b>${mtxt(s.m)}</b></div><div class="r"><span>Real 2024</span><span>${mtxt(m0)}</span></div>
+        <div style="margin-top:4px;color:#6b6f78">Voters: ${SW.groups.map((g, i) => `${g.n.replace("White, ", "White ").replace("no college degree", "non-college").replace("college graduate", "college")} ${pct(s.g[i].v / s.T)}`).join(" · ")}</div>`)
+        .style("left", Math.min(innerWidth - 260, e.clientX + 14) + "px").style("top", (e.clientY + 14) + "px"); })
+    .on("mouseleave", () => tip.style("display", "none"));
+  const items = FEATS.filter(f => S[f.id]).map(f => { const b = bigPart(f), s = S[f.id]; return {c: path.centroid(b), a: path.area(b), ab: s.d.po, ev: s.d.po === "ME" || s.d.po === "NE" ? `${s.evD}·${s.evR}` : s.d.ev}; }).filter(o => isFinite(o.c[0]));
+  const L = svg.append("g"), side = items.filter(o => o.a < 650 && o.c[0] > 640).sort((a, b) => a.c[1] - b.c[1]);
+  items.filter(o => !side.includes(o)).forEach(o => L.append("text").attr("class", "evl").attr("x", o.c[0]).attr("y", o.c[1] - 1).style("font-size", o.a < 1500 ? "9.5px" : null).text(o.ab).append("tspan").attr("x", o.c[0]).attr("dy", "1.1em").text(o.ev));
+  const top0 = Math.max(70, (side[0] ? side[0].c[1] : 200) - 60);
+  side.forEach((o, i) => { const yy = top0 + i * 16; L.append("path").attr("class", "evlead").attr("d", `M${o.c[0]},${o.c[1]}L922,${yy - 4}`); L.append("text").attr("class", "evl co").attr("x", 926).attr("y", yy).text(`${o.ab} ${o.ev}`); });
+  d3.select("#splits").html(`Split electoral votes: ${E.dist.map(x => `<b class="m ${x.m < 0 ? "D" : "R"}">${x.n} ${mtxt(x.m)}</b>`).join(" · ")} (two-party margin, moved with its state). Shown as Harris·Trump on the map.`);
+}
+const GA = ["WNC", "WC", "Black", "Hisp.", "Asian/oth."];
+function drawTable(S, N, V) {
+  const rows = Object.values(S).map(s => ({n: s.d.n, ev: s.d.ev, sh: s.g.map(x => x.v / s.T), D: s.D, R: s.R, T: s.T, m: s.m, m0: (s.d.R - s.d.D) / s.d.T, flip: (s.D > s.R) !== (s.d.D > s.d.R)}));
+  const cols = [["n", "State"], ["ev", "Electoral votes"], ...GA.map((g, i) => ["g" + i, g]), ["D", "Harris votes"], ["R", "Trump votes"], ["m", "Margin"], ["dm", "Change from 2024"]];
+  const val = (r, k) => k === "n" ? r.n : k[0] === "g" && k.length === 2 ? r.sh[+k[1]] : k === "dm" ? r.m - r.m0 : r[k];
+  rows.sort((a, b) => { const x = val(a, sort.k), y = val(b, sort.k); return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir; });
+  d3.select("#table thead").html("<tr>" + cols.map(([k, t]) => `<th data-k="${k}">${t}${sort.k === k ? (sort.dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>")
+    .selectAll("th").on("click", function () { const k = this.dataset.k; if (sort.k === k) sort.dir *= -1; else { sort.k = k; sort.dir = k === "n" ? 1 : -1; } update(); });
+  const H = d3.sum(N, x => x.h), O = d3.sum(N, x => x.o), R = V - H - O;
+  const us = `<tr class="us"><td>United States</td><td>538</td>${N.map(x => `<td>${pct(x.v / V)}</td>`).join("")}<td>${fmt(Math.round(H))}</td><td>${fmt(Math.round(R))}</td><td class="m ${R > H ? "R" : "D"}">${mtxt((R - H) / V)}</td><td></td></tr>`;
+  d3.select("#table tbody").html(us + rows.map(r => `<tr><td><span class="dot" style="background:${marginColor(r.m)}"></span>${r.n}${r.flip ? '<span class="flipt">flipped</span>' : ""}</td><td>${r.ev}</td>${r.sh.map(x => `<td>${pct(x)}</td>`).join("")}<td>${fmt(Math.round(r.D))}</td><td>${fmt(Math.round(r.R))}</td><td class="m ${r.m > 0 ? "R" : "D"}">${mtxt(r.m)}</td><td>${Math.abs(r.m - r.m0) < 0.0005 ? "—" : (r.m - r.m0 > 0 ? "R +" : "D +") + (Math.abs(r.m - r.m0) * 100).toFixed(1)}</td></tr>`).join(""));
+}
+Promise.all([d3.json("data/swing.json" + DV), d3.json("data/geo.json" + DV)]).then(([sw, geo]) => {
+  SW = sw;
+  FEATS = topojson.feature(geo, geo.objects.states).features.map(f => { f.id = f.properties.i; return f; });
+  BASE = nationalOf(baseStates());
+  const reset = () => { cur = BASE.map(b => ({h: b.h / b.v, t: b.v / b.c})); setSliders(); update(); };
+  groupsUI(); reset();
+  d3.select("#reset").on("click", reset);
+  d3.selectAll(".btns button[data-p]").on("click", function () {
+    const p = this.dataset.p; cur = BASE.map(b => ({h: b.h / b.v, t: b.v / b.c}));
+    if (p === "exit") SW.groups.forEach((g, i) => cur[i].h = g.exit[0]);
+    if (p === "r5" || p === "d5") cur.forEach(x => x.h = Math.max(0, Math.min(1, x.h + (p === "d5" ? 0.025 : -0.025))));
+    if (p === "t20") cur[2].t = Math.min(0.98, cur[2].t + 0.05);
+    setSliders(); update();
+  });
+  d3.select("#legend").html(`<span>D+60</span><span class="grad" style="background:linear-gradient(90deg,${d3.range(-1, 1.001, 0.1).map(t => marginColor(t * 0.6)).join(",")})"></span><span>R+60</span><span><span class="fl"></span>Flipped from the real 2024 result</span>`);
+});
+</script>
+</body>
+</html>

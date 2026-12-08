@@ -37,7 +37,7 @@ for f, c in RES["counties"].items():
 
 soc = dict(zip(SOC["f"], SOC["s"]))
 out = {}
-for f in set(hist) | set(H["c"]) | set(DG["c"]) | set(soc):
+for f in sorted(set(hist) | set(H["c"]) | set(DG["c"]) | set(soc)):
     o = {}
     if f in hist: o["h"] = hist[f]
     if f in H["c"]: o["p"] = H["c"][f]

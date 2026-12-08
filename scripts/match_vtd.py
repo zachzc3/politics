@@ -77,7 +77,7 @@ def keys(name, juris=None, vtd_code=None):
         if re.fullmatch(r".*\b\d{4}$", name):  # Rhode Island "BURRILLVILLE 0301" -> 1
             n2 = [str(int(name[-2:]))]
         K["jur"].append(" ".join(jt + (n2 if n2 else own)))
-    m_pre = re.match(r"^\d+_(.+)$", name)  # Missouri: "6_GREENTOP"
+    m_pre = re.match(r"^\d[\dA-Z&]*_(.+)$", name)  # Missouri: "6_GREENTOP"
     if m_pre:
         for k, v in keys(m_pre.group(1)).items():
             if k in ("full", "compact", "loose", "sorted"):
@@ -135,7 +135,7 @@ def match(prec, vtds):
     for i, n, j in prec:
         if i in out:
             continue
-        base = re.sub(r"^\d+_", "", n.strip())
+        base = re.sub(r"^\d[\dA-Z&]*_", "", n.strip())
         parts = [x for x in re.split(r"\s*(?:/|,|&|\+|\bAND\b)\s*", base.upper()) if x.strip()]
         if len(parts) < 2:
             continue
@@ -172,6 +172,16 @@ def _lead(name):
         da = re.sub(r"\D", "", a)
         return {compact(a + b), str(int(da) * 100 + int(b))} if da == a else set()
     return {compact(a)}
+
+
+def _pair(name):
+    """Ward-precinct pairs: "VTD - RC 1-4", "Precinct 1-4" and South Dakota's "Precinct-0104" -> (1, 4)."""
+    s = name.strip().upper()
+    m = re.search(r"(?<![\d-])(\d{1,2})-(\d{1,2})$", s)
+    if m and not re.search(r"\d-\d{1,2}-\d{1,2}$", s):
+        return int(m.group(1)), int(m.group(2))
+    m = re.search(r"PRECINCT-?\s*(\d{2})(\d{2})$", s)
+    return (int(m.group(1)), int(m.group(2))) if m else None
 
 
 def _abbr_parts(name):
@@ -223,7 +233,7 @@ def _first_words(name, n):
 def late_pass(prec, vtds, out, used):
     """Weaker keys, tried only on what the main kinds left, still one-to-one:
     a shared leading code, 'Assembly District + Election District', and abbreviated town + number."""
-    for test in ("lead", "aded", "abbr", "fw2", "fw1"):
+    for test in ("lead", "aded", "pair", "abbr", "fw2", "fw1"):
         rows = [(i, n) for i, n, _ in prec if i not in out]
         shapes = [(g, n) for g, n, _ in vtds if g not in used]
         cand = {}
@@ -234,6 +244,9 @@ def late_pass(prec, vtds, out, used):
             elif test == "aded":
                 k = _adeds(n, True)
                 cand[i] = {g for g, m in shapes if k and _adeds(m, False) == k}
+            elif test == "pair":
+                k = _pair(n)
+                cand[i] = {g for g, m in shapes if k and _pair(m) == k}
             elif test in ("fw2", "fw1"):
                 k = _first_words(n, 2 if test == "fw2" else 1)
                 cand[i] = {g for g, m in shapes if k and _first_words(m, len(k.split())) == k}

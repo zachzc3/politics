@@ -53,7 +53,7 @@ ct_polys = []
 county_polys = collections.defaultdict(list)  # state fips -> [(county fips, polygon)]
 for sr in cz.iterShapeRecords():
     rec = dict(zip(cn, sr.record))
-    if rec["STATEFP"] in ("09", "16", "19", "36", "47", "49"):
+    if rec["STATEFP"] in ("09", "16", "19", "36", "38", "47", "49"):
         g = shape(sr.shape.__geo_interface__)
         county_polys[rec["STATEFP"]].append((rec["GEOID"], g))
         if rec["STATEFP"] == "09":
@@ -126,6 +126,17 @@ def read_shapes(st, fips, vtd_only=False):
                          "SubPrecinctID": q.get("SubPrecinctID"), "_official": 1})
             geoms.append(f["geometry"])
         return recs, geoms, "Utah VISTA"
+    if st == "ME" and A.cousub_shp and not vtd_only:  # Maine reports by town: Census town shapes
+        recs, geoms = [], []
+        r = shapefile.Reader(os.path.join(A.cousub_shp, "23.zip"))
+        names = [f[0] for f in r.fields[1:]]
+        for sr in r.iterShapeRecords():
+            q = dict(zip(names, sr.record))
+            if sr.shape.points and q["NAME"] != "County subdivisions not defined":
+                recs.append({"GEOID20": "ME" + q["GEOID"], "NAME20": q["NAME"], "STATEFP20": "23",
+                             "COUNTYFP20": q["COUNTYFP"], "VTDST20": ""})
+                geoms.append(sr.shape.__geo_interface__)
+        return recs, geoms, "Census towns"
     if st in LAYER and not vtd_only:
         return read_layer(st, fips, LAYER[st])
     if st in ("IA", "TN") and (A.ia_prec if st == "IA" else A.tn_prec):
@@ -187,7 +198,8 @@ def read_shapes(st, fips, vtd_only=False):
 
 HI_COUNTY = {"HAWAII": "15001", "OAHU": "15003", "HONOLULU": "15003", "KALAWAO": "15005", "KAUAI": "15007", "MAUI": "15009"}
 LAYER_SOURCE = {"CA": "California SWDB 2024", "WA": "Washington SoS 2024", "HI": "Hawaii 2024",
-                "ID": "Idaho SoS", "IN": "Indiana 2024", "AR": "Arkansas GIS", "MT": "Montana State Library", "OR": "Oregon counties"}
+                "ID": "Idaho SoS", "IN": "Indiana 2024", "AR": "Arkansas GIS", "MT": "Montana State Library", "OR": "Oregon counties",
+                "AK": "Alaska Division of Elections", "ND": "North Dakota SoS"}
 
 
 def read_layer(st, fips, path):
@@ -229,6 +241,14 @@ def read_layer(st, fips, path):
                 else:
                     c, nm = "41047", q["Precinct"]
                 code = nm
+            elif st == "AK":  # "08-035 Bear Creek" -> district 8, as the returns file it: "008-035"
+                m_ak = re.match(r"^(\d+)-(\d+)", q["Precinct_Name"] or "")
+                c = "02" + str(q["HouseDistrict"]).zfill(3)
+                nm = q["Precinct_Name"]
+                code = "%03d-%s" % (int(m_ak.group(1)), m_ak.group(2)) if m_ak else ""
+            elif st == "ND":  # precinct parts "092201.03" -> precinct "092201" (county no., district, precinct)
+                c, nm = county_at("38", shape(f["geometry"])), q["Precinct"]
+                code = nm
             elif st == "MT":
                 c, nm, code = "30" + str(q["COUNTYFP20"] or "").zfill(3), q["SOSPRECINCT"] or q["NAME"], q["NUMBER"]
             elif st == "IN":
@@ -237,7 +257,7 @@ def read_layer(st, fips, path):
                 c, nm, code = "05" + str(q["county_fips"]).zfill(3)[-3:], q["precinct"], q["precinct_code_1"]
             if c:
                 add(c, nm, code, f["geometry"])
-    if st == "OR":  # county files split some precincts into several pieces: one shape per precinct
+    if st in ("OR", "ND"):  # files that split some precincts into several pieces: one shape per precinct
         from shapely.ops import unary_union
         by = collections.OrderedDict()
         for r, g in zip(recs, geoms):
@@ -347,7 +367,9 @@ for st in A.states or sorted(allrows):
     rows = d["rows"]
     cty = [x[0] for x in rows]  # county of each row, as in results.json
     if st == "AK":  # results are by state house district: "001-600" -> district 1
-        cty = ["02" + x[2][:3] if re.match(r"\d{3}-", x[2]) else x[0] for x in rows]
+        cty = ["02" + x[2][:3] if re.match(r"\d{3}-", x[2]) else
+               "02%03d" % int(re.match(r"District (\d+)", x[2]).group(1)) if re.match(r"District \d+", x[2]) else x[0]
+               for x in rows]
     feats, m = [], {}
     if recs:
         m = match_state(st, d, recs)
@@ -412,18 +434,19 @@ for st in A.states or sorted(allrows):
             add(("T",) + t, t[1].title(), x)
         else:
             add(("C", cty[i]), "", x)
+    ak_layer = st == "AK" and source == LAYER_SOURCE["AK"]  # official precincts carry their district
     for f in feats:
         f["properties"]["g"] = -1
         if f["properties"]["r"] >= 0:
-            if st == "AK":
+            if st == "AK" and not ak_layer:
                 f["properties"]["c"] = cty[f["properties"]["r"]]
             continue
         t = f.pop("_town", None)
         if t:  # town known: only that town's unmatched votes (a town with none stays gray)
             f["properties"]["g"] = gidx.get(("T",) + t, -1)
-        elif st != "AK":
+        elif st != "AK" or ak_layer:
             f["properties"]["g"] = gidx.get(("C", f["properties"]["c"]), -1)
-        if st == "AK":
+        if st == "AK" and not ak_layer:
             f["properties"]["c"] = None
     for f in feats:
         f.pop("_town", None)

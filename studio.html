@@ -125,6 +125,13 @@ details.card summary{cursor:pointer;font-size:11.5px;text-transform:uppercase;le
 .marble{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.75),rgba(255,255,255,0) 45%),var(--c);box-shadow:inset -1px -1px 2px rgba(0,0,0,.25);cursor:grab;touch-action:none;display:inline-block}
 .marble:hover{transform:scale(1.35)}
 .marble.fixed{cursor:not-allowed;opacity:.8}
+.warn{background:#fdf0e6;border:1px solid #f0c9a6;color:#8a4a12;border-radius:7px;padding:6px 9px;font-size:12.5px;margin-top:8px}
+.jar.low{border-color:#e08a3c;background:#fdf6ef}
+.jar.low .jar-h b{color:#c0601a}
+svg.usmap .tile{cursor:pointer;stroke:#fff;stroke-width:1}
+svg.usmap .tile:hover{stroke:var(--ink);stroke-width:1.6}
+svg.usmap path.terr{cursor:pointer}
+svg.usmap path.st.newst{stroke:var(--ink);stroke-width:1.3;stroke-dasharray:3 2}
 .marble-ghost{position:fixed;z-index:50;pointer-events:none;display:flex;gap:2px}
 .marble-ghost .marble{width:18px;height:18px;cursor:grabbing;box-shadow:0 3px 8px rgba(0,0,0,.3),inset -2px -2px 3px rgba(0,0,0,.25)}
 #tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;box-shadow:0 4px 18px rgba(0,0,0,.12);display:none;z-index:9;max-width:260px}
@@ -154,6 +161,7 @@ footer li{margin:3px 0}
     <li><b>Electoral votes and House seats:</b> House seats from each census apportionment (Wikipedia, "United States congressional apportionment", CC BY-SA 4.0), electoral votes as seats + 2, or as cast where known. Before 1804 every elector cast two votes; the map counts electors.</li>
     <li><b>Senate:</b> 2024 is the real Senate. For earlier years both seats start with the state's presidential winner; change them as you like.</li>
     <li><b>Shapes:</b> states and territories as they stood on each Election Day, from the Newberry Library's Atlas of Historical County Boundaries and Census Bureau files.</li>
+    <li><b>New states:</b> a new state gets 2 senators and at least 1 House seat; the House stays the same size, so seats come from the states whose last seat stands for the fewest people (the House's Huntington–Hill rule, using 2020 census populations for 2024 and votes cast before that). Proposed states are drawn from whole counties and use those counties' real returns, so most are approximate. Territory populations are from the U.S. Census Bureau.</li>
     <li>Built from the site owner's own Electoral Map Studio. Sources and build scripts: <a href="https://github.com/zachzc3/politics">github.com/zachzc3/politics</a>.</li>
   </ul>
 </footer>
@@ -238,9 +246,9 @@ function defaults() {
   const parties = ids.slice(0, 6).map(i => ({id: c[i].k, name: c[i].p || c[i].n, abbr: abbrOf(c[i]), color: c[i].col,
     nominee: c[i].n === "Other" ? "" : c[i].n, runningMate: c[i].vp || "", homeState: c[i].home || "", popularVotes: c[i].pv || null}));
   const has = new Set(parties.map(p => p.id));
-  const S0 = {parties, assign: {}, districts: {}, evOv: {}, included: {}, house: {}, senate: {}, meta: {}};
+  const S0 = {parties, assign: {}, districts: {}, evOv: {}, included: {}, house: {}, senate: {}, meta: {}, newStates: []};
   for (const r of Y.rows) {
-    if (r.kind === "T") continue;
+    if (r.kind === "T" || r.isNew) continue;
     const w = r.win >= 0 && has.has(c[r.win].k) ? c[r.win].k : null;
     S0.included[r.n] = r.voted;
     if (r.voted && w) S0.assign[r.n] = {party: w, strength: "safe"};
@@ -302,7 +310,7 @@ function tallyCard(mode) {
   const el = document.createElement("div"); el.className = "card";
   el.innerHTML = `<div class="tally-labels">${ps.map(p => `<span><b class="mono" style="color:${p.color}">${totals[p.id]}</b>${esc(p.nominee && mode === "president" ? p.nominee : p.name)}${won && p === lead ? " ✓" : ""}</span>`).join("") || `<span class="hint">Nothing assigned yet: click a state.</span>`}</div>
     <div class="tally-bar">${ps.map(p => `<div class="tally-seg mono" style="background:${p.color};flex:${totals[p.id]} 1 0">${totals[p.id]}</div>`).join("")}<div style="flex:${Math.max(0, grand - d3.sum(ps, p => totals[p.id]))} 1 0"></div><span class="mark"></span></div>
-    <div class="tally-caption">${need} of ${grand} ${unit} to win${mode === "president" && ps.length && !won && grand - d3.sum(ps, p => totals[p.id]) === 0 ? " · <b>no majority: the House decides</b>" : ""}</div>`;
+    <div class="tally-caption">${need} of ${grand} ${unit} to win${mode === "president" && ps.length && !won && grand - d3.sum(ps, p => totals[p.id]) === 0 ? " · <b>no majority: the House decides</b>" : ""}</div>${mode === "president" ? lowEvWarn() : ""}`;
   return el;
 }
 
@@ -353,7 +361,7 @@ function detailsCard() {
 let detailsOpen = false;
 function resetBtn() {
   const b = document.createElement("button"); b.className = "reset-btn"; b.textContent = `Reset to the real ${Y.y === 1788 ? "1788–89" : Y.y} result`;
-  b.addEventListener("click", () => { S = defaults(); sel = null; change(); });
+  b.addEventListener("click", () => { S = defaults(); save(); go(Y.y); });
   return b;
 }
 function card(title, html) { const el = document.createElement("div"); el.className = "card"; el.innerHTML = (title ? `<h3>${title}</h3>` : "") + (html || ""); return el; }
@@ -376,7 +384,7 @@ function presLeft(L) {
   STRENGTHS.forEach(s => { const x = document.createElement("button"); x.className = "strength-btn" + (brush === s ? " active" : ""); x.textContent = STRENGTH_LABEL[s]; x.addEventListener("click", () => { brush = s; render(); }); sr.appendChild(x); });
   b.appendChild(sr);
   b.insertAdjacentHTML("beforeend", `<div class="hint" style="margin-top:10px">Click a state to cycle its winner through your parties, right-click to clear it, double-click for details. Gray hatched areas were territories: no electoral votes.</div>`);
-  L.append(b, partyCard(), detailsCard(), resetBtn());
+  L.append(b, partyCard(), newStateCard(), detailsCard(), resetBtn());
 }
 function presCenter(C) {
   C.appendChild(tallyCard("president"));
@@ -402,10 +410,11 @@ function mapView(C) {
   const sts = Y.feats.filter(f => Y.byName[f.n] && Y.byName[f.n].kind !== "T");
   svg.append("defs").html('<pattern id="th" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ebe8e2"/><rect width="2" height="6" fill="#dcd8d0"/></pattern>');
   svg.append("g").selectAll("path").data(terr).join("path").attr("class", "terr").attr("d", f => f.d).attr("fill", "url(#th)")
-    .on("mousemove", (e, f) => showTip(e, `<b>${esc(f.n)}</b><div class="s">Not a state in ${Y.y}: no electoral votes</div>`)).on("mouseleave", hideTip);
+    .on("mousemove", (e, f) => showTip(e, `<b>${esc(f.n)}</b><div class="s">Not a state in ${Y.y}: no electoral votes · click to admit it as a state</div>`)).on("mouseleave", hideTip)
+    .on("click", (e, f) => { sel = f.n; render(); });
   let clickTimer = null;
   svg.append("g").selectAll("path").data(sts).join("path")
-    .attr("class", f => "st" + (S.included[f.n] ? "" : " excluded") + (sel === f.n ? " selected" : ""))
+    .attr("class", f => "st" + (Y.byName[f.n].isNew ? " newst" : "") + (S.included[f.n] ? "" : " excluded") + (sel === f.n ? " selected" : ""))
     .attr("d", f => f.d).attr("fill", f => fillOf(f.n) || "var(--nodata)")
     .on("mousemove", (e, f) => showTip(e, stateTip(f.n))).on("mouseleave", hideTip)
     .on("click", (e, f) => {   // wait a moment so a double-click opens the details instead of cycling twice
@@ -431,6 +440,16 @@ function mapView(C) {
     lab.append("path").attr("class", "leader").attr("d", `M${f.c[0]},${f.c[1]}L${x - 6},${yy - 4}`);
     lab.append("rect").attr("x", x - 2).attr("y", yy - 11).attr("width", 12).attr("height", 12).attr("rx", 2).attr("fill", fillOf(f.n));
     lab.append("text").attr("class", "callout").attr("x", x + 14).attr("y", yy).text(`${r.ab || f.n} ${evOf(f.n)}`).on("click", () => { sel = f.n; render(); });
+  });
+  // new states with no shape on this map (overseas territories) sit in tiles at the lower right
+  rowsOf().filter(r => r.isNew && r.info && r.info.tile).forEach((r, i) => {
+    const x = 820 + (i % 3) * 52, yy = 520 + Math.floor(i / 3) * 34, fill = fillOf(r.n) || "var(--nodata)";
+    const g = lab.append("g").attr("class", "tile").on("mousemove", e => showTip(e, stateTip(r.n))).on("mouseleave", hideTip)
+      .on("click", () => { if (!S.included[r.n]) { sel = r.n; return render(); } const a = S.assign[r.n]; S.assign[r.n] = {party: nextPartyId(a && a.party), strength: brush}; change(); })
+      .on("dblclick", e => { e.preventDefault(); sel = r.n; render(); })
+      .on("contextmenu", e => { e.preventDefault(); delete S.assign[r.n]; change(); });
+    g.append("rect").attr("x", x).attr("y", yy).attr("width", 48).attr("height", 30).attr("rx", 5).attr("fill", fill);
+    g.append("text").attr("class", "ev-label" + (fill.startsWith("var") || textDark(fill) ? " dark" : "")).attr("x", x + 24).attr("y", yy + 19).style("font-size", "11.5px").text(`${r.ab} ${evOf(r.n)}`);
   });
   // districts that went against their state's winner get a dot by the state
   const byF = Object.fromEntries(sts.map(f => [f.n, f]));
@@ -472,7 +491,7 @@ function stateTip(n) {
   const r = Y.byName[n], a = S.assign[n], p = a && partyOf(a.party);
   if (!S.included[n]) return `<b>${esc(n)}</b><div class="s">${r.kind === "S" ? "Did not take part" : "No electoral votes"} in ${Y.y}${r.kind === "S" ? ": double-click to include it" : ""}</div>`;
   return `<b>${esc(n)}</b> · ${evOf(n)} EV${p ? `<div><span class="dot" style="background:${p.color}"></span>${STRENGTH_LABEL[a.strength]} ${esc(p.name)}</div>` : `<div class="s">Not assigned</div>`}` +
-    (r.kind === "S" ? `<div class="s">${r.hs} House seat${r.hs === 1 ? "" : "s"}</div>` : "");
+    (r.kind === "S" ? `<div class="s">${r.hs} House seat${r.hs === 1 ? "" : "s"}${r.isNew ? " · new state" : ""}</div>` : "");
 }
 function carried(id) {
   let n = 0; const extra = [];
@@ -538,7 +557,7 @@ function evEditView(C) {
   el.appendChild(rb);
   const grid = document.createElement("div"); grid.className = "jars";
   const jar = (key, label, cols, opts = {}) => {
-    const j = document.createElement("div"); j.className = "jar" + (opts.cls ? " " + opts.cls : ""); j.dataset.k = key;
+    const j = document.createElement("div"); j.className = "jar" + (opts.cls ? " " + opts.cls : "") + (key !== "@bank" && lowEvStates().some(r => r.n === key) ? " low" : ""); j.dataset.k = key;
     j.innerHTML = `<div class="jar-h"><span>${esc(label)}</span><b class="mono">${cols.length}</b></div><div class="jar-m"></div>`;
     const m = j.querySelector(".jar-m"), give = canGive(key);
     cols.forEach((col, i) => {
@@ -576,8 +595,227 @@ function dragMarble(e, from, col) {
   place(e);
   addEventListener("pointermove", place); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 }
+// ---------- new states: territories, overseas territories, and proposed states that never happened ----------
+// A new state gets 2 new Senate seats (2 more electoral votes) and at least 1 House seat. The House stays the same
+// size, so every new House seat comes out of an existing state.
+const MIN_EV = 3;
+const US_POP = {1890: 62979766, 1900: 74562608, 1910: 91603772, 1930: 122093455, 1940: 131006184, 1950: 149895183, 1960: 178559217,
+  1970: 204053325, 1980: 225867174, 1990: 249022783, 2000: 281424177, 2010: 309183463, 2020: 331108434};
+const ISLANDS = [   // census populations; no presidential vote is held in any of them
+  {id: "PR", n: "Puerto Rico", ab: "PR", from: 1900, pop: {1890: 953243, 1900: 953243, 1910: 1118012, 1930: 1543913, 1940: 1869255, 1950: 2210703, 1960: 2349544, 1970: 2712033, 1980: 3196520, 1990: 3522037, 2000: 3808610, 2010: 3725789, 2020: 3285874},
+    about: "A U.S. territory since 1898. Its voters have backed statehood in several referendums, but Congress has not acted."},
+  {id: "GU", n: "Guam", ab: "GU", from: 1900, about: "A U.S. territory since 1898. Guam holds a straw poll for president, but it does not count."},
+  {id: "VI", n: "U.S. Virgin Islands", ab: "VI", from: 1920, about: "Bought from Denmark in 1917."},
+  {id: "AS", n: "American Samoa", ab: "AS", from: 1900, about: "A U.S. territory since 1900."},
+  {id: "MP", n: "Northern Mariana Islands", ab: "MP", from: 1980, about: "A U.S. commonwealth since 1978."}
+];
+const PROPOSED = [   // county lists follow each proposal's usual description; most are approximate, with whole counties
+  {id: "sequoyah", n: "Sequoyah", ab: "SQ", yr: 1905, about: "Proposed in 1905 for the Indian Territory, to be run by the Five Tribes. Congress refused and merged it into Oklahoma in 1907. Shown here as the counties of the old Indian Territory.",
+    parts: {Oklahoma: ["Adair", "Atoka", "Bryan", "Carter", "Cherokee", "Choctaw", "Coal", "Craig", "Creek", "Delaware", "Haskell", "Hughes", "Jefferson", "Johnston", "Latimer", "Le Flore", "Love", "Marshall", "Mayes", "McCurtain", "McIntosh", "Murray", "Muskogee", "Nowata", "Okfuskee", "Okmulgee", "Ottawa", "Pittsburg", "Pontotoc", "Pushmataha", "Rogers", "Seminole", "Sequoyah", "Stephens", "Tulsa", "Wagoner", "Washington"]}},
+  {id: "nickajack", n: "Nickajack", ab: "NK", yr: 1861, about: "Proposed in 1861 by Unionist hill counties of East Tennessee and north Alabama that did not want to secede. Neither state agreed.",
+    parts: {Tennessee: ["Anderson", "Bledsoe", "Blount", "Bradley", "Campbell", "Carter", "Claiborne", "Cocke", "Cumberland", "Grainger", "Greene", "Hamblen", "Hamilton", "Hancock", "Hawkins", "Jefferson", "Johnson", "Knox", "Loudon", "Marion", "McMinn", "Meigs", "Monroe", "Morgan", "Polk", "Rhea", "Roane", "Scott", "Sequatchie", "Sevier", "Sullivan", "Unicoi", "Union", "Washington"],
+      Alabama: ["Lauderdale", "Limestone", "Madison", "Jackson", "Colbert", "Franklin", "Lawrence", "Morgan", "Marshall", "DeKalb", "Winston", "Cullman", "Blount", "Etowah", "Cherokee"]}},
+  {id: "deseret", n: "Deseret", ab: "DS", yr: 1849, about: "The Mormon settlers' 1849 proposal: all of Utah and Nevada and much of the land around them, down to San Diego. Congress made Utah Territory instead. Roughly drawn with whole counties.",
+    parts: {Utah: "*", Nevada: "*", Arizona: ["Apache", "Coconino", "Gila", "Graham", "Greenlee", "La Paz", "Maricopa", "Mohave", "Navajo", "Pinal", "Yavapai", "Yuma"],
+      California: ["Imperial", "Inyo", "Mono", "Riverside", "San Bernardino", "San Diego"], Idaho: ["Bear Lake", "Cassia", "Franklin", "Oneida", "Owyhee", "Twin Falls"],
+      Wyoming: ["Lincoln", "Sweetwater", "Uinta"], Colorado: ["Delta", "Dolores", "Garfield", "La Plata", "Mesa", "Moffat", "Montezuma", "Montrose", "Ouray", "Rio Blanco", "San Juan", "San Miguel"],
+      Oregon: ["Harney", "Malheur"], "New Mexico": ["San Juan", "McKinley"]}},
+  {id: "franklin", n: "Franklin", ab: "FK", yr: 1784, about: "East Tennessee counties broke away from North Carolina in 1784 and ran their own government for four years. Congress never admitted it.",
+    parts: {Tennessee: ["Blount", "Carter", "Cocke", "Greene", "Hamblen", "Hawkins", "Jefferson", "Johnson", "Knox", "Sevier", "Sullivan", "Unicoi", "Washington"]}},
+  {id: "jefferson", n: "Jefferson", ab: "JF", yr: 1941, about: "In 1941 southern Oregon and northern California counties declared the State of Jefferson, in protest over bad roads. The movement ended after Pearl Harbor and came back in the 2010s.",
+    parts: {Oregon: ["Curry", "Josephine", "Jackson", "Klamath"], California: ["Del Norte", "Siskiyou", "Modoc", "Trinity", "Lassen"]}},
+  {id: "superior", n: "Superior", ab: "SU", yr: 1858, about: "Michigan's Upper Peninsula, proposed as its own state many times since 1858.",
+    parts: {Michigan: ["Alger", "Baraga", "Chippewa", "Delta", "Dickinson", "Gogebic", "Houghton", "Iron", "Keweenaw", "Luce", "Mackinac", "Marquette", "Menominee", "Ontonagon", "Schoolcraft"]}},
+  {id: "absaroka", n: "Absaroka", ab: "AB", yr: 1939, about: "A 1939 movement around Sheridan, Wyoming, for a state of northeast Wyoming, southeast Montana and western South Dakota. Roughly drawn.",
+    parts: {Wyoming: ["Campbell", "Crook", "Johnson", "Sheridan", "Weston"], Montana: ["Big Horn", "Carter", "Custer", "Fallon", "Powder River", "Prairie", "Rosebud", "Treasure", "Wibaux"],
+      "South Dakota": ["Bennett", "Butte", "Corson", "Custer", "Dewey", "Fall River", "Haakon", "Harding", "Jackson", "Jones", "Lawrence", "Lyman", "Meade", "Mellette", "Oglala Lakota", "Shannon", "Pennington", "Perkins", "Stanley", "Todd", "Ziebach"]}},
+  {id: "lincoln", n: "Lincoln", ab: "LN", yr: 1864, about: "Eastern Washington and the Idaho panhandle, proposed again and again from the 1860s to the 2000s.",
+    parts: {Washington: ["Adams", "Asotin", "Benton", "Chelan", "Columbia", "Douglas", "Ferry", "Franklin", "Garfield", "Grant", "Kittitas", "Klickitat", "Lincoln", "Okanogan", "Pend Oreille", "Spokane", "Stevens", "Walla Walla", "Whitman", "Yakima"],
+      Idaho: ["Benewah", "Bonner", "Boundary", "Clearwater", "Idaho", "Kootenai", "Latah", "Lewis", "Nez Perce", "Shoshone"]}},
+  {id: "nyc", n: "New York City", ab: "NYC", yr: 1969, about: "Norman Mailer ran for mayor in 1969 on making the five boroughs the 51st state.",
+    parts: {"New York": ["New York", "Kings", "Queens", "Bronx", "Richmond"]}},
+  {id: "longisland", n: "Long Island", ab: "LI", yr: 2008, about: "In 2008 the Suffolk County comptroller proposed that Nassau and Suffolk counties leave New York, over state taxes.",
+    parts: {"New York": ["Nassau", "Suffolk"]}},
+  {id: "baja", n: "Baja Arizona", ab: "BA", yr: 2011, about: "A 2011 petition drive in Tucson for southern Arizona to split off after the state's immigration law.",
+    parts: {Arizona: ["Pima", "Santa Cruz", "Cochise"]}}
+];
+const normC = s => String(s).toLowerCase().replace(/\b(county|parish|census area|borough|city and borough|municipality)\b/g, "").replace(/\bsaint\b/g, "st").replace(/[^a-z]/g, "");
+const COUNTY_CACHE = {};
+async function countyData(y) {   // {geoms: [{s, n, v, g}], topo, st: {state: votes[]}}
+  if (COUNTY_CACHE[y]) return COUNTY_CACHE[y];
+  const h = await d3.json(`data/h/${y === 2024 ? 2020 : y}.json` + DV).catch(() => null);
+  if (!h || !h.topo || !h.topo.objects.c) return COUNTY_CACHE[y] = {geoms: [], topo: null, st: {}};
+  let res = null;
+  if (y === 2024) res = await d3.json("data/results.json" + DV).catch(() => null);
+  const geoms = h.topo.objects.c.geometries.map(g => {
+    const p = g.properties || {}; let v = p.v;
+    if (res) { const r = res.counties[p.f]; v = r ? [r.R, r.D, Math.max(0, r.T - r.R - r.D)] : null; }
+    return {s: (p.s || "").replace(/ Territory$/, ""), n: p.n || "", v, g, pop: res && res.counties[p.f] ? res.counties[p.f].pop : 0};
+  });
+  const st = {}, pop = {};
+  geoms.forEach(x => { if (x.pop) pop[x.s] = (pop[x.s] || 0) + x.pop; });
+  geoms.forEach(x => { if (!x.v) return; const t = st[x.s] || (st[x.s] = Y.c.map(() => 0)); x.v.forEach((a, i) => t[i] += a || 0); });
+  return COUNTY_CACHE[y] = {geoms, topo: h.topo, st, pop};
+}
+function leaderOf(v) { if (!v || !d3.sum(v)) return -1; return d3.maxIndex(v); }
+function partyForIdx(i) { const k = i >= 0 && Y.c[i] ? Y.c[i].k : null; return k && partyOf(k) ? k : null; }
+function repsFor(pop, y) {   // House seats a territory would get, by its share of the census population
+  const cy = y >= 1912 && y < 1932 ? 1910 : Math.floor((y - 2) / 10) * 10, seats = cy >= 1910 ? 435 : cy === 1900 ? 386 : 357;
+  const p = pop && (pop[cy] || pop[Math.max(...Object.keys(pop).map(Number).filter(k => k <= cy))]);
+  return p && US_POP[cy] ? Math.max(1, Math.round(p / (US_POP[cy] / seats))) : 1;
+}
+function pickDonor(cd, skip) {   // the state whose last House seat stands for the fewest people: the House's own Huntington-Hill rule,
+  // with census population for 2024 and votes cast standing in for population in earlier years
+  const live = rowsOf("S").filter(r => S.included[r.n] && r.hs >= 2 && !S.districts[r.n] && !skip.has(r.n));
+  const size = r => (cd.pop && cd.pop[r.n]) || d3.sum(cd.st[r.n] || []);
+  const per = d3.sum(live, size) / Math.max(1, d3.sum(live, r => r.hs));
+  let best = null, bp = Infinity;
+  live.forEach(r => { const v = size(r) || r.hs * per || r.hs, p = v / Math.sqrt(r.hs * (r.hs - 1)); if (p < bp) { bp = p; best = r; } });
+  return best;
+}
+function takeSeats(cd, k, skip, donors) {
+  for (let i = 0; i < k; i++) { const d = pickDonor(cd, skip); if (!d) break; d.hs--; d.ev--; donors[d.n] = (donors[d.n] || 0) + 1; }
+}
+async function applyNew() {
+  if (!S.newStates || !S.newStates.length) return;
+  const cd = await countyData(Y.y);
+  for (const e of S.newStates) {
+    let row = null, feat = null, info = {};
+    const donors = {};
+    if (e.type === "island") {
+      const def = ISLANDS.find(x => x.id === e.id); if (!def) continue;
+      const reps = e.reps || repsFor(def.pop, Y.y);
+      takeSeats(cd, reps, new Set(), donors);
+      row = {n: def.n, ab: def.ab, kind: "S", ev: 2 + reps, hs: reps, win: -1, voted: true, sen: null, isNew: true};
+      info = {about: def.about, votes: null, tile: true};
+    } else if (e.type === "terr") {
+      const r0 = Y.byName[e.id], f = Y.feats.find(x => x.n === e.id); if (!f && !r0) continue;
+      takeSeats(cd, 1, new Set(), donors);
+      row = r0 || {n: e.id, ab: null, win: -1, sen: null};
+      Object.assign(row, {kind: "S", ev: 3, hs: 1, voted: true, isNew: true});
+      info = {about: `${e.id.replace(/ Territory$/, "")} was a territory in ${Y.y}, so it had no presidential vote. Paint it yourself.`, votes: null, admitted: true};
+    } else {
+      const def = PROPOSED.find(x => x.id === e.id); if (!def) continue;
+      const pick = cd.geoms.filter(x => { const want = def.parts[x.s]; return want && (want === "*" || want.some(w => normC(w) === normC(x.n))); });
+      if (!pick.length) { e.missing = true; continue; }
+      e.missing = false;
+      const v = Y.c.map(() => 0); pick.forEach(x => (x.v || []).forEach((a, i) => v[i] += a || 0));
+      // House seats move with the people: each parent state gives up its share, keeping at least one
+      let reps = 0; const parents = Object.keys(def.parts).filter(s => Y.byName[s] && S.included[s]);
+      parents.forEach(s => {
+        const r = Y.byName[s], pv = d3.sum(cd.st[s] || []), cv = d3.sum(pick.filter(x => x.s === s), x => d3.sum(x.v || []));
+        const k = pv ? Math.min(r.hs - 1, Math.round(r.hs * cv / pv)) : 0;
+        if (k > 0) { r.hs -= k; r.ev -= k; donors[s] = k; reps += k; }
+      });
+      if (!reps) {   // too small for a full seat of its own share: the biggest parent with 2+ seats gives one, else the House rule picks
+        const big = parents.map(s => Y.byName[s]).filter(r => r.hs >= 2 && !S.districts[r.n]).sort((a, b) => d3.sum(pick.filter(x => x.s === b.n), x => d3.sum(x.v || [])) - d3.sum(pick.filter(x => x.s === a.n), x => d3.sum(x.v || [])))[0];
+        if (big) { big.hs--; big.ev--; donors[big.n] = 1; } else takeSeats(cd, 1, new Set(), donors);
+        reps = 1;
+      }
+      row = {n: def.n, ab: def.ab, kind: "S", ev: 2 + reps, hs: reps, win: leaderOf(v), voted: true, sen: null, isNew: true};
+      info = {about: def.about, votes: d3.sum(v) ? v : null, parents};
+      const geo = rewind({type: "Feature", geometry: topojson.merge(cd.topo, pick.map(x => x.g))});
+      const big = biggest(geo), d = geoPath(geo);
+      if (d) feat = {n: def.n, d, c: geoPath.centroid(big), a: geoPath.area(big), isNew: true};
+      if (e.init) {   // first time: the parents' leftover votes may pick a different winner
+        e.parentWas = {};
+        parents.forEach(s => {
+          const left = (cd.st[s] || []).map((a, i) => a - d3.sum(pick.filter(x => x.s === s), x => (x.v || [])[i] || 0));
+          const w = partyForIdx(leaderOf(left)), was = S.assign[s] && S.assign[s].party;
+          if (w && w !== was) { e.parentWas[s] = was || null; S.assign[s] = {party: w, strength: "safe"}; S.house[s] = w; }
+        });
+      }
+    }
+    row.info = Object.assign(info, {donors, type: e.type});
+    if (!Y.byName[row.n]) { Y.rows.push(row); Y.byName[row.n] = row; }
+    if (feat) Y.feats.push(feat);
+    if (e.init) {
+      const w = partyForIdx(row.win);
+      S.included[row.n] = true;
+      if (w) { S.assign[row.n] = {party: w, strength: "safe"}; S.house[row.n] = w; S.senate[row.n + "|0"] = S.senate[row.n + "|1"] = w; }
+      delete e.init;
+    }
+  }
+  save();
+}
+async function addNewState(type, id) {
+  S.newStates = S.newStates || [];
+  const name = type === "island" ? ISLANDS.find(x => x.id === id).n : type === "terr" ? id : PROPOSED.find(x => x.id === id).n;
+  if (S.newStates.some(e => e.id === id) || (Y.byName[name] && Y.byName[name].kind !== "T")) return;
+  S.newStates.push({type, id, init: true});
+  save(); await go(Y.y, true);
+  const e = S.newStates.find(x => x.id === id);
+  if (e && e.missing) { S.newStates = S.newStates.filter(x => x !== e); save(); newMsg = `No county returns cover ${name} in ${Y.y}, so it can't be added for this year.`; render(); }
+  else { sel = name; newMsg = ""; render(); }
+}
+async function removeNewState(n) {
+  const r = Y.byName[n]; if (!r || !r.isNew) return;
+  const e = S.newStates.find(x => (x.type === "island" ? ISLANDS.find(i => i.id === x.id).n : x.type === "terr" ? x.id : PROPOSED.find(p => p.id === x.id).n) === n);
+  S.newStates = S.newStates.filter(x => x !== e);
+  delete S.assign[n]; delete S.included[n]; delete S.house[n]; delete S.evOv[n]; delete S.senate[n + "|0"]; delete S.senate[n + "|1"]; delete S.districts[n];
+  if (e && e.parentWas) Object.entries(e.parentWas).forEach(([s, w]) => { if (w) { S.assign[s] = {party: w, strength: "safe"}; S.house[s] = w; } else delete S.assign[s]; });
+  save(); sel = null; await go(Y.y, true);
+}
+let newMsg = "";
+function newStateCard() {
+  const el = card("Add a state");
+  const y = Y.y, isl = ISLANDS.filter(x => y >= x.from), have = new Set((S.newStates || []).map(e => e.id));
+  const terr = Y.feats.filter(f => (!Y.byName[f.n] || Y.byName[f.n].kind === "T") && !/unorganized|indian|disputed|unsettled|claimed/i.test(f.n)).map(f => f.n).sort();
+  const opt = (v, t, dis) => `<option value="${esc(v)}"${dis ? " disabled" : ""}>${esc(t)}</option>`;
+  el.insertAdjacentHTML("beforeend", `<select class="ns-sel" style="width:100%;padding:5px;border:1px solid var(--line);border-radius:7px;background:var(--panel)">
+    <option value="">Pick one…</option>
+    ${isl.length ? `<optgroup label="Territories today">${isl.map(x => opt("island|" + x.id, x.n, have.has(x.id))).join("")}</optgroup>` : ""}
+    ${terr.length ? `<optgroup label="Territories in ${y}">${terr.map(n => opt("terr|" + n, n.replace(/ Territory$/, ""), have.has(n))).join("")}</optgroup>` : ""}
+    <optgroup label="Proposed states that never happened">${PROPOSED.map(p => opt("prop|" + p.id, `${p.n} (${p.yr})`, have.has(p.id))).join("")}</optgroup></select>
+    <button class="add-btn ns-add">+ Add as a state</button>
+    <div class="hint" style="margin-top:6px">A new state gets 2 senators (2 more electoral votes) and at least 1 House seat. The House stays at ${d3.sum(rowsOf("S"), r => r.hs)} seats, so its seats come from other states. Proposed states use their counties' real votes.</div>
+    ${newMsg ? `<div class="warn" style="margin-top:6px">${esc(newMsg)}</div>` : ""}`);
+  el.querySelector(".ns-add").addEventListener("click", () => { const v = el.querySelector(".ns-sel").value; if (!v) return; const [t, ...rest] = v.split("|"); addNewState(t === "prop" ? "prop" : t, rest.join("|")); });
+  const added = rowsOf().filter(r => r.isNew);
+  if (added.length) {
+    const list = document.createElement("div"); list.className = "states-list"; list.style.marginTop = "8px";
+    added.forEach(r => {
+      const row = document.createElement("div"); row.className = "row";
+      row.innerHTML = `<span>${esc(r.n)} <span class="hint">${evOf(r.n)} EV</span></span><button class="icon-btn" title="Remove this state">×</button>`;
+      row.querySelector("span").addEventListener("click", () => { sel = r.n; render(); });
+      row.querySelector("button").addEventListener("click", () => removeNewState(r.n));
+      list.appendChild(row);
+    });
+    el.appendChild(list);
+  }
+  return el;
+}
+function newStateInfo(r) {   // lines for the state detail panel
+  const i = r.info || {}, parts = [`<div class="hint" style="margin-bottom:6px">${esc(i.about || "")}</div>`];
+  const dn = Object.entries(i.donors || {});
+  parts.push(`<div class="hint">2 new Senate seats, plus ${r.hs} House seat${r.hs === 1 ? "" : "s"}${dn.length ? " taken from " + dn.map(([s, k]) => `${esc(s)} (${k})`).join(", ") : ""}.</div>`);
+  if (i.votes) {
+    const tot = d3.sum(i.votes);
+    parts.push(`<div style="margin-top:6px">${Y.c.map((c, k) => [c, i.votes[k]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="row" style="display:flex;justify-content:space-between;font-size:12.5px"><span><span class="dot" style="background:${c.col}"></span>${esc(c.n)}</span><span class="mono">${fmt(v)} · ${(v / tot * 100).toFixed(1)}%</span></div>`).join("")}</div>
+      <div class="hint">How its counties really voted in ${Y.y}.</div>`);
+  } else if (r.info && r.info.type === "prop") parts.push(`<div class="hint">No county returns here in ${Y.y}.</div>`);
+  else parts.push(`<div class="hint">No presidential vote there: paint it yourself.</div>`);
+  return parts.join("");
+}
+function lowEvStates() { return rowsOf().filter(r => S.included[r.n] && evOf(r.n) < MIN_EV && (r.isNew || evOf(r.n) < r.ev)); }
+function lowEvWarn() {
+  const low = lowEvStates(); if (!low.length) return "";
+  return `<div class="warn">⚠ ${low.map(r => `${esc(r.n)} has ${evOf(r.n)}`).join(", ")} electoral vote${low.length === 1 && evOf(low[0].n) === 1 ? "" : "s"}. Every state gets at least ${MIN_EV}: two senators plus at least one House seat.</div>`;
+}
 function presRight(R) {
-  if (sel && Y.byName[sel]) {
+  const tr = sel && (!Y.byName[sel] || Y.byName[sel].kind === "T") && Y.feats.some(f => f.n === sel);
+  if (tr) {
+    const el = card(esc(sel));
+    el.insertAdjacentHTML("beforeend", `<div class="hint">A territory in ${Y.y}: no electoral votes. Admit it as a state to give it 2 senators and 1 House seat (taken from another state), 3 electoral votes in all.</div>`);
+    const b = document.createElement("button"); b.className = "add-btn"; b.textContent = "+ Admit as a state"; b.addEventListener("click", () => addNewState("terr", sel));
+    el.appendChild(b); R.appendChild(el);
+  }
+  if (sel && Y.byName[sel] && Y.byName[sel].isNew) {
+    const el = card(`New state: ${esc(sel)}`, newStateInfo(Y.byName[sel])), n = sel;
+    const b = document.createElement("button"); b.className = "scenario-btn"; b.textContent = "Remove this state"; b.addEventListener("click", () => removeNewState(n));
+    el.appendChild(b); R.appendChild(el);
+  }
+  if (sel && Y.byName[sel] && Y.byName[sel].kind !== "T") {
     const r = Y.byName[sel], n = sel, sp = S.districts[n];
     const el = card("");
     el.insertAdjacentHTML("beforeend", `<div class="detail-hd"><h3>${esc(n)}</h3><button class="icon-btn">×</button></div><div class="hint">${r.kind === "S" ? `${r.hs} House seat${r.hs === 1 ? "" : "s"} in ${Y.y}` : "District of Columbia"}${r.voted ? "" : ` · did not take part in ${Y.y}`}</div>`);
@@ -703,10 +941,11 @@ function render() {
   if (location.hash !== h) history.replaceState(null, "", h);
   document.title = `Make Your Own ${Y.y === 1788 ? "1788–89" : Y.y} Election`;
 }
-async function go(y) {
+async function go(y) {   // also rebuilds the year after a state is added or removed
   if (!IDX.some(e => e.y === y)) y = 2024;
   await loadYear(y);
   S = loadSaved(y) || defaults();
+  await applyNew();
   sel = null;
   yearControl(); render();
 }

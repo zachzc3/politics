@@ -139,7 +139,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
   <p><b>Counties.</b> The Counties map starts every county where it really voted: each county takes its state's group turnout and vote, adjusted by one turnout factor and one vote offset so its total and its margin match, using the Census Bureau's citizen voting-age population by race for the county (ACS 2020–24 for 2024, 2016–20 for 2020, 2012–16 for 2016) and its white residents' college share (ACS 2020–24 for every year). Then the same sliders move it. Small counties rest on small samples, so treat them loosely.</p>
   <p id="sexp"><b>Men and women.</b></p>
   <p id="relp"><b>Religion.</b></p>
-  <p><b>Vote like another state.</b> "Make … vote like …" (above the sliders for every state at once, or in a state's panel for that state) gives the chosen groups the same vote as those groups' real estimate in the other state (or the whole country), and optionally the same turnout, with each state keeping its own mix of groups, men and women. On the Counties map, the copied groups vote the same in every county of the state, dropping each county's own lean (and, with turnout, its own turnout). Estimates for groups that are small in a state (say, Black voters in Vermont) rest on thin data.</p>
+  <p><b>Vote like another state.</b> "Make … vote like …" (above the sliders for every state at once, or in a state's panel for that state) gives the chosen groups the same vote as those groups' real estimate in the other state (or the whole country), and optionally the same turnout, with each state keeping its own mix of groups, men and women. On the Counties map, each county keeps its own lean (rural white voters stay to the right of suburban ones, say); tick "the same in every county" to drop it, so the copied groups vote (and, with turnout, turn out) the same in every county of the state. Estimates for groups that are small in a state (say, Black voters in Vermont) rest on thin data.</p>
   <p><b>Trends.</b> Under each group, a small line shows its starting estimate in 2016, 2020 and 2024 (Democratic share; dot color: which side it favored). The Trend map colors each state by how far a group's two-party margin moved between two of those years. These are the model's estimates, built from each year's exit poll and each state's real result, not separate polls of every state.</p>
   <p><b>One state.</b> Click a state (or a county, or a name in the table) to see the model's estimate of its groups: share of citizens and of voters, turnout and vote. Its sliders move that state only, on top of the national sliders; "Reset to the real result" clears them.</p>
   <p><b>Moving a slider.</b> The vote slider sets the group's national Democratic share; every state's group moves by the same amount on a log-odds scale (a 5-point move is a bit smaller where the group was already lopsided). Third-party shares stay as they were. The turnout slider multiplies every state's turnout for that group by the same factor. Maine's and Nebraska's districts move with their state, by the same amount on a log-odds scale.</p>
@@ -150,7 +150,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261218c";
+const DV = "?v=20261218d";
 const fmt = d3.format(","), pct = d3.format(".1%");
 const sig = x => 1 / (1 + Math.exp(-x)), logit = p => Math.log(p / (1 - p));
 const NEUT = "#f4f1ec";
@@ -501,7 +501,7 @@ function openPanel(f) {
   const box = d3.select("#stcard").property("hidden", false).html(`<div class="top"><h2>${d.n} · ${d.ev} electoral votes</h2><span class="res" id="pres"></span>
     <span><button class="x" id="pclear">Clear this state's changes</button> <button class="x" id="pclose">Close</button></span></div>
     <div class="ex">Estimated breakdown under the current sliders. Moving these changes ${d.n} only, on top of the national sliders (its counties${d.po === "ME" || d.po === "NE" ? " and districts" : ""} move with it).</div><div class="like" id="plike"></div><div class="pg" id="pg"></div>`);
-  likeCtl(d3.select("#plike"), "p", f, (sc, T, turn) => applyLike([f], sc, T, turn));
+  likeCtl(d3.select("#plike"), "p", f, (sc, T, turn, flat) => applyLike([f], sc, T, turn, flat));
   const pg = d3.select("#pg");
   for (let j = 0; j < NS; j++) slotCard(pg, j, "p", x => setAdj(f, j, "h", x), x => setAdj(f, j, "t", x));
   d3.select("#pclear").on("click", () => { delete ADJ[f]; delete LIKE[f]; CCC = {}; update(); });
@@ -524,11 +524,11 @@ function solveAdj(f, j, kind, x) {   // solve this state's own offset for slot j
 const SCOPES = [["all", "all groups", [0, 1, 2, 3, 4]], ["w", "white voters", [0, 1]], ["0", "white non-college voters", [0]], ["1", "white college voters", [1]],
   ["2", "Black voters", [2]], ["3", "Hispanic voters", [3]], ["4", "Asian and other voters", [4]], ["nw", "non-white voters", [2, 3, 4]]];
 function likeTarget(T, j) { const q = T === "US" ? BASE[j] : BASES[T].g[j]; return {h: q.h / q.v, t: q.v / q.c}; }
-function applyLike(states, scope, T, turn) {
+function applyLike(states, scope, T, turn, flat) {
   const slots = SCOPES.find(x => x[0] === scope)[2];
   for (const f of states) {
     const lk = LIKE[f] || (LIKE[f] = {});
-    slots.forEach(j => { if (T && f !== T) lk[j] = turn ? 2 : 1; else delete lk[j]; });
+    slots.forEach(j => { if (flat && T && f !== T) lk[j] = turn ? 2 : 1; else delete lk[j]; });
     if (!Object.keys(lk).length) delete LIKE[f];
     if (!T) { if (ADJ[f]) slots.forEach(j => { ADJ[f][j] = {dl: 0, k: 1}; }); continue; }
     if (f === T) { if (ADJ[f]) slots.forEach(j => { ADJ[f][j] = {dl: 0, k: 1}; }); continue; }
@@ -546,8 +546,9 @@ function likeCtl(box, pre, self, onGo) {
   const opts = Object.entries(SW.states).sort((a, b) => a[1].n.localeCompare(b[1].n)).filter(([f]) => f !== self).map(([f, d]) => `<option value="${f}">${d.n}</option>`).join("");
   box.html(`Make <select id="${pre}lg">${SCOPES.map(x => `<option value="${x[0]}">${x[1]}</option>`).join("")}</select>
     vote like <select id="${pre}ls"><option value="">${self ? "they really did" : "they really did (each state)"}</option><option value="US">the whole country</option>${opts}</select>
-    <label><input type="checkbox" id="${pre}lt"> and turn out like them</label>`);
-  const go = () => onGo(d3.select(`#${pre}lg`).property("value"), d3.select(`#${pre}ls`).property("value"), d3.select(`#${pre}lt`).property("checked"));
+    <label><input type="checkbox" id="${pre}lt"> and turn out like them</label>
+    <label title="Off: each county keeps its own lean (rural whites stay to the right of suburban whites). On: the chosen groups vote the same in every county."><input type="checkbox" id="${pre}lf"> the same in every county</label>`);
+  const go = () => onGo(d3.select(`#${pre}lg`).property("value"), d3.select(`#${pre}ls`).property("value"), d3.select(`#${pre}lt`).property("checked"), d3.select(`#${pre}lf`).property("checked"));
   box.selectAll("select, input").on("change", go);
 }
 function refreshPanel() {
@@ -584,7 +585,7 @@ async function setYear(y) {
   buildCells();
   const B = runShift(ZERO(), false); BASES = B; BASE = nationalOf(B);
   groupsUI(); cur = resetVals(); setSliders();
-  likeCtl(d3.select("#nlike"), "n", null, (sc, T, turn) => applyLike(Object.keys(SW.states), sc, T, turn));
+  likeCtl(d3.select("#nlike"), "n", null, (sc, T, turn, flat) => applyLike(Object.keys(SW.states), sc, T, turn, flat));
   update();
 }
 let LEG = null;

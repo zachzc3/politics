@@ -213,7 +213,7 @@ footer li{margin:3px 0}
     <li><b>Past elections (1868–2020):</b> county returns from Javier Algara and Isaac Amlani's county-level presidential returns (Harvard Dataverse, <a href="https://doi.org/10.7910/DVN/DGUMFI">doi:10.7910/DVN/DGUMFI</a>, CC0), which give Democratic, Republican and total votes, so all other candidates are one "other" column; there are no Alaska county returns. Counties are drawn as they stood on each Election Day, from the Newberry Library's <a href="https://digital.newberry.org/ahcb/">Atlas of Historical County Boundaries</a> (through 2000; free to reuse) and Census Bureau shapes after. National popular-vote figures there are sums of the county returns, so they can differ slightly from official totals; electoral votes are as cast.</li>
     <li><b>Past elections (1788–1864):</b> county returns from <a href="https://elections.lib.tufts.edu/">A New Nation Votes</a> (Tufts University, CC0) through 1824 and from the county tables of Wikipedia's state election pages (CC BY-SA 4.0) after; statewide results and electoral votes from those pages' infoboxes. County returns survive for only some states each year; the rest show their statewide result, faded. Counties and states are drawn as they stood on each Election Day.</li>
     <li><b>Tipping point and swing voters:</b> the tipping-point state is the one whose electoral votes put the winner over the top, counting the winner's states from safest to closest. The swing figure is the fewest voters who, switching from a state's leader to the runner-up, would have given the runner-up a majority of electoral votes, found exactly over the states that chose electors by popular vote (Maine and Nebraska's district electors stay as cast). Before 1868 statewide totals are incomplete in places, and 1868–2020 count all third parties as one "other".</li>
-    <li><b>"≈" comparisons:</b> click one to switch between stadiums (the nearest in size, from Wikipedia's "List of U.S. stadiums by capacity", CC BY-SA 4.0), full Boeing 747s (416 passengers, the 747-400's typical load per Wikipedia's "Boeing 747") and the county closest in population (Census Bureau 2024 estimates).</li>
+    <li><b>"≈" comparisons:</b> click one to switch between stadiums (the nearest in size, from Wikipedia's "List of U.S. stadiums by capacity", CC BY-SA 4.0), indoor arenas for smaller numbers (Wikipedia's "List of indoor arenas in the United States", CC BY-SA 4.0), full Boeing 747s (416 passengers, the 747-400's typical load per Wikipedia's "Boeing 747"), the county closest in population (Census Bureau 2024 estimates), a line of people standing 2 feet apart, and the share of all votes cast.</li>
     <li><b>Make Your Own:</b> starts from each year's real result, with electoral votes by state from Wikipedia's national election pages and House seats from its "United States congressional apportionment" table (both CC BY-SA 4.0).</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
@@ -225,7 +225,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=20261210b";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=20261210c";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -322,14 +322,27 @@ async function load() {
 }
 let STATE_MESH, TIP = {}, FUN = null;
 // ---------- "≈" chips: a vote count as stadiums, Boeing 747s or a county's population; click to cycle ----------
-const FUN_MODES = ["stadium", "747", "county"];
+const FUN_MODES = ["stadium", "747", "county", "line", "share"];
 let funMode = (() => { try { return localStorage.getItem("funMode") || "stadium"; } catch (e) { return "stadium"; } })();
-function funText(n) {
+function funText(n, total) {
   if (!FUN || !n) return "";
+  if (funMode === "share" && total) {
+    const x = n / total * 100;
+    return `${x < 0.01 ? x.toFixed(4) : x < 1 ? x.toFixed(3) : x.toFixed(1)}% of the ${fmt(total)} votes cast`;
+  }
+  if (funMode === "line") {     // people standing 2 feet apart
+    const ft = n * 2, mi = ft / 5280;
+    return mi < 1 ? `a line of people ${fmt(Math.round(ft))} feet long` : `a line of people ${mi < 10 ? mi.toFixed(1) : fmt(Math.round(mi))} miles long`;
+  }
   const p = x => (x >= 0.9 && x <= 1.1 ? (x * 100).toFixed(2) : x < 0.1 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
   const times = x => (x < 10 ? x.toFixed(1) : fmt(Math.round(x))) + "×";
   const S = FUN.stadiums;
-  if (funMode === "747" || (funMode === "stadium" && n < S[S.length - 1][1] / 2)) {   // too few for any stadium
+  const A = FUN.arenas || [], closest = (L, v) => L.reduce((a, b) => Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a);
+  if (funMode !== "747" && funMode !== "county" && A.length && n < S[S.length - 1][1] * 0.75 && n >= A[A.length - 1][1] * 0.7) {
+    const a = closest(A, n);   // too few for a stadium: the nearest indoor arena
+    return `${p(n / a[1])} of ${a[0]}, ${a[2]} (${fmt(a[1])})`;
+  }
+  if (funMode === "747" || (funMode !== "county" && n < S[S.length - 1][1] * 0.75)) {   // too few even for an arena
     const k = n / FUN.b747;
     return k < 1 ? `${p(k)} of a full Boeing 747` : `${k < 10 ? k.toFixed(1) : fmt(Math.round(k))} full Boeing 747s`;
   }
@@ -349,14 +362,14 @@ function funText(n) {
   for (const x of S) if (Math.abs(x[1] - n) < Math.abs(s[1] - n)) s = x;
   return `${p(n / s[1])} of ${nm(s)}, ${s[2]} (${fmt(s[1])})`;
 }
-function funChip(n) { return FUN && n ? `<button class="fun" data-n="${n}" title="Click for another comparison">≈ ${funText(n)}</button>` : ""; }
+function funChip(n, total) { return FUN && n ? `<button class="fun" data-n="${n}" data-t="${total || ""}" title="Click for another comparison: stadium, 747s, county, line of people, share of the vote">≈ ${funText(n, total)}</button>` : ""; }
 document.addEventListener("click", ev => {
   const b = ev.target.closest && ev.target.closest(".fun");
   if (!b) return;
   ev.stopPropagation();
   funMode = FUN_MODES[(FUN_MODES.indexOf(funMode) + 1) % FUN_MODES.length];
   try { localStorage.setItem("funMode", funMode); } catch (e) {}
-  document.querySelectorAll(".fun").forEach(el => el.textContent = "≈ " + funText(+el.dataset.n));
+  document.querySelectorAll(".fun").forEach(el => el.textContent = "≈ " + funText(+el.dataset.n, +el.dataset.t || 0));
 }, true);
 // the state that put the winner over the top, and the fewest voters who could have flipped the result
 // (scripts/build_tipping.py: switching from a state's leader to the runner-up, cheapest set of states that wins)
@@ -370,7 +383,7 @@ function tipRow(y, names) {
     ? ` (${last(names[t.w])} +${(t.tp.m * 100).toFixed(t.tp.m < 0.001 ? 3 : t.tp.m < 0.01 ? 2 : 1)})` : " (electors chosen by the legislature)"));
   if (t.sw) {
     const st = t.sw.st, shown = st.length > 4 ? [...st.slice(0, 3).map(d => d[0]), `${st.length - 3} more states`] : st.map(d => d[0]);
-    parts.push(`<span title="${st.map(([n, c]) => `${n}: ${fmt(c)}`).join("&#10;")}"><b>${fmt(t.sw.n)}</b> voters switching in ${andList(shown)}</span> would have elected <b>${names[t.r]}</b> ${funChip(t.sw.n)}`);
+    parts.push(`<span title="${st.map(([n, c]) => `${n}: ${fmt(c)}`).join("&#10;")}"><b>${fmt(t.sw.n)}</b> voters switching in ${andList(shown)}</span> would have elected <b>${names[t.r]}</b> ${funChip(t.sw.n, y === 2024 ? RES.us.T : t.tv)}`);
   }
   return parts.length ? `<div class="tiprow">${parts.join(" · ")}</div>` : "";
 }
@@ -466,7 +479,7 @@ function setResult(title, meta, r, extraHTML) {
     <div class="split"><div style="width:${r.D / r.T * 100}%;background:var(--dem)"></div><div style="width:${O / r.T * 100}%;background:#c9c5bc"></div><div style="width:${r.R / r.T * 100}%;background:var(--rep)"></div></div>
     ${row(C.rf, r.R, "var(--rep)", w === "R")}${row(C.df, r.D, "var(--dem)", w === "D")}${row(C.o ? C.o + " and others" : "Other", O, C.o ? "var(--oth)" : "#a9a59c", w === "O")}
     <div class="rrow" style="grid-template-columns:1fr auto"><span>Margin <b class="marg ${w}">${mtxt(m)}</b>${s != null ? ` · shift since ${C.prev} <b>${stxt(s)}</b>` : ""}</span><span class="v">${fmt(r.T)} total</span></div>
-    <div class="rrow fl"><span>Lead of ${fmt(Math.abs(r.R - r.D))} votes ${funChip(Math.abs(r.R - r.D))}</span></div>
+    <div class="rrow fl"><span>Lead of ${fmt(Math.abs(r.R - r.D))} votes ${funChip(Math.abs(r.R - r.D), r.T)}</span></div>
     ${extraHTML || ""}`);
 }
 
@@ -980,7 +993,7 @@ function histResult(title, meta, r, e, extraHTML) {
     <div class="split">${rk.map(([x, i]) => `<div style="width:${x / r.T * 100}%;background:${e.c[i].col}"></div>`).join("")}</div>
     ${rk.map(([x, i], j) => `<div class="rrow"><span class="sw" style="background:${e.c[i].col}"></span><span>${e.c[i].n}${e.c[i].p ? ` <span class="s">(${e.c[i].p})</span>` : ""}${j === 0 ? `<span class="win" style="background:${e.c[i].col}">WIN</span>` : ""}</span><span class="v">${fmt(x)}</span><span class="p">${pct(x / r.T)}</span></div>`).join("")}
     <div class="rrow" style="grid-template-columns:1fr auto"><span>Lead ${leadTxt(r, e)}</span><span class="v">${fmt(r.T)} total</span></div>
-    ${rk.length > 1 ? `<div class="rrow fl"><span>Lead of ${fmt(rk[0][0] - rk[1][0])} votes ${funChip(rk[0][0] - rk[1][0])}</span></div>` : ""}${extraHTML || ""}`);
+    ${rk.length > 1 ? `<div class="rrow fl"><span>Lead of ${fmt(rk[0][0] - rk[1][0])} votes ${funChip(rk[0][0] - rk[1][0], r.T)}</span></div>` : ""}${extraHTML || ""}`);
 }
 function histSummary(e) {
   const tot = d3.sum(e.ev), need = Math.floor(tot / 2) + 1, T = d3.sum(e.pv);

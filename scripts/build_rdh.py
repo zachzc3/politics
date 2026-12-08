@@ -19,7 +19,7 @@ ap.add_argument("states", nargs="*")
 A = ap.parse_args()
 SOURCE = "Redistricting Data Hub 2024"
 GRID = {"CA": 1e-4}
-SKIP = {"MO"}  # the Missouri file downloaded covers only the Kansas City area
+SKIP = set()
 
 allrows = json.load(open(A.rows))
 FIPS = {st: d["fips"] for st, d in allrows.items()}

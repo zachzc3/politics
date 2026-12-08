@@ -20,9 +20,9 @@ Live page: https://zachzc3.github.io/politics/
 | --- | --- | --- |
 | State totals | MIT Election Data + Science Lab (MEDSL), `2024-president-state.csv` from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official); the same data are published on Harvard Dataverse, [U.S. President Precinct-Level Returns 2024](https://doi.org/10.7910/DVN/XDJYKC) | CC0 1.0 |
 | County results 2024 and 2020 | Tony McGovern, [US_County_Level_Election_Results_08-24](https://github.com/tonmcg/US_County_Level_Election_Results_08-24) | MIT |
-| Precinct results and shapes (all states but Missouri and D.C.) | [Redistricting Data Hub](https://redistrictingdatahub.org/), 2024 general election precinct boundaries and results per state (from state and county election offices and OpenElections; sources listed per county in each file's README) | **No open license**; downloaded under RDH's terms of use and used at the site owner's decision, with credit |
-| Precinct results (Missouri, D.C.; earlier builds everywhere) | MEDSL 2024 precinct returns, per-state files from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official) (Dataverse: [doi:10.7910/DVN/XDJYKC](https://doi.org/10.7910/DVN/XDJYKC)) | CC0 1.0 |
-| Precinct shapes (Missouri, D.C.) | U.S. Census Bureau, 2020 TIGER/Line voting districts (`tl_2020_SS_vtd20`) | Public domain (U.S. government work) |
+| Precinct results and shapes (every state) | [Redistricting Data Hub](https://redistrictingdatahub.org/), 2024 general election precinct boundaries and results per state (from state and county election offices and OpenElections; sources listed per county in each file's README) | **No open license**; downloaded under RDH's terms of use and used at the site owner's decision, with credit |
+| Precinct results (D.C.; earlier builds everywhere) | MEDSL 2024 precinct returns, per-state files from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official) (Dataverse: [doi:10.7910/DVN/XDJYKC](https://doi.org/10.7910/DVN/XDJYKC)) | CC0 1.0 |
+| Precinct shapes (D.C.; earlier builds) | U.S. Census Bureau, 2020 TIGER/Line voting districts (`tl_2020_SS_vtd20`) | Public domain (U.S. government work) |
 | Michigan precinct shapes (earlier builds; the state layers below are still read by `build_precincts.py` but RDH replaces their output) | State of Michigan, [2024 Voting Precincts](https://gis-michigan.opendata.arcgis.com/) (Bureau of Elections) | Public record: "no restrictions on the use, reproduction, or distribution" |
 | New York City precinct shapes | NYC Department of City Planning, Election Districts (Board of Elections boundaries), [NYC Open Data h2n3-98hq](https://data.cityofnewyork.us/d/h2n3-98hq), downloaded from DCP's ArcGIS service | NYC Open Data terms of use (free to use) |
 | Utah precinct shapes | Utah Geospatial Resource Center (UGRC), [Utah Vista Ballot Areas](https://opendata.gis.utah.gov/) (county clerks via the Lt. Governor's VISTA system) | CC BY 4.0 |
@@ -50,7 +50,7 @@ VoteHub's 2024 map was a design reference only; no VoteHub data or code is used.
 
 ## How the precinct map is made (and its limits)
 
-Every state except Missouri (and D.C.) is drawn from the [Redistricting Data Hub](https://redistrictingdatahub.org/)'s
+Every state is drawn from the [Redistricting Data Hub](https://redistrictingdatahub.org/)'s
 2024 general-election precinct file for that state (`<st>_2024_gen_all_prec`, Texas `tx_2024_gen_tx_vtd`,
 California `ca_2024_gen_prec`). Each file joins the 2024 presidential vote to the 2024 precinct shapes, so every
 shape on the map carries its own result: no name matching and no estimated fill. The Hub builds them from state and
@@ -69,12 +69,8 @@ county election offices and OpenElections and checks the totals against the cert
 - Map projections: the files come in Web Mercator, UTM/Transverse Mercator, Lambert conformal conic, Michigan's
   oblique Mercator or plain longitude/latitude; `scripts/proj.py` converts them (NAD83 is treated as WGS84).
 
-Missouri (only the Kansas City area is in the Hub's download used here) and D.C. still use the older method:
-MEDSL 2024 precinct returns (CC0) matched by name and code to the Census Bureau's 2020 voting districts
-(`scripts/build_precincts.py` and `scripts/match_vtd.py`). Voting districts without a 2024 match are hatched with the
-combined result of the county's unmatched precincts; `data/p/index.json` lists the share of votes on the map.
-Missouri renumbered and merged many precincts since 2020 (St. Louis city went from 28 to 14 wards), so only about
-45% of its votes are matched.
+D.C. still uses the older method: MEDSL 2024 precinct returns (CC0) matched by name and code to the Census
+Bureau's 2020 voting districts (`scripts/build_precincts.py` and `scripts/match_vtd.py`).
 
 County and state numbers come from the county and state files (tonmcg, MEDSL), not from the precincts.
 Connecticut's county level is its nine planning regions.

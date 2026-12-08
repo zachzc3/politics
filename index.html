@@ -163,7 +163,7 @@ footer li{margin:3px 0}
     <li><b>States:</b> official certified totals compiled by the MIT Election Data + Science Lab (MEDSL), CC0. Electoral votes as cast (Maine and Nebraska split by district).</li>
     <li><b>Counties:</b> Tony McGovern's county-level results (MIT License). Alaska reports by state house district, so its "counties" are the 40 districts; Connecticut uses its nine planning regions. The 2020 comparison uses the same source.</li>
     <li><b>Metro areas:</b> county results summed over the Census Bureau's 2023 metropolitan and micropolitan statistical area (CBSA) delineations. Alaska's boroughs are summed from precinct returns.</li>
-    <li><b>Precincts:</b> MEDSL 2024 precinct returns (CC0), drawn on the Census Bureau's 2020 voting districts (public domain). The precinct lines of 2024 differ from 2020's in many places, so precincts are matched by name and code; those that do not match are still listed in the county's table but have no shape, and gray areas are 2020 districts without a 2024 match. California, Hawaii and Oregon have no Census voting districts on this site, so their precincts are listed only. Louisiana's early votes are reported by parish only, so its precinct numbers leave them out; Indiana's precinct files include some double-reported batches.</li>
+    <li><b>Precincts:</b> MEDSL 2024 precinct returns (CC0), drawn on the Census Bureau's 2020 voting districts (public domain). The precinct lines of 2024 differ from 2020's in many places, so precincts are matched by name and code (a precinct that merged several 2020 districts is drawn on all of them); those that do not match are still listed in the county's table but have no shape, and gray areas are 2020 districts without a 2024 match. California, Hawaii and Oregon have no Census voting districts on this site, so their precincts are listed only. Louisiana's early votes are reported by parish only, so its precinct numbers leave them out; Indiana's precinct files include some double-reported batches.</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
   <p>Sources, licenses and build scripts: <a href="https://github.com/zachzc3/politics">github.com/zachzc3/politics</a>.</p>
@@ -457,7 +457,7 @@ async function loadPrec(po) {
         const r = f.properties.r;
         f.key = r >= 0 ? r : "v" + f.properties.n;
         f.row = r >= 0 ? rows[r] : null;
-        if (f.row) f.row.feat = f;
+        if (f.row) { f.row.feat = f; (f.row.feats = f.row.feats || []).push(f); }
         f.cty = r >= 0 ? rows[r].c : f.properties.c;
       }
     }
@@ -484,7 +484,7 @@ async function viewCounty() {
   const sum = d3.sum(rows, x => x.T);
   if (feats.length) {
     draw(feats, {proj: localProj(cfeat), onClick: d => d.row && go(`#/precinct/${s.po}/${d.row.key}`),
-      tipFn: d => d.row ? tipHTML(d.row.n, d.row, `Precinct · drawn on 2020 district “${d.properties.n}”`) : tipHTML(d.properties.n, null, "2020 voting district with no matching 2024 precinct"),
+      tipFn: d => d.row ? tipHTML(d.row.n, d.row, `Precinct · drawn on 2020 district${d.row.feats.length > 1 ? "s" : ""} ${d.row.feats.map(f => "“" + f.properties.n + "”").join(", ")}`) : tipHTML(d.properties.n, null, "2020 voting district with no matching 2024 precinct"),
       outline: {geo: cfeat, dark: true}});
   } else {
     draw([Object.assign(cfeat, {key: cf, fill: marginColor(mg(r))})], {proj: localProj(cfeat), tipFn: () => tipHTML(name, r)});
@@ -517,7 +517,7 @@ async function viewPrecinct() {
   for (const f of feats) f.fill = f.row ? marginColor(mg(f.row)) : "var(--nodata)";
   tableState.selKey = row.key;
   if (row.feat) {
-    const box = {type: "FeatureCollection", features: [row.feat]};
+    const box = {type: "FeatureCollection", features: row.feats};
     const proj = localProj(cfeat || row.feat);
     draw(feats, {proj, dim: d => d.key !== row.key, onClick: d => d.row && go(`#/precinct/${po}/${d.row.key}`),
       tipFn: d => d.row ? tipHTML(d.row.n, d.row) : tipHTML(d.properties.n, null, "2020 voting district with no matching 2024 precinct"), outline: cfeat ? {geo: cfeat, dark: true} : null});
@@ -525,7 +525,7 @@ async function viewPrecinct() {
     const path = d3.geoPath(proj), [[x0, y0], [x1, y1]] = path.bounds(box);
     const k = Math.min(40, 0.7 / Math.max((x1 - x0) / W, (y1 - y0) / H));
     svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
-    d3.select("#mapnote").text(`Shape: 2020 Census voting district “${row.feat.properties.n}”. Click another precinct, or use the table.`);
+    d3.select("#mapnote").text(`Shape: 2020 Census voting district${row.feats.length > 1 ? "s" : ""} ${row.feats.map(f => "“" + f.properties.n + "”").join(", ")}. Click another precinct, or use the table.`);
   } else {
     draw(feats.length ? feats : (cfeat ? [Object.assign(cfeat, {key: cf, fill: "var(--nodata)"})] : []),
       {proj: localProj(cfeat || ST[sf]), dim: () => true, tipFn: d => d.row ? tipHTML(d.row.n, d.row) : tipHTML(d.properties.n, null), onClick: d => d.row && go(`#/precinct/${po}/${d.row.key}`), outline: cfeat ? {geo: cfeat, dark: true} : null});

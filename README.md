@@ -36,11 +36,15 @@ is not licensed for reuse). So precinct returns (2024) are drawn on the Census B
 
 - Precinct names and codes are matched to voting districts county by county (town by town in New England,
   Wisconsin and Alaska), one to one, strongest key first: exact name, compact code, loose name + number,
-  numeric code. Precincts that do not match are still in the county's precinct table (shown in gray text), and
+  numeric code. Michigan's 2020 districts are named by code (county, township or city, ward, precinct), so their
+  names are rebuilt from the Census list of county subdivisions (`national_cousub2020.txt`, public domain).
+  A 2024 precinct that combines several 2020 districts ("100_LANCASTER/GLENWOOD" in Missouri, "TOWN OF BARABOO
+  WARDS 1-5" in Wisconsin) is drawn on all of them. Precincts that do not match are still in the county's precinct table (shown in gray text), and
   voting districts without a match are drawn gray. The county page shows how much of the vote is on the map.
 - How well this works depends on how much a state renumbered its precincts since 2020: from about 95% of votes
-  mapped (Maryland, Minnesota, South Carolina, New Hampshire, D.C.) to almost none (Michigan, New York, Missouri,
-  whose 2020 districts use codes that the 2024 returns do not).
+  mapped (Maryland, Minnesota, South Carolina, New Hampshire, D.C.) and 78–90% (Michigan, Wisconsin, Texas, Ohio,
+  Virginia) down to about 8% in New York, whose 2020 districts carry only bare numbers that the 2024 returns do not
+  use, and under 40% in states that renumbered or merged precincts (Alabama, Iowa, Missouri, New Mexico, Utah).
   `data/p/index.json` lists the share for every state.
 - California, Hawaii and Oregon have no voting-district file on this site (Hawaii and Oregon have none in the 2020
   release; the Census server refused California's), so their precincts are listed but not mapped.
@@ -58,6 +62,6 @@ arguments. Needs Python 3.11 with `shapely`, `pyshp`, `topojson` and `openpyxl`.
 ```
 python -I scripts/extract_medsl.py <dl>/dl_medsl <dl>/pres_rows.json          # unzipped MEDSL files in <dl>/dl_medsl/x/<st>/
 python -I scripts/build_base.py <dl> <dl>/pres_rows.json .                   # data/geo.json, data/results.json
-python -I scripts/build_precincts.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip .   # data/p/<ST>.json
-python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd        # match rates only
+python -I scripts/build_precincts.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip . <dl>/dl_cousub/national_cousub2020.txt   # data/p/<ST>.json
+python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

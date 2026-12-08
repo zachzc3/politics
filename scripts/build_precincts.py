@@ -1,10 +1,10 @@
 """Build one precinct file per state: data/p/<ST>.json
 
-Usage: python -I build_precincts.py <pres_rows.json> <vtd zip dir> <county500.zip> <site dir> [ST ...]
+Usage: python -I build_precincts.py <pres_rows.json> <vtd zip dir> <county500.zip> <site dir> [national_cousub2020.txt] [ST ...]
 
 Each file: {"rows": [[county_fips, precinct, R, D, other], ...],
             "topo": TopoJSON of 2020 Census VTDs, each with properties {"r": row index or -1, "n": VTD name}}
-A VTD with r = -1 had no 2024 precinct name match; precinct rows without a shape are listed only.
+Several VTDs may share one row (combined precincts). A VTD with r = -1 had no 2024 precinct name match; precinct rows without a shape are listed only.
 """
 import json, os, sys, collections, re
 import shapefile
@@ -12,10 +12,12 @@ from shapely.geometry import shape, mapping, Point
 from shapely.strtree import STRtree
 import topojson as tp
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I drops the script dir
-from match_vtd import match_state
+from match_vtd import match_state, load_cousub
 
 rows_path, zdir, county_zip, site = sys.argv[1:5]
 want = sys.argv[5:]
+if want and want[0].endswith(".txt"):  # Census national_cousub2020.txt (Michigan township/city names)
+    load_cousub(want.pop(0))
 allrows = json.load(open(rows_path))
 out_dir = os.path.join(site, "data", "p")
 os.makedirs(out_dir, exist_ok=True)
@@ -48,7 +50,10 @@ for st in want or sorted(allrows):
             recs.append(dict(zip(names, sr.record)))
             geoms.append(sr.shape.__geo_interface__)
         m = match_state(st, d, recs)
-        g2row = {g: i for i, g in m.items()}
+        g2row = {}
+        for i, g in m.items():  # one precinct may span several 2020 districts
+            for gg in (g if isinstance(g, list) else [g]):
+                g2row[gg] = i
         for rec, gj in zip(recs, geoms):
             gid = rec["GEOID20"]
             ri = g2row.get(gid, -1)

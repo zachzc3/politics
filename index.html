@@ -302,6 +302,7 @@ async function route() {
   tableState.selKey = null;
   const v = p[0] || "national";
   Object.assign(state, {view: v, st: null, cty: null, met: null, prec: null});
+  if (v !== "chart") { chartMode(false); g.selectAll("*").remove(); }
   try {
     if (v === "state" && stateOfPo[p[1]]) { state.st = p[1]; return viewState(); }
     if (v === "county" && CTY[p[1]]) { state.cty = p[1]; state.st = ST[p[1].slice(0, 2)].properties.a; return await viewCounty(); }

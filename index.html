@@ -75,7 +75,7 @@ svg.bars .l50{stroke:#111;stroke-dasharray:2 3;stroke-width:1}
 svg.spec{display:block}
 svg.spec .hit{fill:transparent;cursor:pointer}
 svg.spec .b.on .line{filter:drop-shadow(0 0 4px rgba(255,255,255,.8))}
-svg.spec .lab{fill:#e8eaf0;font-size:11px;font-weight:600;pointer-events:none}
+svg.spec .lab{fill:#e8eaf0;font-size:11px;font-weight:600;pointer-events:none;stroke:#0b0f17;stroke-width:3px;paint-order:stroke}
 svg.spec .big{fill:rgba(255,255,255,.88);font-size:22px;font-weight:800;letter-spacing:.5px}
 svg.spec .arrow{fill:#e8eaf0;font-size:12px;font-weight:600}
 svg.spec .axis{stroke:rgba(255,255,255,.18)}
@@ -910,7 +910,7 @@ function drawSpectrum(rows) {   // rows in left-to-right order
     const x = pad + (i + 0.5) * slot, side = ly.size % 2, L = lastX[side];
     let lv = 0; while (L[lv] != null && x - L[lv] < 78) lv++;
     L[lv] = x;
-    ly.set(r.key, side ? Math.min(Hc - 30, mid + hOf(r) + 14 + lv * 13) : Math.max(86, mid - hOf(r) - 7 - lv * 13));
+    ly.set(r.key, side ? Math.min(Hc - 30 - lv * 13, mid + hOf(r) + 14 + lv * 13) : Math.max(86 + lv * 13, mid - hOf(r) - 7 - lv * 13));
   });
   bars.filter(r => top10.has(r.key)).append("text").attr("class", "lab").attr("text-anchor", "middle")
     .attr("y", r => ly.get(r.key)).text(r => shortMetro(r.n).split(",")[0]);

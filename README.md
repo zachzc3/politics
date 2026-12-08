@@ -1,0 +1,63 @@
+# 2024 presidential election results
+
+An interactive map of the 2024 U.S. presidential election, from the whole country down to single precincts.
+Live page: https://zachzc3.github.io/politics/
+
+- **National:** a state map (or every county) with the electoral-vote count, the popular vote and a sortable state table.
+  Switch the colors between the 2024 margin and the shift since 2020.
+- **State:** click a state to see its counties (Alaska: its 40 state house districts, which is how it counts votes),
+  with a county table and links to the state's metro areas.
+- **County:** click a county to see its precincts on the map and every reporting unit in the table.
+- **Precinct:** click a precinct (on the map or in the table) for its result, with the rest of the county dimmed around it.
+- **Metro:** every metropolitan (and, if you like, micropolitan) area, built from its counties, with a table and a
+  county map of each.
+- Hover anything for vote counts, shares and the margin; the search box jumps to any state, county or metro.
+  Each view has its own URL (`#/state/PA`, `#/county/42101`, `#/metro/35620`, `#/precinct/PA/123`).
+
+## Data sources and licenses
+
+| What | Source | License |
+| --- | --- | --- |
+| State totals | MIT Election Data + Science Lab (MEDSL), `2024-president-state.csv` from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official); the same data are published on Harvard Dataverse, [U.S. President Precinct-Level Returns 2024](https://doi.org/10.7910/DVN/XDJYKC) | CC0 1.0 |
+| County results 2024 and 2020 | Tony McGovern, [US_County_Level_Election_Results_08-24](https://github.com/tonmcg/US_County_Level_Election_Results_08-24) | MIT |
+| Precinct results | MEDSL 2024 precinct returns, per-state files from [MEDSL/2024-elections-official](https://github.com/MEDSL/2024-elections-official) (Dataverse: [doi:10.7910/DVN/XDJYKC](https://doi.org/10.7910/DVN/XDJYKC)) | CC0 1.0 |
+| Precinct shapes | U.S. Census Bureau, 2020 TIGER/Line voting districts (`tl_2020_SS_vtd20`) | Public domain (U.S. government work) |
+| State, county and Alaska house-district shapes | U.S. Census Bureau cartographic boundary files: `cb_2024_us_state_500k`, `cb_2024_us_county_500k`, `cb_2024_02_sldl_500k` | Public domain |
+| Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
+| Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
+
+Maps are drawn with [D3](https://d3js.org) and [topojson-client](https://github.com/topojson/topojson-client) (both ISC).
+VoteHub's 2024 map was a design reference only; no VoteHub data or code is used.
+
+## How the precinct map is made (and its limits)
+
+No openly licensed 2024 precinct boundary file covers the country (VEST has not released 2024; the NYT precinct map
+is not licensed for reuse). So precinct returns (2024) are drawn on the Census Bureau's 2020 voting districts:
+
+- Precinct names and codes are matched to voting districts county by county (town by town in New England,
+  Wisconsin and Alaska), one to one, strongest key first: exact name, compact code, loose name + number,
+  numeric code. Precincts that do not match are still in the county's precinct table (shown in gray text), and
+  voting districts without a match are drawn gray. The county page shows how much of the vote is on the map.
+- How well this works depends on how much a state renumbered its precincts since 2020: from about 95% of votes
+  mapped (Maryland, Minnesota, South Carolina, New Hampshire, D.C.) to almost none (Michigan, New York, Missouri,
+  whose 2020 districts use codes that the 2024 returns do not).
+  `data/p/index.json` lists the share for every state.
+- California, Hawaii and Oregon have no voting-district file on this site (Hawaii and Oregon have none in the 2020
+  release; the Census server refused California's), so their precincts are listed but not mapped.
+- MEDSL notes: Louisiana reports early votes only by parish, so its precinct numbers leave them out; some
+  Indiana and New Jersey county files double-report batches. County and state numbers come from the county and
+  state files, not from the precincts, so they are not affected.
+- Connecticut's county level is its nine planning regions. Precincts are placed in a region by the location of
+  their voting district (or their town).
+
+## Rebuilding
+
+Downloads go in their own folders outside the repo; every script reads them with `python -I` and takes paths as
+arguments. Needs Python 3.11 with `shapely`, `pyshp`, `topojson` and `openpyxl`.
+
+```
+python -I scripts/extract_medsl.py <dl>/dl_medsl <dl>/pres_rows.json          # unzipped MEDSL files in <dl>/dl_medsl/x/<st>/
+python -I scripts/build_base.py <dl> <dl>/pres_rows.json .                   # data/geo.json, data/results.json
+python -I scripts/build_precincts.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_tiger/county500.zip .   # data/p/<ST>.json
+python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd        # match rates only
+```

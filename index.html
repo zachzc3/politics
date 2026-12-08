@@ -853,7 +853,7 @@ function viewChart() {
       : "Each line is a metro area, ordered from most Harris (left) to most Trump (right); the background changes color where the two-party vote crosses 50%. ") +
       "Line height grows with population; the ten largest are labeled. Hover for results, click to open; + and − stretch the chart.");
     d3.select("#legend").html("");
-    drawSpectrum(sorted.slice().reverse());
+    drawSpectrum(state.chartSort === "shift" ? sorted.slice().reverse() : sorted);
   } else {
     d3.select("#mapnote").text(`Metropolitan areas${state.chartSort === "pop" ? ", largest first" : state.chartSort === "margin" ? ", most Harris first" : ", biggest shift toward Trump first"}. ` +
       "Bar depth is proportional to population (Census 2024 estimate); shares are of the two-party vote. The black tick is the 2020 result (Biden vs Trump). Use + and − to resize; click a bar for the metro.");
@@ -862,7 +862,7 @@ function viewChart() {
   }
   const R = d3.sum(list, x => x.R), D = d3.sum(list, x => x.D), T = d3.sum(list, x => x.T);
   const p = list.every(x => x.p) ? [0, 1, 2].map(i => d3.sum(list, x => x.p[i])) : null;
-  setResult(`${SETS[state.chartSet]} metro areas`, `${fmt(list.length)} areas · ${fmt(d3.sum(list, x => x.pop))} people · ${pct(T / RES.us.T)} of all votes`, {R, D, T, p});
+  setResult(state.chartSet === "all" ? "All metro areas" : `${SETS[state.chartSet]} metro areas`, `${fmt(list.length)} areas · ${fmt(d3.sum(list, x => x.pop))} people · ${pct(T / RES.us.T)} of all votes`, {R, D, T, p});
   table(`Metro areas (${fmt(list.length)})`, list, {first: "Metro area", sort: "pop",
     extraCols: [{k: "pop", t: "Population", f: r => fmt(r.pop), v: r => r.pop}], onClick: r => go("#/metro/" + r.key)});
 }
@@ -892,8 +892,8 @@ function drawSpectrum(rows) {   // rows in left-to-right order
     defs.append("pattern").attr("id", "hatchW").attr("width", 14).attr("height", 6).attr("patternUnits", "userSpaceOnUse")
       .append("rect").attr("width", 14).attr("height", 2).attr("fill", "rgba(255,255,255,.35)");
   }
-  s.append("text").attr("class", "big").attr("x", 14).attr("y", Hc - 34).text(shift ? "SHIFTED LEAST" : "MOST HARRIS");
-  s.append("text").attr("class", "big").attr("x", Wc - 14).attr("y", Hc - 34).attr("text-anchor", "end").text(shift ? "SHIFTED MOST TO TRUMP" : "MOST TRUMP");
+  s.append("text").attr("class", "big").attr("x", 14).attr("y", 66).text(shift ? "SHIFTED LEAST" : "MOST HARRIS");
+  s.append("text").attr("class", "big").attr("x", Wc - 14).attr("y", 66).attr("text-anchor", "end").text(shift ? "SHIFTED MOST TO TRUMP" : "MOST TRUMP");
   const top10 = new Set(rows.slice().sort((a, b) => b.pop - a.pop).slice(0, 10).map(r => r.key));
   const bw = Math.max(1.2, Math.min(slot * 0.5, 14));
   const color = r => shift ? shiftColor(sh(r)) : marginColor(mg(r));

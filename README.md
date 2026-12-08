@@ -40,7 +40,8 @@ Live page: https://zachzc3.github.io/politics/
   closest in population, or a line of people 2 feet apart. The share of all votes cast is always shown beside the count.
 - **2024 Swingometer** (`swing.html`): five groups of voters (white without a degree, white with one, Black,
   Hispanic, Asian and other), each with a vote slider and a turnout slider, redrawing the electoral map, the popular
-  vote and a state table. It starts at the real 2024 result in every state; see "How this works" on the page.
+  vote and a state table, by state or by county. It starts at the real 2024 result in every state and county; see
+  "How this works" on the page.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
@@ -89,6 +90,7 @@ Live page: https://zachzc3.github.io/politics/
 | County populations 1790–2024, race and Hispanic origin 2000–2024, ACS 2020–24 sex, age, schooling and income (county panel, turnout) | Built in the site owner's [state-migration](https://github.com/zachzc3/state-migration) repo (`history.json`, `demog.json`, `social_cty.json`) from Census Bureau tables and Jonathan P. Schroeder, *Historical Population Estimates for 2010 U.S. States, Counties and Metro/Micro Areas, 1790–2010* (doi:10.13020/D6XW2H) | Census tables public domain; Schroeder CC BY 4.0 |
 | Swingometer: group votes | 2024 national exit poll (National Election Pool / Edison Research, as published by [NBC News](https://www.nbcnews.com/politics/2024-elections/exit-polls), CNN and CBS News; [Roper Center summary](https://ropercenter.cornell.edu/how-groups-voted-2024)) | Published percentages only |
 | Swingometer: citizens and turnout by group and state | Census Bureau, [Voting and Registration in the Election of November 2024](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-590.html) (CPS Tables 4b and 5); ACS 2020–24 5-year table C15002H (white non-Hispanic adults by education) | Public domain |
+| Swingometer: citizens by race for each county | Census Bureau, [CVAP special tabulation, ACS 2020–24](https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2024/2024-cvap/) (`County.csv`) | Public domain |
 | Swingometer: Maine and Nebraska districts | Wikipedia's "2024 United States presidential election in Maine/Nebraska" (from the Secretaries of State) | Public facts |
 | NBA arena capacities, aircraft carrier crew ("≈" chips) | Wikipedia, "List of National Basketball Association arenas" (CC BY-SA 4.0); [militarymachine.com](https://militarymachine.com/aircraft-carrier-crew-size) (about 5,000 aboard a deployed Nimitz-class carrier, from the Navy fact file) | Public facts |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
@@ -168,7 +170,7 @@ python -I scripts/build_tipping.py .                                      # data
 python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Alaska.wiki .   # Alaska statewide 1960-2020 (no county returns); then build_tipping
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
 python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: county and metro vote histories, populations, demographics; after the data/h files
-python -I scripts/build_swing.py <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat .   # data/swing.json
+python -I scripts/build_swing.py <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json
 python -I scripts/build_islands.py <dl>/ne_10m_admin_0_countries.geojson <dl>/ne_10m_admin_1_states_provinces.geojson .   # data/studio/islands.json
 # scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only

@@ -1,6 +1,6 @@
 """Data for the 2024 swingometer (swing.html): data/swing.json.
 
-Usage: python -I scripts/build_swing.py <vote04b_2024.xlsx> <acsdt5y2024-c15002h.dat> <site dir>
+Usage: python -I scripts/build_swing.py <vote04b_2024.xlsx> <acsdt5y2024-c15002h.dat> <site dir> <CVAP County.csv>
 
 Five groups of citizens 18 and over: white (non-Hispanic) without a four-year degree, white with one, Black, Hispanic,
 and Asian or other. For each state:
@@ -19,13 +19,18 @@ and Asian or other. For each state:
   gets one offset on the log-odds of Harris's two-party share (full strength for white voters, 0.8 for Hispanic and Asian
   or other, 0.4 for Black voters, whose vote varies less from state to state), solved so the state comes out exactly
   as it really voted; third-party shares are scaled the same way to match.
+Counties: citizens 18+ by race and Hispanic origin from the Census Bureau's CVAP special tabulation from the ACS
+2020-2024 5-year estimates (County.csv in https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2024/2024-cvap/
+CVAP_2020-2024_ACS_csv_files.zip; public domain), white citizens split by the county's C15002H degree share. Each county
+starts from its state's group turnout and vote, then gets one turnout factor, one third-party factor and one vote offset
+(same weights as above) so it comes out exactly as it really voted (county results as on the 2024 page).
 Maine's and Nebraska's districts (Wikipedia's state pages, from the Maine Secretary of State and Nebraska Secretary of State
 canvasses) move with their state's two-party margin.
 """
 import json, math, os, sys
 import openpyxl
 
-CPS, ACS, SITE = sys.argv[1:4]
+CPS, ACS, SITE, CVAP = sys.argv[1:5]
 RES = json.load(open(os.path.join(SITE, "data", "results.json"), encoding="utf8"))
 GROUPS = [["wnc", "White, no college degree"], ["wc", "White, college graduate"], ["b", "Black"], ["h", "Hispanic or Latino"], ["ao", "Asian and other"]]
 EXIT = {"wnc": (0.32, 0.66, 0.38), "wc": (0.53, 0.45, 0.33), "b": (0.86, 0.13, 0.11), "h": (0.51, 0.46, 0.11), "ao": (0.48, 0.475, 0.06)}   # Harris, Trump, share of voters
@@ -49,11 +54,12 @@ for row in ws.iter_rows(values_only=True):
 missing = [n for n in name_to_fips if n not in cps and n != "DISTRICT OF COLUMBIA"]
 assert not [n for n in missing if n != "DIST. OF COL."], missing
 
-col = {}
+col, ccol = {}, {}
 for line in open(ACS, encoding="latin1"):
-    if line.startswith("0400000US"):
+    if line.startswith("0400000US") or line.startswith("0500000US"):
         p = line.split("|")
-        col[p[0][-2:]] = (int(p[11]) + int(p[21])) / int(p[1])   # E006 + E011 over E001
+        if int(p[1]) <= 0: continue
+        (col if p[0][:3] == "040" else ccol)[p[0][9:]] = (int(p[11]) + int(p[21])) / int(p[1])   # E006 + E011 over E001
 
 
 def rows(st):
@@ -102,7 +108,39 @@ for st, f in sorted(name_to_fips.items(), key=lambda x: x[1]):
     hs = [(1 - oo) * sig(l + WEIGHT[g] * dlt) for oo, l, (g, _) in zip(o, L, GROUPS)]
     out[f] = {"po": s["po"], "n": s["n"], "ev": s["ev"], "c": [round(x) for x in cit], "t": [round(x, 4) for x in t],
               "h": [round(x, 4) for x in hs], "o": [round(x, 4) for x in o], "off": round(dlt, 3), "R": s["R"], "D": s["D"], "T": T}
-json.dump({"groups": [{"k": g, "n": n, "exit": EXIT[g]} for g, n in GROUPS], "states": out,
+import csv
+cv = {}
+for r in csv.DictReader(open(CVAP, encoding="latin1")):
+    cv.setdefault(r["geoid"][-5:], {})[int(r["lnnumber"])] = float(r["cvap_est"])
+cty, skipped = {}, []
+for f, c in RES["counties"].items():
+    st = out.get(f[:2]); x = cv.get(f)
+    if not st or not x or not c.get("T") or f.startswith("02"):   # Alaska reports by house district, not borough
+        skipped.append(f); continue
+    tot, wnh, blk, hsp = x[1], x[7], x[5], x[13]
+    fc = ccol.get(f, col[f[:2]])
+    cit = [wnh * (1 - fc), wnh * fc, blk, hsp, max(0, tot - wnh - blk - hsp)]
+    T, D, O = c["T"], c["D"], c["T"] - c["R"] - c["D"]
+    k = 1.0
+    for _ in range(40):
+        V = sum(ci * min(0.98, t * k) for ci, t in zip(cit, st["t"]))
+        if V <= 0: break
+        k = min(50.0, k * T / V)
+    votes = [ci * min(0.98, t * k) for ci, t in zip(cit, st["t"])]
+    if sum(votes) <= 0:
+        skipped.append(f); continue
+    base_o = sum(v * o for v, o in zip(votes, st["o"]))
+    ko = O / base_o if base_o else 1
+    o = [min(0.5, x * ko) for x in st["o"]]
+    L = [logit(h / (1 - oo)) for h, oo in zip(st["h"], st["o"])]
+    lo, hi = -10.0, 10.0
+    for _ in range(80):
+        dlt = (lo + hi) / 2
+        Hh = sum(v * (1 - oo) * sig(l + WEIGHT[g] * dlt) for v, oo, l, (g, _) in zip(votes, o, L, GROUPS))
+        lo, hi = (dlt, hi) if Hh < D else (lo, dlt)
+    cty[f] = [round(x) for x in cit] + [round(k, 4), round(ko, 3), round(dlt, 3)]
+print("counties", len(cty), "skipped", len(skipped), skipped[:12])
+json.dump({"groups": [{"k": g, "n": n, "exit": EXIT[g], "w": WEIGHT[g]} for g, n in GROUPS], "states": out, "counties": cty,
            "districts": DISTRICTS}, open(os.path.join(SITE, "data", "swing.json"), "w", encoding="utf8"), separators=(",", ":"))
 
 # check: the baseline reproduces 2024, and how the national groups come out

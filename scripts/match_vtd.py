@@ -217,8 +217,7 @@ def wisconsin_wards(d, recs, out):
         m = re.match(r"^(.*?) - ?([CTV])? ?(\d+)$", rec["NAME20"].strip(), re.I)
         if m:
             town, typ, w = " ".join(toks(m.group(1))), (m.group(2) or "").upper(), int(m.group(3))
-            ix[(town, typ, w)].add(rec["GEOID20"])
-            ix[(town, "", w)].add(rec["GEOID20"])
+            ix[(town, typ, w)].add(rec["GEOID20"])  # typ "" only when the 2020 name gives no C/T/V
     for i, x in enumerate(d["rows"]):
         if i in out:
             continue

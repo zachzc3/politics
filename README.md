@@ -20,6 +20,8 @@ Live page: https://zachzc3.github.io/politics/
   Thurmond 1948, Wallace 1968) show in purple; before 1868 each year lists its own candidates and colors.
   Click a state for its county table (`#/history/1932/Iowa`). Each year (and 2024) names its tipping-point state and
   the fewest voters who, switching sides in the right states, would have elected the runner-up (from 1804 on).
+- Vote leads and swing counts carry a "≈" chip: click it to see the number as the nearest-sized U.S. stadium
+  ("99.92% of Bryant–Denny Stadium"), full Boeing 747s, or the county closest in population.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, change any state's electoral
@@ -55,6 +57,7 @@ Live page: https://zachzc3.github.io/politics/
 | County results 1788–1864 (Past Elections) | [A New Nation Votes](https://elections.lib.tufts.edu/) (Tufts University; elector returns by county, mirrored at [github.com/mapping-elections/nnv-xml](https://github.com/mapping-elections/nnv-xml)), preferred through 1824; the "Results by county" tables of Wikipedia's state-by-state election pages after | CC0 1.0 (NNV); CC BY-SA 4.0 (Wikipedia) |
 | Statewide results and electoral votes 1788–1864 | Infoboxes of Wikipedia's "<year> United States presidential election in <state>" pages, with a few electoral votes they omit taken from the national pages (`EV_FIX` in `scripts/build_early.py`) | CC BY-SA 4.0 |
 | Electoral votes by state 1868–2020, House seats by census (Make Your Own) | Wikipedia's national election pages ("Results by state") and "United States congressional apportionment" | CC BY-SA 4.0 |
+| Stadium capacities, Boeing 747 seating (the "≈" chips) | Wikipedia, "List of U.S. stadiums by capacity" and "Boeing 747" (747-400 typical load, 416) | CC BY-SA 4.0 |
 | County results 1868–2020 (Past Elections) | Javier Algara and Isaac Amlani, county-level presidential returns 1868–2020 ([Harvard Dataverse, doi:10.7910/DVN/DGUMFI](https://doi.org/10.7910/DVN/DGUMFI)); Democratic, Republican and total votes per county, so third parties are one "other" column. No Alaska county returns. | CC0 1.0 |
 | Historical county and state boundaries to 2000 (Past Elections) | Newberry Library, [Atlas of Historical County Boundaries](https://digital.newberry.org/ahcb/) (`US_AtlasHCB_Counties_Gen001`, `US_AtlasHCB_StateTerr_Gen001`); 2004–2020 use the Census Bureau 2024 county file, with Connecticut's old counties and Bedford city, VA from the atlas | Free to reuse for any lawful purpose (Newberry); CC0 via the Library of Congress |
 | King County, WA precinct results | King County Elections, [November 2024 General Election Final Precinct Results](https://data.kingcounty.gov/d/uuda-pmuy) (MEDSL files the whole county as one row) | Public domain |
@@ -136,6 +139,7 @@ python -I scripts/build_early.py <dl>/early.json <ahcb counties .shp> <ahcb stat
 python -I scripts/parse_apportionment.py <dl>/dl_wiki/apportionment.html <dl>/apport.json
 python -I scripts/parse_natev.py data/h/index.json <dl>/dl_wiki/natr <dl>/natev.json   # natr: nat_<year>.html national pages, 1868-2020
 python -I scripts/build_studio.py <dl>/apport.json . <dl>/natev.json   # data/studio/<year>.json and index.json; after the data/h files
+python -I scripts/build_fun.py <dl>/dl_fun/stadiums.html .   # data/fun.json: stadium capacities (Wikipedia list) and 747 seating
 python -I scripts/build_tipping.py .                                      # data/h/tipping.json: tipping-point states and swing voters; after build_studio
 # scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only

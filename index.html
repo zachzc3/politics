@@ -38,6 +38,9 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .need{color:var(--muted);font-size:12px;text-align:center}
 .tiprow{grid-column:1/-1;color:var(--muted);font-size:12.5px;text-align:center;margin-top:-4px}
 .tiprow b{color:var(--ink)}
+.fun{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:0 8px;font:inherit;font-size:11.5px;color:var(--ink);cursor:pointer;white-space:nowrap;vertical-align:1px}
+.fun:hover{border-color:#bbb}
+.rrow.fl{grid-template-columns:1fr;color:var(--muted);font-size:12px}
 .tiprow span[title]{border-bottom:1px dotted #aaa;cursor:help}
 /* nav */
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
@@ -210,6 +213,7 @@ footer li{margin:3px 0}
     <li><b>Past elections (1868–2020):</b> county returns from Javier Algara and Isaac Amlani's county-level presidential returns (Harvard Dataverse, <a href="https://doi.org/10.7910/DVN/DGUMFI">doi:10.7910/DVN/DGUMFI</a>, CC0), which give Democratic, Republican and total votes, so all other candidates are one "other" column; there are no Alaska county returns. Counties are drawn as they stood on each Election Day, from the Newberry Library's <a href="https://digital.newberry.org/ahcb/">Atlas of Historical County Boundaries</a> (through 2000; free to reuse) and Census Bureau shapes after. National popular-vote figures there are sums of the county returns, so they can differ slightly from official totals; electoral votes are as cast.</li>
     <li><b>Past elections (1788–1864):</b> county returns from <a href="https://elections.lib.tufts.edu/">A New Nation Votes</a> (Tufts University, CC0) through 1824 and from the county tables of Wikipedia's state election pages (CC BY-SA 4.0) after; statewide results and electoral votes from those pages' infoboxes. County returns survive for only some states each year; the rest show their statewide result, faded. Counties and states are drawn as they stood on each Election Day.</li>
     <li><b>Tipping point and swing voters:</b> the tipping-point state is the one whose electoral votes put the winner over the top, counting the winner's states from safest to closest. The swing figure is the fewest voters who, switching from a state's leader to the runner-up, would have given the runner-up a majority of electoral votes, found exactly over the states that chose electors by popular vote (Maine and Nebraska's district electors stay as cast). Before 1868 statewide totals are incomplete in places, and 1868–2020 count all third parties as one "other".</li>
+    <li><b>"≈" comparisons:</b> click one to switch between stadiums (the nearest in size, from Wikipedia's "List of U.S. stadiums by capacity", CC BY-SA 4.0), full Boeing 747s (416 passengers, the 747-400's typical load per Wikipedia's "Boeing 747") and the county closest in population (Census Bureau 2024 estimates).</li>
     <li><b>Make Your Own:</b> starts from each year's real result, with electoral votes by state from Wikipedia's national election pages and House seats from its "United States congressional apportionment" table (both CC BY-SA 4.0).</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
@@ -221,7 +225,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=20261210a";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=20261210b";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -306,6 +310,7 @@ async function load() {
   [GEO, RES] = await Promise.all([d3.json("data/geo.json" + DV), d3.json("data/results.json" + DV)]);
   PIDX = await d3.json("data/p/index.json" + DV).catch(() => ({}));
   TIP = await d3.json("data/h/tipping.json" + DV).catch(() => ({}));
+  FUN = await d3.json("data/fun.json" + DV).catch(() => null);
   for (const f of feats(GEO, GEO.objects.states)) { f.id = f.properties.i; ST[f.id] = f; stateOfPo[f.properties.a] = f.id; }
   for (const f of feats(GEO, GEO.objects.counties)) { f.id = f.properties.i; CTY[f.id] = f; }
   for (const f of feats(GEO, GEO.objects.metros)) { f.id = f.properties.i; MET[f.id] = f; }
@@ -315,7 +320,44 @@ async function load() {
   window.addEventListener("hashchange", route);
   route();
 }
-let STATE_MESH, TIP = {};
+let STATE_MESH, TIP = {}, FUN = null;
+// ---------- "≈" chips: a vote count as stadiums, Boeing 747s or a county's population; click to cycle ----------
+const FUN_MODES = ["stadium", "747", "county"];
+let funMode = (() => { try { return localStorage.getItem("funMode") || "stadium"; } catch (e) { return "stadium"; } })();
+function funText(n) {
+  if (!FUN || !n) return "";
+  const p = x => (x >= 0.9 && x <= 1.1 ? (x * 100).toFixed(2) : x < 0.1 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
+  const times = x => (x < 10 ? x.toFixed(1) : fmt(Math.round(x))) + "×";
+  const S = FUN.stadiums;
+  if (funMode === "747" || (funMode === "stadium" && n < S[S.length - 1][1] / 2)) {   // too few for any stadium
+    const k = n / FUN.b747;
+    return k < 1 ? `${p(k)} of a full Boeing 747` : `${k < 10 ? k.toFixed(1) : fmt(Math.round(k))} full Boeing 747s`;
+  }
+  if (funMode === "county") {
+    let best = null, bd = Infinity;
+    for (const [id, c] of Object.entries(RES.counties)) {
+      if (!c.pop) continue;
+      const d = Math.abs(Math.log(c.pop / n));
+      if (d < bd) { bd = d; best = [c, id]; }
+    }
+    const [c, id] = best, st = RES.states[id.slice(0, 2)], r = n / c.pop, where = `${c.n}, ${st ? st.po : ""} (pop. ${fmt(c.pop)})`;
+    return r > 0.97 && r < 1.03 ? `everyone in ${where}` : r < 1 ? `${p(r)} of everyone in ${where}` : `${times(r)} everyone in ${where}`;
+  }
+  const big = S[0], nm = s => s[0];
+  if (n > big[1] * 1.1) return `${times(n / big[1])} ${nm(big)} (${fmt(big[1])})`;
+  let s = S[0];
+  for (const x of S) if (Math.abs(x[1] - n) < Math.abs(s[1] - n)) s = x;
+  return `${p(n / s[1])} of ${nm(s)}, ${s[2]} (${fmt(s[1])})`;
+}
+function funChip(n) { return FUN && n ? `<button class="fun" data-n="${n}" title="Click for another comparison">≈ ${funText(n)}</button>` : ""; }
+document.addEventListener("click", ev => {
+  const b = ev.target.closest && ev.target.closest(".fun");
+  if (!b) return;
+  ev.stopPropagation();
+  funMode = FUN_MODES[(FUN_MODES.indexOf(funMode) + 1) % FUN_MODES.length];
+  try { localStorage.setItem("funMode", funMode); } catch (e) {}
+  document.querySelectorAll(".fun").forEach(el => el.textContent = "≈ " + funText(+el.dataset.n));
+}, true);
 // the state that put the winner over the top, and the fewest voters who could have flipped the result
 // (scripts/build_tipping.py: switching from a state's leader to the runner-up, cheapest set of states that wins)
 function tipRow(y, names) {
@@ -328,7 +370,7 @@ function tipRow(y, names) {
     ? ` (${last(names[t.w])} +${(t.tp.m * 100).toFixed(t.tp.m < 0.001 ? 3 : t.tp.m < 0.01 ? 2 : 1)})` : " (electors chosen by the legislature)"));
   if (t.sw) {
     const st = t.sw.st, shown = st.length > 4 ? [...st.slice(0, 3).map(d => d[0]), `${st.length - 3} more states`] : st.map(d => d[0]);
-    parts.push(`<span title="${st.map(([n, c]) => `${n}: ${fmt(c)}`).join("&#10;")}"><b>${fmt(t.sw.n)}</b> voters switching in ${andList(shown)}</span> would have elected <b>${names[t.r]}</b>`);
+    parts.push(`<span title="${st.map(([n, c]) => `${n}: ${fmt(c)}`).join("&#10;")}"><b>${fmt(t.sw.n)}</b> voters switching in ${andList(shown)}</span> would have elected <b>${names[t.r]}</b> ${funChip(t.sw.n)}`);
   }
   return parts.length ? `<div class="tiprow">${parts.join(" · ")}</div>` : "";
 }
@@ -424,6 +466,7 @@ function setResult(title, meta, r, extraHTML) {
     <div class="split"><div style="width:${r.D / r.T * 100}%;background:var(--dem)"></div><div style="width:${O / r.T * 100}%;background:#c9c5bc"></div><div style="width:${r.R / r.T * 100}%;background:var(--rep)"></div></div>
     ${row(C.rf, r.R, "var(--rep)", w === "R")}${row(C.df, r.D, "var(--dem)", w === "D")}${row(C.o ? C.o + " and others" : "Other", O, C.o ? "var(--oth)" : "#a9a59c", w === "O")}
     <div class="rrow" style="grid-template-columns:1fr auto"><span>Margin <b class="marg ${w}">${mtxt(m)}</b>${s != null ? ` · shift since ${C.prev} <b>${stxt(s)}</b>` : ""}</span><span class="v">${fmt(r.T)} total</span></div>
+    <div class="rrow fl"><span>Lead of ${fmt(Math.abs(r.R - r.D))} votes ${funChip(Math.abs(r.R - r.D))}</span></div>
     ${extraHTML || ""}`);
 }
 
@@ -936,7 +979,8 @@ function histResult(title, meta, r, e, extraHTML) {
   el.html(`<h3>${title}</h3><div class="meta">${meta}</div>
     <div class="split">${rk.map(([x, i]) => `<div style="width:${x / r.T * 100}%;background:${e.c[i].col}"></div>`).join("")}</div>
     ${rk.map(([x, i], j) => `<div class="rrow"><span class="sw" style="background:${e.c[i].col}"></span><span>${e.c[i].n}${e.c[i].p ? ` <span class="s">(${e.c[i].p})</span>` : ""}${j === 0 ? `<span class="win" style="background:${e.c[i].col}">WIN</span>` : ""}</span><span class="v">${fmt(x)}</span><span class="p">${pct(x / r.T)}</span></div>`).join("")}
-    <div class="rrow" style="grid-template-columns:1fr auto"><span>Lead ${leadTxt(r, e)}</span><span class="v">${fmt(r.T)} total</span></div>${extraHTML || ""}`);
+    <div class="rrow" style="grid-template-columns:1fr auto"><span>Lead ${leadTxt(r, e)}</span><span class="v">${fmt(r.T)} total</span></div>
+    ${rk.length > 1 ? `<div class="rrow fl"><span>Lead of ${fmt(rk[0][0] - rk[1][0])} votes ${funChip(rk[0][0] - rk[1][0])}</span></div>` : ""}${extraHTML || ""}`);
 }
 function histSummary(e) {
   const tot = d3.sum(e.ev), need = Math.floor(tot / 2) + 1, T = d3.sum(e.pv);

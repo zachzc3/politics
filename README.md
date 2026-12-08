@@ -72,6 +72,12 @@ county election offices and OpenElections and checks the totals against the cert
 D.C. still uses the older method: MEDSL 2024 precinct returns (CC0) matched by name and code to the Census
 Bureau's 2020 voting districts (`scripts/build_precincts.py` and `scripts/match_vtd.py`).
 
+The national precinct map (National → Precincts, or the Precinct tab from the national view) uses
+`data/p/us.json`, built from the per-state files by `scripts/build_national.py`: every outline simplified to about
+400 m and snapped to a 0.0005° grid (about 5 MB gzipped for 179,000 precincts). The page draws it on a canvas, one
+fill per 1-point margin band, and loads a state's own file for a precinct's name and votes on hover. Exact
+boundaries are on the county and precinct pages.
+
 County and state numbers come from the county and state files (tonmcg, MEDSL), not from the precincts.
 Connecticut's county level is its nine planning regions.
 
@@ -90,5 +96,6 @@ python -I scripts/build_precincts.py --cousub <dl>/dl_cousub/national_cousub2020
 # dl_ca: the Statewide Database srprec_<county>_g24_v01.geojson.zip files; dl_wa: the SoS 2024 statewide zip
 python -I scripts/build_rdh.py <dl>/dl_rdh <dl>/dl_tiger/county500.zip <dl>/pres_rows.json . [ST ...]   # RDH states; run after build_precincts.py (it overwrites those states)
 # <dl>/dl_rdh: the Redistricting Data Hub's 2024 general precinct zips, one per state, as downloaded (sign-in needed)
+python -I scripts/build_national.py .                                             # data/p/us.json, after the state files
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

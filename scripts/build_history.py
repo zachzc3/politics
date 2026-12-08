@@ -132,6 +132,8 @@ def build(y):
     feats, st = [], collections.defaultdict(lambda: [0, 0, 0])
     res = {}
     for f, s, n, R, D, O in rows[y]:
+        if f == "29189" and O > 1000 and O == R + D:   # the source repeats the two-party total as "other" (St. Louis County, MO, 1888-2016)
+            O = 0
         a = st[s]; a[0] += R; a[1] += D; a[2] += O
         if f:
             res[f] = (s, n, R, D, O)

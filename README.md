@@ -4,10 +4,18 @@ An interactive map of the 2024 U.S. presidential election, from the whole countr
 Live page: https://zachzc3.github.io/politics/
 
 - **National:** a state map (or every county) with the electoral-vote count, the popular vote and a sortable state table.
-  Switch the colors between the 2024 margin and the shift since 2020.
+  Switch the colors between the 2024 margin, the shift since 2020 and turnout; the States map writes each state's
+  electoral votes on it (split states as R·D).
+- **Turnout** (2024 and Past Elections): votes cast per 100 residents of all ages, from census populations (straight
+  lines between censuses). It is not the share of eligible voters, which isn't known for most years and counties, so
+  places with many children or non-citizens (and, before 1920, every state without women's suffrage) read lower.
+  Counties from 1900 on (earlier county populations are estimates within today's county lines); states every year.
 - **State:** click a state to see its counties (Alaska: its 40 state house districts, which is how it counts votes),
   with a county table and links to the state's metro areas.
-- **County:** click a county to see its precincts on the map and every reporting unit in the table.
+- **County:** click a county to see its precincts on the map and every reporting unit in the table, plus its story:
+  how it voted in every election since it existed (the winner each year and the Republican-minus-Democratic margin),
+  turnout over time, its population at every census, race and Hispanic origin in 2000 and 2024, and median age,
+  household income and schooling (ACS 2020–24). Clicking a county in Past Elections shows the same panel.
 - **Precinct:** click a precinct (on the map or in the table) for its result, with the rest of the county dimmed around it.
 - **Metro:** every metropolitan (and, if you like, micropolitan) area, built from its counties, with a table and a
   county map of each.
@@ -18,7 +26,8 @@ Live page: https://zachzc3.github.io/politics/
   chose the electors. Step through the years with ◀ ▶, the slider or the arrow keys; color by margin or by the
   shift from the previous election; counties carried by a third party (Weaver 1892, Roosevelt 1912, La Follette 1924,
   Thurmond 1948, Wallace 1968) show in purple; before 1868 each year lists its own candidates and colors.
-  Switch between counties and states, and add "what if" changes (proposed states that never happened, bigger states, a
+  Switch between counties, states and metros (today's 387 metro areas, each added up from its counties by county code,
+  with a chart of how it voted in every election), and add "what if" changes (proposed states that never happened, bigger states, a
   smaller country) to see how their counties voted and how the electoral college would have come out, with the House
   re-apportioned by the Census Bureau's Huntington–Hill method. The States view labels each state's electoral votes. Alaska, which has no counties, shows its statewide result.
   Click a state for its county table (`#/history/1932/Iowa`). Each year (and 2024) names its tipping-point state and
@@ -64,7 +73,7 @@ Live page: https://zachzc3.github.io/politics/
 | Statewide results and electoral votes 1788–1864 | Infoboxes of Wikipedia's "<year> United States presidential election in <state>" pages, with a few electoral votes they omit taken from the national pages (`EV_FIX` in `scripts/build_early.py`) | CC BY-SA 4.0 |
 | Electoral votes by state 1868–2020, House seats by census (Make Your Own) | Wikipedia's national election pages ("Results by state") and "United States congressional apportionment" | CC BY-SA 4.0 |
 | Stadium capacities, Boeing 747 seating (the "≈" chips) | Wikipedia, "List of U.S. stadiums by capacity", "List of indoor arenas in the United States" and "Boeing 747" (747-400 typical load, 416) | CC BY-SA 4.0 |
-| County results 1868–2020 (Past Elections) | Javier Algara and Isaac Amlani, county-level presidential returns 1868–2020 ([Harvard Dataverse, doi:10.7910/DVN/DGUMFI](https://doi.org/10.7910/DVN/DGUMFI)); Democratic, Republican and total votes per county, so third parties are one "other" column. No Alaska county returns. | CC0 1.0 |
+| County results 1868–2020 (Past Elections) | Javier Algara and Isaac Amlani, county-level presidential returns 1868–2020 (St. Louis County, MO, whose "other" column repeats the two-party total in 1888–2016, has it set to zero; [Harvard Dataverse, doi:10.7910/DVN/DGUMFI](https://doi.org/10.7910/DVN/DGUMFI)); Democratic, Republican and total votes per county, so third parties are one "other" column. No Alaska county returns. | CC0 1.0 |
 | Historical county and state boundaries to 2000 (Past Elections) | Newberry Library, [Atlas of Historical County Boundaries](https://digital.newberry.org/ahcb/) (`US_AtlasHCB_Counties_Gen001`, `US_AtlasHCB_StateTerr_Gen001`); 2004–2020 use the Census Bureau 2024 county file, with Connecticut's old counties and Bedford city, VA from the atlas | Free to reuse for any lawful purpose (Newberry); CC0 via the Library of Congress |
 | King County, WA precinct results | King County Elections, [November 2024 General Election Final Precinct Results](https://data.kingcounty.gov/d/uuda-pmuy) (MEDSL files the whole county as one row) | Public domain |
 | Alaska precinct shapes | Alaska Division of Elections via Department of Commerce (DCCED/DCRA), [Alaska Election Precincts](https://maps.commerce.alaska.gov/server/rest/services/Govt_Related/Govt_House_and_Senate_Districts/MapServer/4) (2022 redistricting precincts) | No license stated |
@@ -73,6 +82,7 @@ Live page: https://zachzc3.github.io/politics/
 | State, county and Alaska house-district shapes | U.S. Census Bureau cartographic boundary files: `cb_2024_us_state_500k`, `cb_2024_us_county_500k`, `cb_2024_02_sldl_500k` | Public domain |
 | Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
 | Populations (metros, counties, states) | Census Bureau Vintage 2024 population estimates, `cbsa-est2024-alldata.csv` and `co-est2024-alldata.csv` (July 1, 2024; 2023 CBSA delineations), added by `scripts/add_metro_pop.py` | Public domain |
+| County populations 1790–2024, race and Hispanic origin 2000–2024, ACS 2020–24 sex, age, schooling and income (county panel, turnout) | Built in the site owner's [state-migration](https://github.com/zachzc3/state-migration) repo (`history.json`, `demog.json`, `social_cty.json`) from Census Bureau tables and Jonathan P. Schroeder, *Historical Population Estimates for 2010 U.S. States, Counties and Metro/Micro Areas, 1790–2010* (doi:10.13020/D6XW2H) | Census tables public domain; Schroeder CC BY 4.0 |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
 
 Maps are drawn with [D3](https://d3js.org) and [topojson-client](https://github.com/topojson/topojson-client) (both ISC).
@@ -149,6 +159,7 @@ python -I scripts/build_fun.py <dl>/dl_fun/stadiums.html . <dl>/dl_fun/arenas.ht
 python -I scripts/build_tipping.py .                                      # data/h/tipping.json: tipping-point states and swing voters; after build_studio
 python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Alaska.wiki .   # Alaska statewide 1960-2020 (no county returns); then build_tipping
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
+python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: county and metro vote histories, populations, demographics; after the data/h files
 python -I scripts/build_islands.py <dl>/ne_10m_admin_0_countries.geojson <dl>/ne_10m_admin_1_states_provinces.geojson .   # data/studio/islands.json
 # scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only

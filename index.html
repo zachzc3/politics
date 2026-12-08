@@ -117,6 +117,27 @@ svg.map path.propline{fill:none;stroke:#1d1f24;stroke-width:1.6;stroke-dasharray
 .propsel{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:12px;padding:3px 6px;margin-left:6px}
 .hyp{grid-column:1/-1;margin-top:8px;padding:7px 10px;border:1px dashed #1d1f24;border-radius:8px;font-size:13px;text-align:center}
 .hyp .s{color:var(--muted)}
+.cpanel{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.cpanel .s,.demo .s{color:var(--muted);font-size:11.5px}
+.cpanel .ttl{font-weight:700;font-size:13px}
+svg.trend{width:100%;height:auto;display:block;margin:4px 0}
+svg.trend .lab{font-size:8.5px;fill:var(--muted)}
+svg.trend .lab.r{fill:var(--rep)} svg.trend .lab.d{fill:var(--dem)} svg.trend .lab.ax{text-anchor:middle}
+svg.trend .zero{stroke:#cfccc5;stroke-width:.7}
+svg.trend .mline{fill:none;stroke:#8d8980;stroke-width:1}
+svg.trend .tline{fill:none;stroke:#155e4b;stroke-width:1.2}
+svg.trend .tdot{fill:#155e4b}
+.demo{margin-top:10px}
+.drow{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;font-size:12.5px;padding:2px 0}
+.drow span:first-child{flex:1}
+.drow .s{flex-basis:100%}
+.demo .split{margin:4px 0}
+svg.spark{width:100%;height:46px;display:block}
+svg.spark .sa{fill:#e7e3da} svg.spark .sl{fill:none;stroke:#6b6f78;stroke-width:1.2}
+.dtab{width:100%;font-size:12px;border-collapse:collapse}
+.dtab td,.dtab th{padding:2px 4px;text-align:right}.dtab td:first-child{text-align:left}
+.dtab .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.demo .src{margin-top:8px}
 .propchip{border:1px dashed #1d1f24;background:var(--panel);border-radius:999px;font:inherit;font-size:12px;padding:2px 9px;cursor:pointer;margin-left:4px}
 svg.map path.bg{fill:#e9e7e2;stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke}
 .legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);padding:6px 4px 0;flex-wrap:wrap}
@@ -242,7 +263,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=20261211a";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=20261212b";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -272,7 +293,17 @@ function stxt(s) { if (s == null) return "—"; return (s > 0 ? "R +" : "D +") +
 const TITLE24 = document.title, SUB24 = document.querySelector("header.top .sub").textContent;
 let CAND = null;                      // History tab: {r, d, rf, df, prev, y}; null = 2024
 const CN = () => CAND || {r: "Trump", d: "Harris", rf: "Donald Trump (R)", df: "Kamala Harris (D)", prev: 2020, y: 2024};
-const fillFor = r => CAND ? histFill(r) : state.mode === "shift" ? shiftColor(sh(r)) : marginColor(mg(r));
+// turnout: votes cast per 100 residents of all ages (eligible-voter counts don't exist for most years and counties)
+const TURN_MAX = 0.7;
+function turnColor(t) {
+  if (t == null || !isFinite(t) || t <= 0 || t > 1.2) return getComputedStyle(document.documentElement).getPropertyValue("--nodata");
+  return d3.interpolateLab("#f1eee4", "#155e4b")(0.08 + 0.92 * Math.pow(Math.min(1, t / TURN_MAX), 0.9));
+}
+const turnTxt = t => t == null || !isFinite(t) || t > 1.2 ? "—" : (t * 100).toFixed(1);
+const tpOf = r => r && r.T && r.pop ? r.T / r.pop : null;
+const fillFor = r => CAND ? histFill(r) : state.mode === "turnout" ? turnColor(tpOf(r)) : state.mode === "shift" ? shiftColor(sh(r)) : marginColor(mg(r));
+const MODES24 = [["margin", "Margin"], ["shift", "Shift from 2020"], ["turnout", "Turnout"]];
+const TURN_COL = {k: "tp", t: "Turnout", f: r => turnTxt(tpOf(r)), v: r => tpOf(r) ?? -1};
 
 // ---------- tooltip ----------
 function tipHTML(title, r, extra) {
@@ -284,6 +315,7 @@ function tipHTML(title, r, extra) {
   const m = mg(r), s = sh(r);
   return `<b class="t">${title}</b>${lines}<div class="m"><span>Margin <b class="marg ${m > 0 ? "R" : "D"}">${mtxt(m)}</b></span><span>${fmt(r.T)} votes</span></div>` +
     (s != null ? `<div class="s">Shift since ${C.prev}: <b>${stxt(s)}</b> (${C.prev} margin ${mtxt((r.p[0] - r.p[1]) / r.p[2])})</div>` : "") +
+    (state.mode === "turnout" ? `<div class="s">Turnout: <b>${turnTxt(tpOf(r))}</b> votes per 100 residents${r.pop ? ` (${fmt(r.pop)} people)` : ""}</div>` : "") +
     (extra ? `<div class="s">${extra}</div>` : "");
 }
 function showTip(ev, html) {
@@ -486,7 +518,14 @@ function toggles(list) {
 }
 function legend(extra, hatch) {
   const L = d3.select("#legend").html("");
-  const isShift = state.mode === "shift";
+  const precView = state.view === "county" || state.view === "precinct" || (state.view === "national" && state.natLayer === "precincts") || (state.view === "metro" && state.metLayer === "precincts");
+  if (state.mode === "turnout" && !precView) {
+    L.append("div").html(`<div class="grad" style="background:linear-gradient(90deg,${d3.range(0, 1.001, 0.1).map(t => turnColor(t * TURN_MAX)).join(",")})"></div>
+      <div class="ticks"><span>0</span><span>Votes per 100 residents (all ages)</span><span>${TURN_MAX * 100}+</span></div>`);
+    L.append("span").html(`<span class="nd"></span>${extra || "No data"}`);
+    return;
+  }
+  const isShift = state.mode === "shift" && !precView;
   const stops = d3.range(-1, 1.001, 0.1).map(t => isShift ? shiftColor(t * 0.2) : marginColor(t * 0.6));
   L.append("div").html(`<div class="grad" style="background:linear-gradient(90deg,${stops.join(",")})"></div>
     <div class="ticks">${isShift ? "<span>D +20</span><span>Shift since " + CN().prev + "</span><span>R +20</span>" : "<span>D+60</span><span>D+30</span><span>0</span><span>R+30</span><span>R+60</span>"}</div>`);
@@ -503,6 +542,7 @@ function setResult(title, meta, r, extraHTML) {
     ${row(C.rf, r.R, "var(--rep)", w === "R")}${row(C.df, r.D, "var(--dem)", w === "D")}${row(C.o ? C.o + " and others" : "Other", O, C.o ? "var(--oth)" : "#a9a59c", w === "O")}
     <div class="rrow" style="grid-template-columns:1fr auto"><span>Margin <b class="marg ${w}">${mtxt(m)}</b>${s != null ? ` · shift since ${C.prev} <b>${stxt(s)}</b>` : ""}</span><span class="v">${fmt(r.T)} total</span></div>
     <div class="rrow fl"><span>Lead of ${fmt(Math.abs(r.R - r.D))} votes${shareTxt(Math.abs(r.R - r.D), r.T)} ${funChip(Math.abs(r.R - r.D), r.T)}</span></div>
+    ${r.pop ? `<div class="rrow fl"><span>Turnout <b>${turnTxt(tpOf(r))}</b> votes per 100 residents (all ages; ${fmt(r.pop)} people)</span></div>` : ""}
     ${extraHTML || ""}`);
 }
 
@@ -573,7 +613,7 @@ function loading(on) { d3.select("#loading").style("display", on ? "flex" : "non
 function viewNational() {
   crumbs([["United States"]]);
   const isP = state.natLayer === "precincts";
-  toggles([{key: "natLayer", opts: [["states", "States"], ["counties", "Counties"], ["precincts", "Precincts"]]}].concat(isP ? [] : [{key: "mode", opts: [["margin", "Margin"], ["shift", "Shift from 2020"]]}]));
+  toggles([{key: "natLayer", opts: [["states", "States"], ["counties", "Counties"], ["precincts", "Precincts"]]}].concat(isP ? [] : [{key: "mode", opts: MODES24}]));
   if (isP) state.mode = "margin";
   d3.select("#maptitle").text({states: "Results by state", counties: "Results by county", precincts: "Results by precinct"}[state.natLayer]);
   d3.select("#mapnote").text(state.natLayer === "states" ? "Click a state to see its counties." : state.natLayer === "counties" ? "Click a county to see its precincts."
@@ -586,16 +626,17 @@ function viewNational() {
     viewNationalPrecincts();
   } else if (state.natLayer === "states") {
     const feats = Object.values(ST).map(f => Object.assign(f, {key: f.id, r: RES.states[f.id]}, {fill: fillFor(RES.states[f.id])}));
-    draw(feats, {proj: natProj, onClick: d => go("#/state/" + d.properties.a),
+    const path = draw(feats, {proj: natProj, onClick: d => go("#/state/" + d.properties.a),
       tipFn: d => tipHTML(`${d.properties.n} <span class="s">· ${d.r.ev} EV${d.r.evR && d.r.evD ? ` (split ${d.r.evR} R, ${d.r.evD} D)` : ""}</span>`, d.r)});
+    evLabels(path, feats.map(f => ({f, ab: f.properties.a, ev: f.r.evR && f.r.evD ? `${f.r.evR}·${f.r.evD}` : f.r.ev})));
   } else {
     const feats = Object.values(CTY).map(f => Object.assign(f, {key: f.id, r: RES.counties[f.id]}, {fill: fillFor(RES.counties[f.id])}));
     draw(feats, {proj: natProj, cls: "thin", onClick: d => go("#/county/" + d.id),
       tipFn: d => tipHTML(`${d.properties.n}, ${ST[d.id.slice(0, 2)].properties.a}`, d.r), outline: {geo: STATE_MESH}});
   }
-  setResult("United States", "Popular vote, all 50 states and D.C.", RES.us);
+  setResult("United States", "Popular vote, all 50 states and D.C.", {...RES.us, pop: d3.sum(Object.values(RES.states), s => s.pop)});
   table("States", srows.map(s => ({...s, n: s.n})), {first: "State", sort: "ev",
-    extraCols: [{k: "ev", t: "EV", f: r => `<b style="color:${r.evR >= r.evD ? "var(--rep)" : "var(--dem)"}">${r.ev}</b>`, v: r => r.ev}],
+    extraCols: [{k: "ev", t: "EV", f: r => `<b style="color:${r.evR >= r.evD ? "var(--rep)" : "var(--dem)"}">${r.ev}</b>`, v: r => r.ev}].concat(state.mode === "turnout" ? [TURN_COL] : []),
     onClick: r => go("#/state/" + r.po)});
 }
 
@@ -739,7 +780,7 @@ function metrosOfState(sf) {
 function viewState() {
   const sf = stateOfPo[state.st], sfeat = ST[sf], s = RES.states[sf];
   crumbs([["United States", "#/"], [s.n]]);
-  toggles([{key: "mode", opts: [["margin", "Margin"], ["shift", "Shift from 2020"]]}]);
+  toggles([{key: "mode", opts: MODES24}]);
   const isAK = state.st === "AK";
   d3.select("#maptitle").text(isAK ? "Alaska by state house district" : s.n + " by county");
   d3.select("#mapnote").text(isAK ? "Alaska counts its votes by state house district, not by borough." : "Click a county to see its precincts.");
@@ -751,7 +792,7 @@ function viewState() {
   setResult(s.n, ev, s, mets.length ? `<div class="chips">${mets.map(([k, m]) => `<span class="chip" data-k="${k}">${m.n.split(",")[0]} metro</span>`).join("")}</div>` : "");
   d3.selectAll("#result .chip").on("click", function () { go("#/metro/" + this.dataset.k); });
   table(isAK ? "House districts" : "Counties", feats.map(f => ({...f.r, n: f.properties.n, key: f.id})),
-    {first: isAK ? "District" : "County", onClick: r => go("#/county/" + r.key)});
+    {first: isAK ? "District" : "County", onClick: r => go("#/county/" + r.key), extraCols: state.mode === "turnout" ? [TURN_COL] : []});
 }
 
 // ---------- precinct data ----------
@@ -819,6 +860,7 @@ async function viewCounty() {
   legend("No 2024 match", HATCH);
   // county layer first (instant), then precincts
   setResult(`${name}, ${s.po}`, "County results", r);
+  countyPanel(cf, null);
   const P = await loadPrec(s.po);
   if (state.cty !== cf) return;
   const rows = P.rows.filter(x => x.c === cf);
@@ -929,7 +971,7 @@ async function viewMetro() {
   crumbs([["United States", "#/"], ["Metro areas", "#/metro"], [m.n]]);
   const isAK = m.c.every(c => c.startsWith("02"));
   const isP = state.metLayer === "precincts" && !isAK;
-  toggles([{key: "metLayer", opts: [["counties", "Counties"], ["precincts", "Precincts"]]}].concat(isP ? [] : [{key: "mode", opts: [["margin", "Margin"], ["shift", "Shift from 2020"]]}]));
+  toggles([{key: "metLayer", opts: [["counties", "Counties"], ["precincts", "Precincts"]]}].concat(isP ? [] : [{key: "mode", opts: MODES24}]));
   if (isP) return viewMetroPrecincts(k, m, mf);
   d3.select("#maptitle").text(m.n + " by county");
   d3.select("#mapnote").text(isAK ? "Alaska reports by house district, so this metro's total is summed from precincts and its boroughs are not drawn." : "Click a county to see its precincts.");
@@ -940,7 +982,138 @@ async function viewMetro() {
   const sts = [...new Set(m.c.map(c => c.slice(0, 2)))].map(f => RES.states[f].n).join(", ");
   const p = m.c.every(c => RES.counties[c] && RES.counties[c].p) ? m.c.reduce((a, c) => { const q = RES.counties[c].p; return [a[0] + q[0], a[1] + q[1], a[2] + q[2]]; }, [0, 0, 0]) : null;
   setResult(m.n, `${m.t === "metro" ? "Metropolitan" : "Micropolitan"} statistical area · ${sts} · ${m.c.length} count${m.c.length > 1 ? "ies" : "y"}`, {...m, p});
+  if (m.t === "metro") metroPanel(k);
   table("Counties", feats.map(f => ({...f.r, n: f.properties.n + ", " + ST[f.key.slice(0, 2)].properties.a, key: f.key})), {first: "County", onClick: r => go("#/county/" + r.key)});
+}
+
+// ---------- electoral votes written on a states map; small eastern states in a column at the right ----------
+function bigPart(path, f) {   // a multipolygon's largest piece, for placing its label
+  const gm = f.geometry; if (!gm || gm.type !== "MultiPolygon") return f;
+  let b = f, ba = -1;
+  for (const c of gm.coordinates) { const ff = {type: "Feature", geometry: {type: "Polygon", coordinates: c}}, a = path.area(ff); if (a > ba) { ba = a; b = ff; } }
+  return b;
+}
+function evLabels(path, items) {   // items: {f, ab, ev}
+  evPlace(items.map(o => { const b = bigPart(path, o.f); return Object.assign(o, {c: path.centroid(b), a: path.area(b)}); }).filter(o => o.ev && isFinite(o.c[0])));
+}
+function evPlace(items) {
+  const L = g.append("g"), side = items.filter(o => o.a < 650 && o.c[0] > 640).sort((a, b) => a.c[1] - b.c[1]);
+  items.filter(o => !side.includes(o)).forEach(o => L.append("text").attr("class", "evl").attr("x", o.c[0]).attr("y", o.c[1] + 4).style("font-size", o.a < 1500 ? "10px" : null).text(o.ev));
+  const top0 = Math.max(70, (side[0] ? side[0].c[1] : 200) - 60);
+  side.forEach((o, i) => {
+    const yy = top0 + i * 16;
+    L.append("path").attr("class", "evlead").attr("d", `M${o.c[0]},${o.c[1]}L922,${yy - 4}`);
+    L.append("text").attr("class", "evl co").attr("x", 926).attr("y", yy).text(`${o.ab} ${o.ev}`);
+  });
+}
+
+// ---------- a county's (or metro's) story: every election since it existed, turnout, population and who lives there ----------
+// data/cty/<state FIPS>.json, data/cty/metros.json and data/cty/pop.json are built by scripts/build_cty.py
+const CTYD = {}, CTYQ = {};
+const ctyData = sf => CTYQ[sf] || (CTYQ[sf] = d3.json(`data/cty/${sf}.json` + DV).then(d => (CTYD[sf] = d)).catch(() => ({})));
+let METQ = null, POPQ = null;
+const metData = () => METQ || (METQ = d3.json("data/cty/metros.json" + DV).catch(() => ({})));
+const popData = () => POPQ || (POPQ = d3.json("data/cty/pop.json" + DV).catch(() => null));
+function popAt(arr, cy, y) {   // population in year y, straight line between the censuses around it
+  if (!arr) return null;
+  let i = cy.findIndex(c => c >= y);
+  if (i < 0) return arr[arr.length - 1] || null;
+  if (cy[i] === y) return arr[i] || null;
+  if (i === 0) return null;
+  const a = arr[i - 1], b = arr[i];
+  if (!a || !b) return null;
+  return a + (b - a) * (y - cy[i - 1]) / (cy[i] - cy[i - 1]);
+}
+const sumSeries = list => { list = list.filter(Boolean); if (!list.length) return null; return list[0].map((_, i) => list.every(a => a[i]) ? d3.sum(list, a => a[i]) : null); };
+let E24 = null;
+const eOf = y => y === 2024 ? (E24 || (E24 = normYear({y: 2024, R: "Donald Trump", D: "Kamala Harris", o: "", pv: [], ev: [312, 226, 0]}))) : HIST.by[y];
+const winnerOf = e => e.c[ranked(e.ev)[0][1]].n;
+function trendHTML(h, pops, cy, {cut, partial, minTurnY = 1900} = {}) {   // h: {year: votes in that year's candidate order}
+  const ys = Object.keys(h).map(Number).filter(y => eOf(y)).sort((a, b) => a - b);
+  if (!ys.length) return "";
+  const pts = ys.map(y => {
+    const e = eOf(y), v = cut ? h[y].slice(0, -1) : h[y], T = d3.sum(v), rk = ranked(v), [a, w] = rk[0], b = (rk[1] || [0])[0];
+    const pop = pops && y >= minTurnY && !(partial && partial(y)) ? popAt(pops, cy, y) : null;
+    return {y, e, v, T, w, lead: T ? (a - b) / T : 0, m: e.iR >= 0 && e.iD >= 0 && T ? (v[e.iR] - v[e.iD]) / T : null, tp: pop ? T / pop : null};
+  }).filter(p => p.T);
+  if (!pts.length) return "";
+  const Wd = 330, x = d3.scaleLinear([1788, 2024], [26, Wd - 8]), bw = Math.max(2, x(1792) - x(1788) - 1);
+  const mm = pts.filter(p => p.m != null), mmax = Math.min(1, Math.max(0.2, d3.max(mm, p => Math.abs(p.m)) || 0)), ym = d3.scaleLinear([-mmax, mmax], [118, 28]);
+  const tps = pts.filter(p => p.tp != null && p.tp <= 1.2), tmax = Math.max(0.6, d3.max(tps, p => p.tp) || 0), yt = d3.scaleLinear([0, tmax], [176, 136]);
+  const titleOf = p => `${p.y}: ${p.e.c[p.w].n} ${pct(p.v[p.w] / p.T)}${p.m != null ? `, ${mtxt(p.m)}` : ""}, ${fmt(p.T)} votes${p.tp != null ? `, turnout ${turnTxt(p.tp)} per 100 residents` : ""}`;
+  let s = `<svg class="trend" viewBox="0 0 ${Wd} 196">`;
+  s += pts.map(p => `<rect x="${x(p.y) - bw / 2}" y="6" width="${bw}" height="12" fill="${p.e.c[p.w].col}"><title>${esc(titleOf(p))}</title></rect>`).join("");
+  s += `<text x="2" y="16" class="lab">Won</text>`;
+  if (mm.length) {
+    s += `<line x1="${x(1788)}" x2="${x(2024)}" y1="${ym(0)}" y2="${ym(0)}" class="zero"/><text x="2" y="${ym(mmax) + 8}" class="lab r">R+${Math.round(mmax * 100)}</text><text x="2" y="${ym(-mmax)}" class="lab d">D+${Math.round(mmax * 100)}</text>`;
+    let line = "", prev = null;
+    for (const p of mm) { line += `${prev && p.y - prev.y <= 4 ? "L" : "M"}${x(p.y).toFixed(1)},${ym(p.m).toFixed(1)}`; prev = p; }
+    s += `<path d="${line}" class="mline"/>` + mm.map(p => `<circle cx="${x(p.y)}" cy="${ym(p.m)}" r="2.6" fill="${p.m > 0 ? "var(--rep)" : "var(--dem)"}"><title>${esc(titleOf(p))}</title></circle>`).join("");
+  }
+  if (tps.length) {
+    let line = "", prev = null;
+    for (const p of tps) { line += `${prev && p.y - prev.y <= 4 ? "L" : "M"}${x(p.y).toFixed(1)},${yt(p.tp).toFixed(1)}`; prev = p; }
+    s += `<line x1="${x(1788)}" x2="${x(2024)}" y1="${yt(0)}" y2="${yt(0)}" class="zero"/><text x="2" y="${yt(tmax) + 8}" class="lab">${Math.round(tmax * 100)}</text><text x="${x(1788)}" y="${yt(tmax) - 2}" class="lab">Turnout: votes per 100 residents</text>`;
+    s += `<path d="${line}" class="tline"/>` + tps.map(p => `<circle cx="${x(p.y)}" cy="${yt(p.tp)}" r="2" class="tdot"><title>${esc(titleOf(p))}</title></circle>`).join("");
+  }
+  s += [1800, 1850, 1900, 1950, 2000].map(t => `<text x="${x(t)}" y="193" class="lab ax">${t}</text>`).join("") + "</svg>";
+  const both = pts.filter(p => p.e.ev && d3.sum(p.e.ev)), right = both.filter(p => p.e.c[p.w].n === winnerOf(p.e)).length;
+  const last = pts[pts.length - 1], first = mm[0];
+  const blurb = `${pts.length} elections, ${pts[0].y}–${last.y} · backed the national winner ${right} of ${both.length} times` +
+    (first && mm.length > 1 ? ` · ${first.y} ${mtxt(first.m)} → ${mm[mm.length - 1].y} ${mtxt(mm[mm.length - 1].m)}` : "");
+  return `<div class="trendbox"><div class="ttl">Every election here</div><div class="s">${blurb}</div>${s}<div class="s">Top strip: the winner each year. Line: Republican minus Democratic share (1856 on). Hover for each year.</div></div>`;
+}
+function popSpark(p, cy) {
+  const pts = cy.map((y, i) => [y, p[i]]).filter(([, v]) => v);
+  if (pts.length < 2) return "";
+  const x = d3.scaleLinear([pts[0][0], 2024], [4, 216]), y = d3.scaleLinear([0, d3.max(pts, q => q[1])], [46, 4]);
+  return `<svg class="spark" viewBox="0 0 220 50"><path d="${d3.area().x(q => x(q[0])).y0(46).y1(q => y(q[1]))(pts)}" class="sa"/><path d="${d3.line().x(q => x(q[0])).y(q => y(q[1]))(pts)}" class="sl"/>${pts.map(q => `<circle cx="${x(q[0])}" cy="${y(q[1])}" r="5" fill="transparent"><title>${q[0]}: ${fmt(q[1])}</title></circle>`).join("")}</svg>`;
+}
+const RACE_K = [["White", 2, "#c9b48f"], ["Hispanic or Latino", 1, "#e08b3b"], ["Black", 3, "#6b4a8a"], ["Asian", 5, "#3a9a8a"], ["Native American", 4, "#a3533d"], ["Pacific Islander", 6, "#2f6f9f"], ["Two or more races", 7, "#9a968e"]];
+function demoHTML(o, cy) {
+  if (!o) return "";
+  const parts = [];
+  if (o.p) {
+    const ix = o.p.map((v, i) => [v, i]).filter(([v]) => v), now = o.p[o.p.length - 1], peak = ix.reduce((a, b) => b[0] > a[0] ? b : a, [0, 0]);
+    parts.push(`<div class="drow"><span>Population</span><b>${fmt(now)}</b><span class="s">${cy[ix[0][1]]}: ${fmt(ix[0][0])}${peak[1] !== o.p.length - 1 ? ` · peak ${fmt(peak[0])} in ${cy[peak[1]]}` : ""}</span></div>${popSpark(o.p, cy)}`);
+  }
+  if (o.r && o.r[3] && o.r[3][0]) {
+    const [a, b] = [o.r[0], o.r[3]], T = b[0];
+    parts.push(`<div class="ttl" style="margin-top:8px">Race and Hispanic origin, 2024</div><div class="split">${RACE_K.map(([n, i, c]) => `<div title="${n} ${pct(b[i] / T)}" style="width:${b[i] / T * 100}%;background:${c}"></div>`).join("")}</div>
+      <table class="dtab"><tr><th></th><th>2000</th><th>2024</th></tr>${RACE_K.filter(([, i]) => b[i] / T >= 0.005 || (a && a[0] && a[i] / a[0] >= 0.005)).map(([n, i, c]) =>
+        `<tr><td><span class="sw" style="background:${c}"></span>${n}</td><td>${a && a[0] ? pct(a[i] / a[0]) : "—"}</td><td><b>${pct(b[i] / T)}</b></td></tr>`).join("")}</table>`);
+  }
+  const facts = [];
+  if (o.a) facts.push(`<div class="drow"><span>Median age</span><b>${o.a}</b></div>`);
+  if (o.i) facts.push(`<div class="drow"><span>Median household income</span><b>$${fmt(Math.round(o.i / 100) * 100)}</b></div>`);
+  if (o.e && d3.sum(o.e)) facts.push(`<div class="drow"><span>Adults with a bachelor's degree or more</span><b>${pct((o.e[4] + o.e[5]) / d3.sum(o.e))}</b></div>`);
+  if (o.e && d3.sum(o.e)) facts.push(`<div class="drow"><span>No high school diploma</span><b>${pct(o.e[0] / d3.sum(o.e))}</b></div>`);
+  if (o.m && o.m[0] + o.m[1]) facts.push(`<div class="drow"><span>Women</span><b>${pct(o.m[1] / (o.m[0] + o.m[1]))}</b></div>`);
+  if (facts.length) parts.push(`<div class="ttl" style="margin-top:8px">People, 2020–24</div>${facts.join("")}`);
+  return parts.length ? `<div class="demo">${parts.join("")}<div class="s src">Census Bureau: county populations 1790–2024 (before 1900, Schroeder's estimates within today's county lines, CC BY 4.0), race estimates 2000–2024, American Community Survey 2020–24. Via <a href="https://zachzc3.github.io/state-migration/" target="_blank" rel="noopener">Where Americans come from</a>.</div></div>` : "";
+}
+let PANEL_TOKEN = 0;
+async function countyPanel(fips, y) {   // appended under the result card; y = the year being looked at (Past Elections)
+  if (!fips) return;
+  const tok = ++PANEL_TOKEN, el = d3.select("#result").append("div").attr("class", "cpanel").html(`<div class="s">Loading this county's history…</div>`);
+  const [d, P] = await Promise.all([ctyData(fips.slice(0, 2)), popData(), histIndex()]);
+  if (tok !== PANEL_TOKEN || !el.node().isConnected) return;
+  const o = d[fips];
+  if (!o) { el.html(`<div class="s">No history or demographics for this county code (${fips}).</div>`); return; }
+  el.html((o.h ? trendHTML(o.h, o.p, P && P.cy) : "") + demoHTML(o, P ? P.cy : []));
+}
+async function metroPanel(k) {
+  const m = RES.metros[k]; if (!m) return;
+  const tok = ++PANEL_TOKEN, el = d3.select("#result").append("div").attr("class", "cpanel").html(`<div class="s">Loading this metro's history…</div>`);
+  const [M, P] = await Promise.all([metData(), popData(), histIndex()]);
+  if (tok !== PANEL_TOKEN || !el.node().isConnected) return;
+  const h = M[k] && M[k].h, n = m.c.length;
+  if (!h) { el.html(`<div class="s">No history for this metro.</div>`); return; }
+  const pops = P && sumSeries(m.c.map(c => P.c[c]));
+  const part = Object.keys(h).filter(y => h[y][h[y].length - 1] < n).map(Number);
+  el.html(trendHTML(h, pops, P && P.cy, {cut: true, partial: y => part.includes(y)}) +
+    `<div class="s">Today's ${n} count${n > 1 ? "ies" : "y"} (2023 metro definition), added up by county code.${part.length ? ` In ${part[0]}${part.length > 1 ? "–" + part[part.length - 1] : ""} some of them did not exist yet or had no returns; those years count only the ones that did, and leave turnout out.` : ""}</div>` +
+    (pops ? `<div class="demo"><div class="drow"><span>Population</span><b>${fmt(pops[pops.length - 1])}</b></div>${popSpark(pops, P.cy)}</div>` : ""));
 }
 
 // ---------- past elections: every presidential election, 1788-2020 ----------
@@ -1065,7 +1238,11 @@ async function histYear(y) {
   for (const f of states) f.properties.n = own(f.properties.n);
   return (HIST.years[y] = {y, counties, states, topo: d.topo, mesh: topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b), st});
 }
-function shortN(c) { return /electors$/.test(c.n) ? c.n.split(" ")[0] : c.n.split(" ").pop(); }   // "Anti-Federalist electors" -> "Anti-Federalist"
+function shortN(c) {   // "Anti-Federalist electors" -> "Anti-Federalist"; "Adlai Stevenson II" -> "Stevenson"
+  if (/electors$/.test(c.n)) return c.n.split(" ")[0];
+  const w = c.n.replace(/,/g, "").split(" ").filter(x => !/^(Jr\.?|Sr\.?|II|III|IV)$/.test(x));
+  return w[w.length - 1];
+}
 function ranked(v) { return v.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]); }
 function winFill(v, e, fade) {   // winner's colour, deeper with a wider lead over the runner-up
   const [[a, i], [b] = [0]] = ranked(v), T = d3.sum(v);
@@ -1076,6 +1253,7 @@ function histFill(r, e) {
   e = e || HIST.by[state.hy];
   if (!r || !r.T) return "var(--nodata)";
   if (state.mode === "shift") return shiftColor(sh(r));
+  if (state.mode === "turnout") return turnColor(tpOf(r));
   return winFill(r.v, e);
 }
 function histLines(r, e) {
@@ -1090,7 +1268,9 @@ function histTip(title, r, e, extra) {
   if (!r) return `<b class="t">${title}</b><div class="s">${extra || "No returns"}</div>`;
   const s = state.mode === "shift" ? sh(r) : null;
   return `<b class="t">${title}</b>${histLines(r, e)}<div class="m"><span>Lead ${leadTxt(r, e)}</span><span>${fmt(r.T)} votes</span></div>` +
-    (s != null ? `<div class="s">Shift since ${e.y - 4}: <b>${stxt(s)}</b></div>` : "") + (extra ? `<div class="s">${extra}</div>` : "");
+    (s != null ? `<div class="s">Shift since ${e.y - 4}: <b>${stxt(s)}</b></div>` : "") +
+    (state.mode === "turnout" ? `<div class="s">Turnout: <b>${turnTxt(tpOf(r))}</b> votes per 100 residents${r.pop ? ` (about ${fmt(Math.round(r.pop))} people)` : " (no population figure)"}</div>` : "") +
+    (extra ? `<div class="s">${extra}</div>` : "");
 }
 function histResult(title, meta, r, e, extraHTML) {
   const el = d3.select("#result");
@@ -1100,7 +1280,8 @@ function histResult(title, meta, r, e, extraHTML) {
     <div class="split">${rk.map(([x, i]) => `<div style="width:${x / r.T * 100}%;background:${e.c[i].col}"></div>`).join("")}</div>
     ${rk.map(([x, i], j) => `<div class="rrow"><span class="sw" style="background:${e.c[i].col}"></span><span>${e.c[i].n}${e.c[i].p ? ` <span class="s">(${e.c[i].p})</span>` : ""}${j === 0 ? `<span class="win" style="background:${e.c[i].col}">WIN</span>` : ""}</span><span class="v">${fmt(x)}</span><span class="p">${pct(x / r.T)}</span></div>`).join("")}
     <div class="rrow" style="grid-template-columns:1fr auto"><span>Lead ${leadTxt(r, e)}</span><span class="v">${fmt(r.T)} total</span></div>
-    ${rk.length > 1 ? `<div class="rrow fl"><span>Lead of ${fmt(rk[0][0] - rk[1][0])} votes${shareTxt(rk[0][0] - rk[1][0], r.T)} ${funChip(rk[0][0] - rk[1][0], r.T)}</span></div>` : ""}${extraHTML || ""}`);
+    ${rk.length > 1 ? `<div class="rrow fl"><span>Lead of ${fmt(rk[0][0] - rk[1][0])} votes${shareTxt(rk[0][0] - rk[1][0], r.T)} ${funChip(rk[0][0] - rk[1][0], r.T)}</span></div>` : ""}
+    ${r.pop ? `<div class="rrow fl"><span>Turnout <b>${turnTxt(tpOf(r))}</b> votes per 100 residents (all ages; about ${fmt(Math.round(r.pop))} people)</span></div>` : ""}${extraHTML || ""}`);
 }
 function histSummary(e) {
   const tot = d3.sum(e.ev), need = Math.floor(tot / 2) + 1, T = d3.sum(e.pv);
@@ -1124,7 +1305,9 @@ async function viewHistory(y, stName) {
   const shift = state.mode === "shift";
   loading(true);
   let Y, P;
-  try { [Y, P] = await Promise.all([histYear(y), shift ? histYear(prevY) : null]); } finally { loading(false); }
+  let POP = null;
+  try { [Y, P, POP] = await Promise.all([histYear(y), shift ? histYear(prevY) : null, popData()]); } finally { loading(false); }
+  const turn = state.mode === "turnout", popC = f => POP && f && y >= 1900 ? popAt(POP.c[f], POP.cy, y) : null, popS = n => POP ? popAt(POP.s[n], POP.cy, y) : null;
   if (state.view !== "history" || state.hy !== y) return;   // the user moved on while this loaded
   CAND = {r: "R", d: "D", rf: "", df: "", prev: prevY, y};
   histSummary(e);
@@ -1144,13 +1327,13 @@ async function viewHistory(y, stName) {
   yc.append("span").attr("class", "yv").text(y);
   t.append("button").attr("class", "rankbtn").text("Rank all elections").on("click", () => go("#/history/rank"));
   const seg = t.append("div").attr("class", "seg");
-  for (const [val, label] of [["margin", "Winner"], ["shift", prevY ? `Shift from ${prevY}` : "Shift"]])
+  for (const [val, label] of [["margin", "Winner"], ["shift", prevY ? `Shift from ${prevY}` : "Shift"], ["turnout", "Turnout"]])
     seg.append("button").text(label).classed("on", state.mode === val).attr("disabled", val === "shift" && !canShift ? true : null)
       .attr("title", val === "shift" && !canShift ? "Shift needs a Republican and a Democrat in both elections (1860 on)" : null)
       .on("click", () => { state.mode = val; route(); });
   if (!stName) {
     const ls = t.append("div").attr("class", "seg");
-    for (const [val, label] of [["counties", "Counties"], ["states", "States"]])
+    for (const [val, label] of [["counties", "Counties"], ["states", "States"], ["metros", "Metros"]])
       ls.append("button").text(label).classed("on", state.hlayer === val).on("click", () => { state.hlayer = val; saveHist(); route(); });
     const ps = t.append("select").attr("class", "propsel").attr("title", "Show a state that was proposed but never made, from its counties' votes")
       .on("change", function () { const v = this.value; if (!v) return; if (!state.hprops.includes(v)) state.hprops.push(v); saveHist(); route(); });
@@ -1164,11 +1347,12 @@ async function viewHistory(y, stName) {
   }
   // previous election attached for shifts (counties by FIPS code, states by name)
   const pc = P ? new Map(P.counties.filter(f => f.r0 && f.properties.f).map(f => [f.properties.f, f.r0])) : null;
-  const srow = n => { const s = Y.st[n], r = s && vrow(s.v, e); if (r) { r.n = n; r.key = n; const q = P && P.st[n] && vrow(P.st[n].v, P0); if (q && q.R != null) r.p = [q.R, q.D, q.T]; } return r; };
-  const stFill = n => { const s = Y.st[n]; if (!s) return null; if (s.v && d3.sum(s.v)) return shift ? null : winFill(s.v, e, true); if (s.ev && d3.sum(s.ev)) return winFill(s.ev, e, true); return null; };
+  const srow = n => { const s = Y.st[n], r = s && vrow(s.v, e); if (r) { r.n = n; r.key = n; r.pop = popS(n); const q = P && P.st[n] && vrow(P.st[n].v, P0); if (q && q.R != null) r.p = [q.R, q.D, q.T]; } return r; };
+  const stFill = n => { const s = Y.st[n]; if (!s) return null; if (s.v && d3.sum(s.v)) return shift || turn ? null : winFill(s.v, e, true); if (turn) return null; if (s.ev && d3.sum(s.ev)) return winFill(s.ev, e, true); return null; };
   const fs = Y.counties.filter(f => !stName || f.properties.s === stName).map(f => {
     const r = f.r0 ? {...f.r0} : null, q = r && pc && pc.get(f.properties.f);
     if (q && q.R != null) r.p = [q.R, q.D, q.T];
+    if (r) r.pop = popC(f.properties.f);
     const sf = !r && stFill(f.properties.s);
     return Object.assign(f, {key: f.id, r, fill: r ? histFill(r, e) : sf || "var(--nodata)", est: !r && !!sf});
   });
@@ -1182,14 +1366,17 @@ async function viewHistory(y, stName) {
   L.insert("span", ":first-child").html(e.c.filter((c, i) => e.ev[i] > 0 || d3.sum(Y.counties, f => f.r0 ? (ranked(f.r0.v)[0][1] === i) : 0) > 0)
     .map(c => `<span class="nd" style="background:${c.col}"></span>${c.n}`).join(" &nbsp; "));
   if (nEst) L.append("span").html(`<span class="nd" style="background:#ccc;opacity:.55"></span>Faded: statewide result only`);
-  if (shift) { d3.select("#legend").html(""); legend("No returns"); }
+  if (shift || turn) { d3.select("#legend").html(""); legend(turn ? (y < 1900 ? "No county populations before 1900" : "No returns or no population") : "No returns"); }
   const dayNote = `County lines as they stood on Election Day ${y}` + (y <= 2000 ? " (Newberry Library atlas)." : ".");
   const cov = e.cs ? ` County returns for ${e.cs.length} of ${Object.keys(Y.st).length} states.` : "";
   const click = d => { tableState.selKey = d.key; drawTable(); g.selectAll("path.f").classed("sel", x => x.key === d.key);
-    if (d.r) histResult(d.properties.n, `${d.properties.s}, ${y}`, d.r, e); };
+    if (d.r) histResult(d.properties.n, `${d.properties.s}, ${y}`, d.r, e); else histResult(d.properties.n, `${d.properties.s}, ${y} · no county returns`, null, e);
+    if (!stName && d.properties.s && Y.st[d.properties.s]) d3.select("#result").append("div").attr("class", "chips").html(`<span class="chip">Open ${esc(d.properties.s)}, ${y}</span>`)
+      .select(".chip").on("click", () => go(H(y, d.properties.s)));
+    countyPanel(d.properties.f, y); };
   const tcols = [...ranked(e.ev.map((x, i) => x * 1e9 + (e.pv[i] || 0))).slice(0, 3).map(([, i]) => ({k: "c" + i, t: shortN(e.c[i]),
       f: r => r.T ? pct(r.v[i] / r.T) : "—", v: r => r.T ? r.v[i] / r.T : -1})),
-    {k: "m", t: "Lead", f: r => r.T ? leadTxt(r, e) : "—", v: r => r.T ? (ranked(r.v)[0][0] - (ranked(r.v)[1] || [0])[0]) / r.T : -1}];
+    {k: "m", t: "Lead", f: r => r.T ? leadTxt(r, e) : "—", v: r => r.T ? (ranked(r.v)[0][0] - (ranked(r.v)[1] || [0])[0]) / r.T : -1}].concat(turn ? [TURN_COL] : []);
   if (stName) {
     const sfeat = Y.states.find(f => f.properties.n === stName);
     crumbs([["All elections", H(y)], [stName]]);
@@ -1207,6 +1394,7 @@ async function viewHistory(y, stName) {
     d3.select("#maptitle").text(`${y}: ${order.filter(([x]) => x > 0).slice(0, 3).map(([, i]) => e.c[i].n).join(" vs. ")}, by ${state.hlayer === "states" ? "state" : "county"}`);
     d3.select("#mapnote").text(`${dayNote}${cov} Click a state to open it; use ◀ ▶ or the arrow keys to step through the years.`);
     const PR = histProps(Y, P, e, P0);
+    let mrows = null, metClick = null;
     const srowP = n => {   // a state's own result, less any counties a proposed state took
       const r = srow(n), c = PR.carved[n]; if (!r || !c) return r;
       const v = r.v.map((a, i) => Math.max(0, a - c.v[i])), q = vrow(v, e); if (!q) return null;
@@ -1220,14 +1408,35 @@ async function viewHistory(y, stName) {
     if (state.hlayer === "states") {
       const sfs = Y.states.filter(f => Y.st[f.properties.n] && !PR.gone.has(f.properties.n)).map(f => {
         const n = f.properties.n, r = srowP(n), s = Y.st[n];
-        return Object.assign(f, {key: "s:" + n, r, fill: r ? histFill(r, e) : (s.ev && d3.sum(s.ev) ? winFill(s.ev, e) : "var(--nodata)")});
+        return Object.assign(f, {key: "s:" + n, r, fill: r ? histFill(r, e) : (!turn && s.ev && d3.sum(s.ev) ? winFill(s.ev, e) : "var(--nodata)")});
       });
       path = draw(sfs.concat(pfs), {proj: natProj, tipFn: d => d.prop ? ptip(d) : histTip(d.properties.n, d.r, e, d.r ? "" : stateNote(d.properties.n)), bg: Y.states, outline: {geo: Y.mesh},
         onClick: d => d.prop ? pclick(d) : go(H(y, d.properties.n))});
-    } else {
+    } else if (state.hlayer !== "metros") {
       const fs2 = PR.removed.size ? fs.filter(f => !PR.removed.has(f)) : fs;
       path = draw(fs2, {proj: natProj, cls: "thin", tipFn, bg: Y.states, outline: {geo: Y.mesh}, onClick: d => d.properties.s && Y.st[d.properties.s] && go(H(y, d.properties.s))});
       g.selectAll("path.f").classed("est", d => d.est);
+    } else if (state.hlayer === "metros") {
+      const sumBy = (Z, ee) => { const M = new Map(); if (Z) for (const f of Z.counties) if (f.r0 && f.properties.f) { const a = M.get(f.properties.f); M.set(f.properties.f, a ? a.map((x, i) => x + f.r0.v[i]) : f.r0.v.slice()); } return M; };
+      const byF = sumBy(Y), pbyF = P ? sumBy(P) : null;
+      mrows = Object.entries(RES.metros).filter(([k, m]) => m.t === "metro" && MET[k]).map(([k, m]) => {
+        const vs = m.c.map(c => byF.get(c)).filter(Boolean), r = vs.length ? vrow(vs.reduce((a, b) => a.map((x, i) => x + b[i])), e) : null;
+        if (r) {
+          Object.assign(r, {n: m.n, key: "m:" + k, k, m, nc: vs.length});
+          if (vs.length === m.c.length) { const ps = m.c.map(popC); if (ps.every(Boolean)) r.pop = d3.sum(ps); }
+          const pv = pbyF && m.c.map(c => pbyF.get(c)).filter(Boolean);
+          if (pv && pv.length === vs.length && P0.iR >= 0) { const q = vrow(pv.reduce((a, b) => a.map((x, i) => x + b[i])), P0); if (q && q.R != null) r.p = [q.R, q.D, q.T]; }
+        }
+        return {k, m, r};
+      });
+      const mfs = mrows.map(({k, m, r}) => Object.assign(MET[k], {key: "m:" + k, k, m, r, fill: r ? histFill(r, e) : "var(--nodata)"}));
+      const mclick = d => { tableState.selKey = "m:" + d.k; drawTable(); g.selectAll("path.f").classed("sel", x => x.key === "m:" + d.k);
+        histResult(d.m.n, `${y} · today's metro area; ${d.r ? d.r.nc : 0} of ${d.m.c.length} counties with returns`, d.r, e); metroPanel(d.k); };
+      path = draw(mfs, {proj: natProj, cls: "thin", bg: Y.states, outline: {geo: Y.mesh}, onClick: mclick,
+        tipFn: d => histTip(shortMetro(d.m.n), d.r, e, d.r ? `${d.r.nc} of ${d.m.c.length} count${d.m.c.length > 1 ? "ies" : "y"} with returns · click for its history` : "None of its counties had returns this year")});
+      metClick = mclick;
+      d3.select("#maptitle").text(`${y}: today's metro areas, each the sum of its counties`);
+      d3.select("#mapnote").text(`The ${mfs.length} metropolitan areas as defined in 2023, drawn with today's outlines and added up from their counties' returns by county code. Counties that did not exist yet (or had no returns) are left out of that year. Click a metro for how it voted in every election.`);
     }
     const HYP = PR.list.length ? await histEV(Y, e, PR, srowP) : null;
     if (state.view !== "history" || state.hy !== y) return;
@@ -1246,14 +1455,7 @@ async function viewHistory(y, stName) {
         .concat(pfs.map(f => ({n: f.prop.n, ab: f.prop.def.ab, f})))
         .map(o => { const b = big(o.f); return Object.assign(o, {c: path.centroid(b), a: path.area(b), ev: evOf(o.n)}); })
         .filter(o => o.ev && isFinite(o.c[0]));
-      const L = g.append("g"), side = items.filter(o => o.a < 650 && o.c[0] > 640).sort((a, b) => a.c[1] - b.c[1]);
-      items.filter(o => !side.includes(o)).forEach(o => L.append("text").attr("class", "evl").attr("x", o.c[0]).attr("y", o.c[1] + 4).style("font-size", o.a < 1500 ? "10px" : null).text(o.ev));
-      const top0 = Math.max(70, (side[0] ? side[0].c[1] : 200) - 60);
-      side.forEach((o, i) => {
-        const yy = top0 + i * 16;
-        L.append("path").attr("class", "evlead").attr("d", `M${o.c[0]},${o.c[1]}L922,${yy - 4}`);
-        L.append("text").attr("class", "evl co").attr("x", 926).attr("y", yy).text(`${o.ab} ${o.ev}`);
-      });
+      evPlace(items);
     }
     if (pfs.length) {
       g.append("g").selectAll("path").data(pfs).join("path").attr("class", "propline").attr("d", path);
@@ -1262,7 +1464,9 @@ async function viewHistory(y, stName) {
     histResult(`United States, ${y}`, T ? (y >= 1868 ? "Popular vote summed from county returns" : "Popular vote in the states that held one") : "No popular vote: electors chosen by legislatures or by districts",
       T ? {v: e.pv, T} : null, e,
       `<div class="meta" style="margin-top:8px">Electoral votes: ${order.filter(([x]) => x).map(([x, i]) => `${e.c[i].n} ${x}`).join(", ")}${e.note ? ` (${e.note})` : ""}</div>`);
-    table("States", Object.keys(Y.st).filter(n => !PR.gone.has(n)).map(n => { const r = srowP(n), s = Y.st[n]; return r ? Object.assign(r, {fill: stFill(n) || histFill(r, e)}) : {n, key: n, T: 0, v: e.c.map(() => 0), fill: stFill(n) || "var(--nodata)", leg: s.leg}; })
+    if (mrows) table("Metro areas", mrows.filter(x => x.r).map(({k, m, r}) => Object.assign(r, {n: shortMetro(m.n), fill: histFill(r, e)})),
+      {first: "Metro", cols: tcols.concat(shift ? [{k: "s", t: "Shift", f: r => stxt(sh(r)), v: r => sh(r) ?? -9}] : []), sort: "T", onClick: r => metClick(MET[r.k])});
+    else table("States", Object.keys(Y.st).filter(n => !PR.gone.has(n)).map(n => { const r = srowP(n), s = Y.st[n]; return r ? Object.assign(r, {fill: stFill(n) || histFill(r, e)}) : {n, key: n, T: 0, v: e.c.map(() => 0), fill: stFill(n) || "var(--nodata)", leg: s.leg}; })
         .concat(PR.list.filter(p => p.r).map(p => Object.assign({}, p.r, {n: `${p.n}${p.def.sub || p.def.grow ? "" : " (proposed)"}${p.ev ? ` · ${p.ev} EV` : ""}`, key: "p:" + p.def.id, fill: histFill(p.r, e), prop: p}))),
       {first: "State", cols: tcols, onClick: r => r.prop ? histResult(`${r.prop.n} (proposed state)`, `${y} · ${esc(r.prop.def.about)}`, r.prop.r, e) : go(H(y, r.n))});
   }

@@ -87,7 +87,7 @@ td .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right
 .like select{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:1px 4px;background:#fff;max-width:200px}
 .like label{white-space:nowrap;color:var(--muted)}
 h2.sexh{font-size:14px;margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--line)}
-.grp.sexg{background:#f7f5fb}.grp .hd small{font-weight:400;color:var(--muted)}
+.grp.sexg{background:#f7f5fb}.grp.relg{background:#f5f8f4}.grp .hd small{font-weight:400;color:var(--muted)}
 .stcard .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .stcard h2{font-size:16px;margin:0}
 .stcard .res{font-size:13px;color:var(--muted)}
@@ -138,6 +138,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
   <p id="start"><b>Starting point.</b> Each group's 2024 vote is the national exit poll (National Election Pool / Edison Research, as published by NBC News, CNN and CBS News; summarized by the Roper Center): white non-college Harris 32%, Trump 66%; white college 53–45; Black 86–13; Hispanic 51–46; Asian 55–40 and other 41–55. How many citizens are in each group in each state, and how many voted, comes from the Census Bureau's November 2024 Current Population Survey (Table 4b), with white citizens split by degree using the American Community Survey 2020–24 (table C15002H); college-educated whites vote at 1.38 times the rate of other whites (CPS Table 5). Each state's turnout is then scaled to its real vote total, and the groups' votes are moved by one state-wide amount (smaller for Black voters, whose vote varies less from state to state) until the state comes out exactly as it really voted. So the sliders start at the real 2024 map, and the national numbers they show land close to the exit poll.</p>
   <p><b>Counties.</b> The Counties map starts every county where it really voted: each county takes its state's group turnout and vote, adjusted by one turnout factor and one vote offset so its total and its margin match, using the Census Bureau's citizen voting-age population by race for the county (ACS 2020–24 for 2024, 2016–20 for 2020, 2012–16 for 2016) and its white residents' college share (ACS 2020–24 for every year). Then the same sliders move it. Small counties rest on small samples, so treat them loosely.</p>
   <p id="sexp"><b>Men and women.</b></p>
+  <p id="relp"><b>Religion.</b></p>
   <p><b>Vote like another state.</b> "Make … vote like …" (above the sliders for every state at once, or in a state's panel for that state) gives the chosen groups the same vote as those groups' real estimate in the other state (or the whole country), and optionally the same turnout, with each state keeping its own mix of groups, men and women. Estimates for groups that are small in a state (say, Black voters in Vermont) rest on thin data.</p>
   <p><b>Trends.</b> Under each group, a small line shows its starting estimate in 2016, 2020 and 2024 (Democratic share; dot color: which side it favored). The Trend map colors each state by how far a group's two-party margin moved between two of those years. These are the model's estimates, built from each year's exit poll and each state's real result, not separate polls of every state.</p>
   <p><b>One state.</b> Click a state (or a county, or a name in the table) to see the model's estimate of its groups: share of citizens and of voters, turnout and vote. Its sliders move that state only, on top of the national sliders; "Reset to the real result" clears them.</p>
@@ -149,7 +150,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261215a";
+const DV = "?v=20261216a";
 const fmt = d3.format(","), pct = d3.format(".1%");
 const sig = x => 1 / (1 + Math.exp(-x)), logit = p => Math.log(p / (1 - p));
 const NEUT = "#f4f1ec";
@@ -168,24 +169,64 @@ let SW, BASE, cur, SHIFT, sort = {k: "ev", dir: -1}, layer = "states", GEO, CF =
 const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), path = d3.geoPath(proj);
 const svg = d3.select("#map"), tip = d3.select("#tip");
 
-// Slots: 0-4 the five groups, 5 men, 6 women. Every group is split into men and women ("cells"); a cell moves with its
-// group's slot and its sex's slot, adding on the log-odds scale and multiplying turnout.
-const NS = 7, SEXN = ["Men", "Women"];
-let CELLS = {}, BASES = {}, CCC = {};
+// Slots: 0-4 the five groups, 5 men, 6 women, 7-11 religion. Every group is split into men and women and then into five
+// religious groups ("cells"); a cell moves with its group's, its sex's and its religion's slots, adding on the log-odds
+// scale and multiplying turnout.
+const NS = 12, SEXN = ["Men", "Women"], RELN = ["White evangelical", "Other Christian", "Catholic", "Other faith", "No religion"];
+const slotName = j => j < 5 ? SW.groups[j].n : j < 7 ? SEXN[j - 5] : RELN[j - 7];
+let CELLS = {}, BASES = {}, CCC = {}, REL = null, RF = {};
 function center(L, w0, w1, g) {   // offset so men (L - g/2) and women (L + g/2), weighted by votes, average back to sig(L)
   const p = sig(L); let lo = -3, hi = 3;
   for (let k = 0; k < 32; k++) { const c = (lo + hi) / 2, x = (w0 * sig(L + c - g / 2) + w1 * sig(L + c + g / 2)) / (w0 + w1); if (x < p) lo = c; else hi = c; }
   return (lo + hi) / 2;
 }
+function centerK(L, ws, ds) {   // the same for any number of subgroups with weights ws and offsets ds
+  const p = sig(L), W = d3.sum(ws); let lo = -6, hi = 6;
+  for (let k = 0; k < 30; k++) { const c = (lo + hi) / 2; let x = 0; for (let r = 0; r < ws.length; r++) x += ws[r] * sig(L + c + ds[r]); if (x / W < p) lo = c; else hi = c; }
+  return (lo + hi) / 2;
+}
 function sexFactors(sx) { const [fM, r] = sx, n = fM + (1 - fM) * r; return {fs: [fM, 1 - fM], tr: [1 / n, r / n]}; }
+// Each race's religious makeup in a state: PRRI's shares of adults, fitted (iterative proportional fitting) to the
+// state's citizens by race. White, Black, Hispanic and other Protestants and Catholics belong to their own race; the
+// unaffiliated, other Christians and other faiths are shared out across races.
+const RCOL = [[0, [0]], [1, [0]], [1, [1]], [1, [2]], [1, [3]], [2, [0]], [2, [2]], [2, [3]], [1, null], [3, null], [4, null]];   // [slot, races or all]
+function relFractions(d) {
+  const row = REL.states[d.n], race = [d.c[0] + d.c[1], d.c[2], d.c[3], d.c[4]], C = d3.sum(race);
+  const rt = race.map(x => x / C), ct = row.map(x => x / d3.sum(row));
+  let M = race.map((_, a) => RCOL.map(([, rs]) => !rs || rs.includes(a) ? 1 : 0));
+  for (let it = 0; it < 60; it++) {
+    M = M.map((m, a) => { const s = d3.sum(m); return s ? m.map(x => x * rt[a] / s) : m; });
+    for (let k = 0; k < RCOL.length; k++) { const s = d3.sum(M, m => m[k]); if (s) M.forEach(m => { m[k] *= ct[k] / s; }); }
+  }
+  const F = M.map((m, a) => { const f = [0, 0, 0, 0, 0], s = d3.sum(m) || 1; RCOL.forEach(([slot], k) => { f[slot] += m[k] / s; }); return f; });
+  return [F[0], F[0], F[1], F[2], F[3]];   // per group: both white groups share the white makeup
+}
 function buildCells() {
+  RF = {}; for (const [f, d] of Object.entries(SW.states)) RF[f] = relFractions(d);
+  if (!SW.reld) {   // religion offsets that bring the national vote of each religious group to the exit poll
+    SW.reld = [0, 0, 0, 0, 0];
+    const ex = REL.exits[SW.y || YR].r;
+    for (let it = 0; it < 30; it++) {
+      makeCells(); const N = nationalOf(runShift(ZERO(), false));
+      // match the gaps between religious groups; the overall level is set by the race and sex groups
+      const del = N.slice(7).map((q, r) => { const o = q.o / q.v; return logit(Math.min(0.99, ex[r][0] / (1 - o))) - logit(Math.min(0.99, q.h / q.v / (1 - o))); });
+      const mean = d3.sum(del, (x, r) => x * N[7 + r].v) / d3.sum(N.slice(7), q => q.v);
+      SW.reld = SW.reld.map((d, r) => d + 0.8 * (del[r] - mean));
+    }
+  }
+  makeCells();
+}
+function makeCells() {
   CELLS = {}; CCC = {};
-  const g = SW.sex.gap;
+  const g = SW.sex.gap, dr = SW.reld;
   for (const [f, d] of Object.entries(SW.states)) {
-    const {fs, tr} = sexFactors(d.sx), cells = [];
+    const {fs, tr} = sexFactors(d.sx), cells = [], F = RF[f];
     d.c.forEach((c, i) => {
       const o = d.o[i], L = logit(d.h[i] / (1 - o)), cc = center(L, fs[0] * tr[0], fs[1] * tr[1], g);
-      for (let x = 0; x < 2; x++) cells.push({i, x, c: c * fs[x], t: d.t[i] * tr[x], o, l: L + cc + (x ? g / 2 : -g / 2)});
+      for (let x = 0; x < 2; x++) {
+        const lx = L + cc + (x ? g / 2 : -g / 2), cr = centerK(lx, F[i], dr);
+        for (let r = 0; r < 5; r++) if (F[i][r] > 0) cells.push({i, x, r, c: c * fs[x] * F[i][r], t: d.t[i] * tr[x], o, l: lx + cr + dr[r]});
+      }
     });
     CELLS[f] = cells;
   }
@@ -194,9 +235,10 @@ const ZERO = () => Array.from({length: NS}, () => ({dl: 0, k: 1}));
 function stateOf(f, shift, a) {   // one state's slots under a shift (and its own adjustments a)
   const gs = Array.from({length: NS}, () => ({c: 0, v: 0, h: 0, o: 0}));
   for (const e of CELLS[f]) {
-    const j = 5 + e.x, k = shift[e.i].k * shift[j].k * (a ? a[e.i].k * a[j].k : 1), dl = shift[e.i].dl + shift[j].dl + (a ? a[e.i].dl + a[j].dl : 0);
+    const j = 5 + e.x, jr = 7 + e.r, k = shift[e.i].k * shift[j].k * shift[jr].k * (a ? a[e.i].k * a[j].k * a[jr].k : 1),
+      dl = shift[e.i].dl + shift[j].dl + shift[jr].dl + (a ? a[e.i].dl + a[j].dl + a[jr].dl : 0);
     const t = Math.min(0.98, e.t * k), v = e.c * t, h = v * (1 - e.o) * sig(e.l + dl), o = v * e.o;
-    for (const q of [gs[e.i], gs[j]]) { q.c += e.c; q.v += v; q.h += h; q.o += o; }
+    for (const q of [gs[e.i], gs[j], gs[jr]]) { q.c += e.c; q.v += v; q.h += h; q.o += o; }
   }
   gs.forEach(q => q.t = q.v / q.c);
   const st = {f, d: SW.states[f], g: gs};
@@ -232,8 +274,8 @@ function evs(S) {
   return {D, R, dist};
 }
 function slotCard(box, j, pre, onH, onT) {
-  const el = box.append("div").attr("class", "grp" + (j >= 5 ? " sexg" : ""));
-  el.html(`<div class="hd"><span>${j < 5 ? SW.groups[j].n : SEXN[j - 5]}${j >= 5 ? " <small>(all groups)</small>" : ""}</span><span class="sh" id="${pre}sh${j}"></span></div>
+  const el = box.append("div").attr("class", "grp" + (j >= 7 ? " relg" : j >= 5 ? " sexg" : ""));
+  el.html(`<div class="hd"><span>${slotName(j)}${j >= 5 && j !== 7 ? " <small>(all groups)</small>" : j === 7 ? " <small>(white voters)</small>" : ""}</span><span class="sh" id="${pre}sh${j}"></span></div>
     <div class="lbl"><span>${Y.Ds} <b class="d" id="${pre}hv${j}"></b></span><span id="${pre}ov${j}"></span><span>${Y.Rs} <b class="r" id="${pre}tv${j}"></b></span></div>
     <input type="range" class="vote" id="${pre}h${j}" min="0" max="100" step="0.5">
     <div class="lbl"><span>Turnout${pre ? "" : " of voting-age citizens"}</span><b id="${pre}tt${j}"></b></div>
@@ -247,6 +289,8 @@ function groupsUI() {
   for (let j = 0; j < NS; j++) {
     if (j === 5) box.append("h2").attr("class", "sexh").text("Gender");
     if (j === 5) box.append("div").attr("class", "ex").style("margin-bottom", "6px").text("Men or women in every group, on top of the group sliders.");
+    if (j === 7) box.append("h2").attr("class", "sexh").text("Religion");
+    if (j === 7) box.append("div").attr("class", "ex").style("margin-bottom", "6px").text("Each religious group across every race and both sexes, on top of the other sliders.");
     slotCard(box, j, "", x => { cur[j].h = x; update(); }, x => { cur[j].t = x; update(); });
   }
 }
@@ -256,7 +300,7 @@ function update() {
   const S = run(cur), E = evs(S), N = nationalOf(S), V = d3.sum(N.slice(0, 5), x => x.v);
   const H = d3.sum(N.slice(0, 5), x => x.h), O = d3.sum(N.slice(0, 5), x => x.o), R = V - H - O;
   N.forEach((x, i) => {
-    const ex = i < 5 ? SW.groups[i].exit : SW.sex.exit[i === 5 ? "m" : "f"];
+    const ex = i < 5 ? SW.groups[i].exit : i < 7 ? SW.sex.exit[i === 5 ? "m" : "f"] : REL.exits[YR].r[i - 7];
     const b = BASE[i], o = x.o / x.v, h = x.h / x.v;
     d3.select("#hv" + i).text(pct(h)); d3.select("#tv" + i).text(pct(1 - h - o)); d3.select("#ov" + i).text(`other ${pct(o)}`);
     d3.select("#tt" + i).text(pct(x.v / x.c)); d3.select("#sh" + i).text(`${pct(x.v / V)} of all voters`);
@@ -283,18 +327,23 @@ function ringArea(r) { let a = 0; for (let i = 0, n = r.length - 1; i < n; i++) 
 function rewindPoly(rings) { rings.forEach((r, i) => { const a = ringArea(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); }); }
 function rewind(f) { const g = f.geometry; if (!g) return f; if (g.type === "Polygon") rewindPoly(g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach(rewindPoly); return f; }
 function countyResult(f, sh) {   // a county under the current sliders (sh), from its state's cells and its own offsets
-  const a = SW.counties[f], sf = f.slice(0, 2), st = SW.states[sf], ad = ADJ[sf], g = SW.sex.gap, {fs, tr} = sexFactors(st.sx);
+  const a = SW.counties[f], sf = f.slice(0, 2), st = SW.states[sf], ad = ADJ[sf], g = SW.sex.gap, {fs, tr} = sexFactors(st.sx), F = RF[sf], dr = SW.reld;
   let cc = CCC[f];
-  if (!cc) cc = CCC[f] = a.slice(0, 5).map((c, i) => { const L = logit(st.h[i] / (1 - st.o[i])) + SW.groups[i].w * a[7]; return [L, center(L, fs[0] * tr[0], fs[1] * tr[1], g)]; });
+  if (!cc) cc = CCC[f] = a.slice(0, 5).map((c, i) => { const L = logit(st.h[i] / (1 - st.o[i])) + SW.groups[i].w * a[7], c0 = center(L, fs[0] * tr[0], fs[1] * tr[1], g);
+    return [0, 1].map(x => { const lx = L + c0 + (x ? g / 2 : -g / 2); return lx + centerK(lx, F[i], dr); }); });
   let T = 0, D = 0, O = 0, D0 = 0, T0 = 0, O0 = 0;
   for (let i = 0; i < 5; i++) {
     if (!a[i]) continue;
-    const o = Math.min(0.5, st.o[i] * a[6]), [L, c0] = cc[i];
+    const o = Math.min(0.5, st.o[i] * a[6]);
     for (let x = 0; x < 2; x++) {
-      const j = 5 + x, c = a[i] * fs[x], t0 = Math.min(0.98, st.t[i] * a[5] * tr[x]), l = L + c0 + (x ? g / 2 : -g / 2);
-      const k = sh[i].k * sh[j].k * (ad ? ad[i].k * ad[j].k : 1), dl = sh[i].dl + sh[j].dl + (ad ? ad[i].dl + ad[j].dl : 0);
-      const t = Math.min(0.98, t0 * k), v = c * t, p = sig(l + dl), p0 = sig(l);
-      T += v; D += v * (1 - o) * p; O += v * o; T0 += c * t0; D0 += c * t0 * (1 - o) * p0; O0 += c * t0 * o;
+      const j = 5 + x, t0 = Math.min(0.98, st.t[i] * a[5] * tr[x]);
+      for (let r = 0; r < 5; r++) {
+        if (!F[i][r]) continue;
+        const jr = 7 + r, c = a[i] * fs[x] * F[i][r], l = cc[i][x] + dr[r];
+        const k = sh[i].k * sh[j].k * sh[jr].k * (ad ? ad[i].k * ad[j].k * ad[jr].k : 1), dl = sh[i].dl + sh[j].dl + sh[jr].dl + (ad ? ad[i].dl + ad[j].dl + ad[jr].dl : 0);
+        const t = Math.min(0.98, t0 * k), v = c * t, p = sig(l + dl), p0 = sig(l);
+        T += v; D += v * (1 - o) * p; O += v * o; T0 += c * t0; D0 += c * t0 * (1 - o) * p0; O0 += c * t0 * o;
+      }
     }
   }
   const R = T - D - O, R0 = T0 - D0 - O0;
@@ -349,7 +398,7 @@ let TRMAX = 0.4;
 const trColor = d => d == null || isNaN(d) ? "#d9d7d2" : d3.interpolateRdBu(0.5 - Math.max(-0.5, Math.min(0.5, d / TRMAX / 2)));
 function drawTrend() {
   const j = +d3.select("#trg").property("value"), y0 = +d3.select("#try0").property("value"), y1 = +d3.select("#try1").property("value");
-  const gname = j < 0 ? "All voters" : j < 5 ? SW.groups[j].n : SEXN[j - 5];
+  const gname = j < 0 ? "All voters" : slotName(j);
   svg.selectAll("*").remove(); CF = null;
   const raw = f => { const a = trendOf(y0, f, j), b = trendOf(y1, f, j); return a && b && y1 > y0 ? b.m - a.m : null; };
   const rel = d3.select("#trrel").property("checked"), natc = raw(null), ch = f => { const c = raw(f); return c == null ? null : rel && f ? c - natc : c; };
@@ -361,7 +410,7 @@ function drawTrend() {
         .style("left", Math.min(innerWidth - 260, e.clientX + 14) + "px").style("top", (e.clientY + 14) + "px"); })
     .on("mouseleave", () => tip.style("display", "none")).on("click", (e, f) => openPanel(f.id));
   const nat = natc;
-  d3.select("#splits").html(`Trend: how far ${j < 0 ? "all voters" : {0: "white voters without a degree", 1: "white college graduates", 2: "Black voters", 3: "Hispanic voters", 4: "Asian and other voters", 5: "men", 6: "women"}[j]} moved in two-party margin from ${y0} to ${y1}, in each state's starting estimate (the real result). ${rel ? "Colors show each state's move minus the national move. " : ""}Nationally: <b class="m ${nat > 0 ? "R" : "D"}">${nat == null ? "—" : (nat > 0 ? "R +" : "D +") + (Math.abs(nat) * 100).toFixed(1)}</b>. The sliders don't change this map. Group figures by state are the model's estimates, so they follow each state's real result and the national exit poll.`);
+  d3.select("#splits").html(`Trend: how far ${j < 0 ? "all voters" : {0: "white voters without a degree", 1: "white college graduates", 2: "Black voters", 3: "Hispanic voters", 4: "Asian and other voters", 5: "men", 6: "women", 7: "white evangelicals", 8: "other Christians", 9: "Catholics", 10: "voters of other faiths", 11: "voters with no religion"}[j]} moved in two-party margin from ${y0} to ${y1}, in each state's starting estimate (the real result). ${rel ? "Colors show each state's move minus the national move. " : ""}Nationally: <b class="m ${nat > 0 ? "R" : "D"}">${nat == null ? "—" : (nat > 0 ? "R +" : "D +") + (Math.abs(nat) * 100).toFixed(1)}</b>. The sliders don't change this map. Group figures by state are the model's estimates, so they follow each state's real result and the national exit poll.`);
   const L = Math.round(TRMAX * 100);
   d3.select("#legend").html(`<span>D +${L}</span><span class="grad" style="background:linear-gradient(90deg,${d3.range(-1, 1.001, 0.1).map(t => trColor(t * TRMAX)).join(",")})"></span><span>R +${L}</span><span>shift in margin${rel ? ", vs. nation" : ""}</span>`);
 }
@@ -470,12 +519,14 @@ async function setYear(y) {
   y = YEARS[y] ? +y : 2024;
   const [sw, cg] = await Promise.all([CACHE[y] || d3.json("data/" + YEARS[y].file + DV),
     y === 2024 || CGEO[y] ? null : d3.json(`data/h/${y}.json` + DV).then(d => d.topo)]);
-  CACHE[y] = sw; if (cg) CGEO[y] = cg;
+  CACHE[y] = sw; sw.y = y; if (cg) CGEO[y] = cg;
   YR = y; Y = YEARS[y]; SW = sw;
   d3.select("#yr").text(y); d3.selectAll("#years button").classed("on", function () { return +this.dataset.y === y; });
   d3.select("#start").html(`<b>Starting point.</b> ${START[y]}, with white citizens split by degree using the American Community Survey 2020–24 (table C15002H); college-educated whites vote at 1.38 times the rate of other whites (CPS 2024 Table 5)${y === 2024 ? "" : "; both from 2024, the latest available, applied to " + y}. Each state's turnout is then scaled to its real vote total, and the groups' votes are moved by one state-wide amount (smaller for Black voters, whose vote varies less from state to state) until the state comes out exactly as it really voted. So the sliders start at the real ${y} map, and the national numbers they show land close to the exit poll.${y === 2016 ? " Seven faithless electors changed the official 2016 count to Trump 304, Clinton 227; here every state's electors vote as pledged (306–232)." : ""}`);
   const sx = SW.sex.exit;
   d3.select("#sexp").html(`<b>Men and women.</b> Every group is split into men and women. Men's share of citizens and women's turnout relative to men's come from each state's row of the ${y} CPS Table 4b. The exit poll has men ${Y.Ds} ${sx.m[0] * 100}%, ${Y.Rs} ${sx.m[1] * 100}%, and women ${sx.f[0] * 100}–${sx.f[1] * 100} (Roper Center${y === 2016 ? "; Edison Research / NEP" : "; CBS News exit poll"}). The published summaries don't split men and women within each race or education group, so every group gets the same gap between its men and women, set to that overall gap, with each group still matching its total. The Men and Women sliders move every group's men or women on top of the group sliders.`);
+  const re = REL.exits[y], rp = x => Math.round(x * 100);
+  d3.select("#relp").html(`<b>Religion.</b> Every group is also split into five religious groups: white evangelical Protestants, other Christians (white mainline, Black and Hispanic Protestants, Latter-day Saints, Orthodox and others), Catholics, other faiths (Jewish, Muslim, Buddhist, Hindu and others) and no religion. How many of each race in each state belong to each comes from the PRRI American Values Atlas (ava.prri.org; average of its 2020, 2024 and 2025 state figures), fitted to the state's citizens by race; whites with and without a degree get the same religious makeup, and every religious group turns out at its race's rate. Each religious group then gets one nationwide lean, set so its national vote matches the ${y} exit poll (${re.src}): white born-again or evangelical ${Y.Ds} ${rp(re.r[0][0])}%, ${Y.Rs} ${rp(re.r[0][1])}%; other Protestants and Christians ${rp(re.r[1][0])}–${rp(re.r[1][1])} (the exit poll's Protestant/other Christian row with white evangelicals taken out); Catholic ${rp(re.r[2][0])}–${rp(re.r[2][1])}; other faiths ${rp(re.r[3][0])}–${rp(re.r[3][1])}; none ${rp(re.r[4][0])}–${rp(re.r[4][1])}. Every race and sex group still matches its total, so the starting map does not change. The exit poll's "white born-again or evangelical" is broader than PRRI's white evangelical Protestants (it includes some Catholics and others), so its share of voters (${rp(re.r[0][2])}%) is higher than the model's.`);
   document.title = `${y} Swingometer — move each group's vote and turnout`;
   if (location.hash !== "#" + y) history.replaceState(null, "", location.pathname + location.search + (y === 2024 ? "" : "#" + y));
   CF = null; svg.selectAll("*").remove(); ADJ = {}; OPEN = null; d3.select("#stcard").property("hidden", true);
@@ -486,8 +537,8 @@ async function setYear(y) {
   update();
 }
 let LEG = null;
-d3.json("data/geo.json" + DV).then(async geo => {
-  GEO = geo;
+Promise.all([d3.json("data/geo.json" + DV), d3.json("data/religion.json" + DV)]).then(async ([geo, rel]) => {
+  GEO = geo; REL = rel;
   d3.selectAll("#layer button").on("click", function () { layer = this.dataset.l; d3.selectAll("#layer button").classed("on", b => false); d3.select(this).classed("on", true); CF = null; svg.selectAll("*").remove(); update(); });
   d3.selectAll("#years button").on("click", function () { setYear(this.dataset.y); });
   FEATS = topojson.feature(geo, geo.objects.states).features.map(rewind).map(f => { f.id = f.properties.i; return f; });
@@ -501,11 +552,11 @@ d3.json("data/geo.json" + DV).then(async geo => {
   });
   LEG = `<span>D+60</span><span class="grad" style="background:linear-gradient(90deg,${d3.range(-1, 1.001, 0.1).map(t => marginColor(t * 0.6)).join(",")})"></span><span>R+60</span><span><span class="fl"></span>Flipped from the real result</span>`;
   d3.select("#legend").html(LEG);
-  d3.select("#trg").html(`<option value="-1">All voters</option>` + ["White, no college", "White, college", "Black", "Hispanic", "Asian and other", "Men", "Women"].map((n, j) => `<option value="${j}">${n}</option>`).join(""));
+  d3.select("#trg").html(`<option value="-1">All voters</option>` + ["White, no college", "White, college", "Black", "Hispanic", "Asian and other", "Men", "Women", ...RELN].map((n, j) => `<option value="${j}">${n}</option>`).join(""));
   d3.selectAll("#trc select, #trc input").on("change", update);
   // every year's starting estimates, for the trends
   for (const y of TY) {
-    CACHE[y] = await d3.json("data/" + YEARS[y].file + DV);
+    CACHE[y] = await d3.json("data/" + YEARS[y].file + DV); CACHE[y].y = y;
     SW = CACHE[y]; buildCells(); const B = runShift(ZERO(), false); TREND[y] = {N: nationalOf(B), S: B};
   }
   window.addEventListener("hashchange", () => setYear(location.hash.slice(1)));

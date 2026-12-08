@@ -179,6 +179,8 @@ def load_cousub(path):
 
 def vtd_name(st, rec):
     n = rec["NAME20"]
+    if "MCDFIPS" in rec:  # Michigan 2024 shapes already carry readable names
+        return n
     if st == "MI" and re.fullmatch(r"\d{13}", n):  # county(3) cousub(5) ward(2) precinct(3)
         town = COUSUB.get("26" + n[:3] + n[3:8])
         if town:
@@ -200,6 +202,13 @@ def match_state(st, d, recs):
         else:
             pc[x[0]].append((i, x[2], None))
     out = {}
+    if st == "MI" and recs and "MCDFIPS" in recs[0]:
+        out = michigan_2024(d, recs)
+        done = {g for g in out.values()}
+        for cf in list(byc):
+            byc[cf] = [v for v in byc[cf] if v[0] not in done]
+        for cf in list(pc):
+            pc[cf] = [v for v in pc[cf] if v[0] not in out]
     for cf, pl in pc.items():
         out.update(match(pl, byc.get(cf, [])))
     if st == "WI":
@@ -262,3 +271,63 @@ if __name__ == "__main__":
         tot = sum(sum(x[3:6]) for x in d["rows"]) or 1
         got = sum(sum(d["rows"][i][3:6]) for i in m)
         print(f"{st} precincts {len(d['rows'])} matched {len(m)} ({got/tot:.0%} of votes); vtds {len(recs)}")
+
+
+# ---------- Michigan's own 2024 precinct shapes ----------
+TYPE_WORDS = {"CITY": "C", "TWP": "T", "TOWN": "T", "VILLAGE": "V"}
+
+
+def town_key(name, use_type=True):
+    """'Ann Arbor charter township' / 'ANN ARBOR CHARTER TOWNSHIP' -> ('ANN ARBOR', 'T')."""
+    t = toks(name)
+    typ = ""
+    for w in t:
+        if w in TYPE_WORDS:
+            typ = TYPE_WORDS[w]
+    base = " ".join(w for w in t if w not in TYPE_WORDS and w not in ("C", "T", "V"))
+    return (base, typ if use_type else "")
+
+
+MI_ROW = re.compile(r"^(.*?) (\d+) WARD (\d+)([A-Z]*)$")
+
+
+def mi_row_parts(name):
+    m = MI_ROW.match(name.strip().upper())
+    if not m:
+        return None
+    town, prec, ward, suf = m.groups()
+    return town_key(town), int(ward), str(int(prec)) + suf
+
+
+def michigan_2024(d, recs):
+    """Match MEDSL rows ('DETROIT CITY 251 Ward 0', 'LIVONIA CITY 1 Ward 0A') to the State of Michigan's 2024 precincts
+    (county, township/city code, ward, precinct). Ward first, then without the ward when that is unique."""
+    shp1, shp2 = collections.defaultdict(set), collections.defaultdict(set)
+    for rec in recs:
+        town = COUSUB.get("26" + rec["COUNTYFP20"] + rec["MCDFIPS"])
+        if not town:
+            continue
+        tk = town_key(town)
+        pm = re.match(r"0*(\d+)([A-Z]*)$", rec["PRECINCT"].strip().upper())
+        if not pm:
+            continue
+        p = pm.group(1) + pm.group(2)
+        shp1[(rec["COUNTYFP20"], tk, int(rec["WARD"] or 0), p)].add(rec["GEOID20"])
+        shp2[(rec["COUNTYFP20"], tk, p)].add(rec["GEOID20"])
+    rk2 = collections.Counter()
+    parts = {}
+    for i, x in enumerate(d["rows"]):
+        pp = mi_row_parts(x[2])
+        if pp:
+            parts[i] = pp
+            rk2[(x[0][2:], pp[0], pp[2])] += 1
+    out, used = {}, set()
+    for i, (tk, ward, p) in parts.items():
+        cf = d["rows"][i][0][2:]
+        c = shp1.get((cf, tk, ward, p), set()) - used
+        if len(c) != 1 and rk2[(cf, tk, p)] == 1:
+            c = shp2.get((cf, tk, p), set()) - used
+        if len(c) == 1:
+            out[i] = next(iter(c))
+            used |= c
+    return out

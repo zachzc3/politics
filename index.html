@@ -71,6 +71,8 @@ svg.map path.bg{fill:#e9e7e2;stroke:#fff;stroke-width:.6;vector-effect:non-scali
 .legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);padding:6px 4px 0;flex-wrap:wrap}
 .legend .grad{height:10px;width:220px;border-radius:5px}
 .legend .ticks{display:flex;justify-content:space-between;width:220px}
+.legend .hz{display:inline-block;width:12px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px;background:repeating-linear-gradient(45deg,#c9a9a6 0 2px,#fff 2px 4px)}
+svg.map path.hatch{fill:url(#hatch);pointer-events:none}
 .legend .nd{display:inline-block;width:12px;height:10px;background:var(--nodata);border-radius:2px;vertical-align:-1px;margin-right:3px}
 .zoombtns{position:absolute;right:16px;bottom:44px;display:flex;flex-direction:column;gap:4px}
 .zoombtns button{width:28px;height:28px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;font-size:15px;line-height:1}
@@ -163,7 +165,7 @@ footer li{margin:3px 0}
     <li><b>States:</b> official certified totals compiled by the MIT Election Data + Science Lab (MEDSL), CC0. Electoral votes as cast (Maine and Nebraska split by district).</li>
     <li><b>Counties:</b> Tony McGovern's county-level results (MIT License). Alaska reports by state house district, so its "counties" are the 40 districts; Connecticut uses its nine planning regions. The 2020 comparison uses the same source.</li>
     <li><b>Metro areas:</b> county results summed over the Census Bureau's 2023 metropolitan and micropolitan statistical area (CBSA) delineations. Alaska's boroughs are summed from precinct returns.</li>
-    <li><b>Precincts:</b> MEDSL 2024 precinct returns (CC0), drawn on the Census Bureau's 2020 voting districts (public domain). The precinct lines of 2024 differ from 2020's in many places, so precincts are matched by name and code (a precinct that merged several 2020 districts is drawn on all of them); those that do not match are still listed in the county's table but have no shape, and gray areas are 2020 districts without a 2024 match. California, Hawaii and Oregon have no Census voting districts on this site, so their precincts are listed only. Louisiana's early votes are reported by parish only, so its precinct numbers leave them out; Indiana's precinct files include some double-reported batches.</li>
+    <li><b>Precincts:</b> MEDSL 2024 precinct returns (CC0), drawn on the Census Bureau's 2020 voting districts (public domain). The precinct lines of 2024 differ from 2020's in many places, so precincts are matched by name and code (a precinct that merged several 2020 districts is drawn on all of them); those that do not match are still listed in the county's table but have no shape, and 2020 districts without a 2024 match are hatched with the combined result of the unmatched precincts in the same town (Michigan, Wisconsin, New England) or county, or left gray where there are none. Michigan uses the State of Michigan's own 2024 precinct boundaries (public record, no restrictions). California, Hawaii and Oregon have no Census voting districts on this site, so their precincts are listed only. Louisiana's early votes are reported by parish only, so its precinct numbers leave them out; Indiana's precinct files include some double-reported batches.</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
   <p>Sources, licenses and build scripts: <a href="https://github.com/zachzc3/politics">github.com/zachzc3/politics</a>.</p>
@@ -179,7 +181,9 @@ const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
 const PREC = {};                      // state po -> {rows, feats}
 const state = {view: "national", st: null, cty: null, met: null, prec: null, mode: "margin", natLayer: "states", metType: "metro", sel: null};
-const svg = d3.select("#map"), g = svg.append("g");
+const svg = d3.select("#map");
+svg.append("defs").html('<pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="rgba(255,255,255,.75)"/></pattern>');
+const g = svg.append("g");
 const tip = d3.select("#tip");
 
 // ---------- colors ----------
@@ -318,13 +322,14 @@ function toggles(list) {
       seg.append("button").text(label).classed("on", state[key] === val).on("click", () => { state[key] = val; route(); });
   }
 }
-function legend(extra) {
+function legend(extra, hatch) {
   const L = d3.select("#legend").html("");
   const isShift = state.mode === "shift";
   const stops = d3.range(-1, 1.001, 0.1).map(t => isShift ? shiftColor(t * 0.2) : marginColor(t * 0.6));
   L.append("div").html(`<div class="grad" style="background:linear-gradient(90deg,${stops.join(",")})"></div>
     <div class="ticks">${isShift ? "<span>D +20</span><span>Shift since 2020</span><span>R +20</span>" : "<span>D+60</span><span>D+30</span><span>0</span><span>R+30</span><span>R+60</span>"}</div>`);
   L.append("span").html(`<span class="nd"></span>${extra || "No data"}`);
+  if (hatch) L.append("span").html(`<span class="hz"></span>${hatch}`);
 }
 function setResult(title, meta, r, extraHTML) {
   const el = d3.select("#result");
@@ -391,6 +396,8 @@ function draw(feats, {proj, cls = "", onClick, tipFn, outline, bg, dim}) {
     .on("mousemove", (e, d) => showTip(e, tipFn(d)))
     .on("mouseleave", hideTip)
     .on("click", (e, d) => { hideTip(); onClick && onClick(d); });
+  const est = feats.filter(d => d.grp);
+  if (est.length) g.append("g").selectAll("path").data(est).join("path").attr("class", "hatch").attr("d", path);
   if (outline) g.append("path").attr("class", "outline" + (outline.dark ? " dark" : "")).attr("d", path(outline.geo));
   return path;
 }
@@ -449,6 +456,7 @@ async function loadPrec(po) {
   try {
     const d = await d3.json(`data/p/${po}.json`);
     const rows = d.rows.map((x, i) => ({key: i, c: x[0], n: x[1], R: x[2], D: x[3], T: x[2] + x[3] + x[4]}));
+    const groups = (d.groups || []).map(([label, R, D, O, n]) => ({label, R, D, T: R + D + O, n}));
     let feats = [];
     if (d.topo) {
       const obj = Object.values(d.topo.objects)[0];
@@ -459,11 +467,23 @@ async function loadPrec(po) {
         f.row = r >= 0 ? rows[r] : null;
         if (f.row) { f.row.feat = f; (f.row.feats = f.row.feats || []).push(f); }
         f.cty = r >= 0 ? rows[r].c : f.properties.c;
+        f.grp = r < 0 && f.properties.g >= 0 ? groups[f.properties.g] : null;
       }
     }
-    return (PREC[po] = {rows, feats});
+    const shape = d.source === "Michigan 2024" ? "2024 precinct" : "2020 voting district";
+    return (PREC[po] = {rows, feats, shape, source: d.source});
   } finally { loading(false); }
 }
+
+function precFill(f) { return f.row ? marginColor(mg(f.row)) : f.grp ? marginColor(mg(f.grp)) : "var(--nodata)"; }
+function precTip(d, P, place) {
+  if (d.row) return tipHTML(d.row.n, d.row, P.source === "Michigan 2024" ? "Precinct (2024 boundary)" :
+    `Precinct · drawn on ${P.shape}${d.row.feats.length > 1 ? "s" : ""} ${d.row.feats.map(f => "“" + f.properties.n + "”").join(", ")}`);
+  if (d.grp) return tipHTML(`${d.properties.n} <span class="s">· estimate</span>`, d.grp,
+    `No 2024 precinct matched this ${P.shape}. Hatched areas show the combined result of the ${fmt(d.grp.n)} unmatched reporting unit${d.grp.n > 1 ? "s" : ""} in ${d.grp.label || place}.`);
+  return tipHTML(d.properties.n, null, `${P.shape[0].toUpperCase() + P.shape.slice(1)} with no matching 2024 precinct`);
+}
+const HATCH = "Combined result of unmatched precincts in the town or county";
 
 // ---------- county ----------
 async function viewCounty() {
@@ -472,19 +492,19 @@ async function viewCounty() {
   crumbs([["United States", "#/"], [s.n, "#/state/" + s.po], [name]]);
   toggles([]);
   d3.select("#maptitle").text(name + " by precinct");
-  legend("2020 district with no 2024 match");
+  legend("No 2024 match", HATCH);
   // county layer first (instant), then precincts
   setResult(`${name}, ${s.po}`, "County results", r);
   const P = await loadPrec(s.po);
   if (state.cty !== cf) return;
   const rows = P.rows.filter(x => x.c === cf);
   const feats = P.feats.filter(f => f.cty === cf);
-  for (const f of feats) f.fill = f.row ? marginColor(mg(f.row)) : "var(--nodata)";
+  for (const f of feats) f.fill = precFill(f);
   const mapped = rows.filter(x => x.feat);
   const sum = d3.sum(rows, x => x.T);
   if (feats.length) {
     draw(feats, {proj: localProj(cfeat), onClick: d => d.row && go(`#/precinct/${s.po}/${d.row.key}`),
-      tipFn: d => d.row ? tipHTML(d.row.n, d.row, `Precinct · drawn on 2020 district${d.row.feats.length > 1 ? "s" : ""} ${d.row.feats.map(f => "“" + f.properties.n + "”").join(", ")}`) : tipHTML(d.properties.n, null, "2020 voting district with no matching 2024 precinct"),
+      tipFn: d => precTip(d, P, name),
       outline: {geo: cfeat, dark: true}});
   } else {
     draw([Object.assign(cfeat, {key: cf, fill: marginColor(mg(r))})], {proj: localProj(cfeat), tipFn: () => tipHTML(name, r)});
@@ -492,6 +512,8 @@ async function viewCounty() {
   const notes = [];
   notes.push(feats.length ? `${fmt(mapped.length)} of ${fmt(rows.length)} reporting units have a precinct shape (${pct(d3.sum(mapped, x => x.T) / (sum || 1))} of votes).`
     : `No precinct shapes for ${s.n}; precincts are listed in the table.`);
+  if (feats.some(f => f.grp)) notes.push("Hatched areas have no matching 2024 precinct and show the combined result of the unmatched ones nearby.");
+  if (P.source === "Michigan 2024") notes.push("Shapes: State of Michigan 2024 voting precincts.");
   if (r && sum && Math.abs(sum - r.T) / r.T > 0.02) notes.push(`Precinct returns add up to ${fmt(sum)} votes, ${pct(sum / r.T)} of the county total.`);
   if (!rows.length) notes.push("No precinct returns for this county.");
   d3.select("#mapnote").text(notes.join(" "));
@@ -511,25 +533,26 @@ async function viewPrecinct() {
   crumbs([["United States", "#/"], [s.n, "#/state/" + po], ...(cfeat ? [[cname, "#/county/" + cf]] : []), [row.n]]);
   toggles([]);
   d3.select("#maptitle").text(row.n);
-  legend("2020 district with no 2024 match");
+  legend("No 2024 match", HATCH);
   const sib = P.rows.filter(x => x.c === cf);
   const feats = P.feats.filter(f => f.cty === cf);
-  for (const f of feats) f.fill = f.row ? marginColor(mg(f.row)) : "var(--nodata)";
+  for (const f of feats) f.fill = precFill(f);
   tableState.selKey = row.key;
   if (row.feat) {
     const box = {type: "FeatureCollection", features: row.feats};
     const proj = localProj(cfeat || row.feat);
     draw(feats, {proj, dim: d => d.key !== row.key, onClick: d => d.row && go(`#/precinct/${po}/${d.row.key}`),
-      tipFn: d => d.row ? tipHTML(d.row.n, d.row) : tipHTML(d.properties.n, null, "2020 voting district with no matching 2024 precinct"), outline: cfeat ? {geo: cfeat, dark: true} : null});
+      tipFn: d => precTip(d, P, cname), outline: cfeat ? {geo: cfeat, dark: true} : null});
     // zoom to the precinct
     const path = d3.geoPath(proj), [[x0, y0], [x1, y1]] = path.bounds(box);
     const k = Math.min(40, 0.7 / Math.max((x1 - x0) / W, (y1 - y0) / H));
     svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
-    d3.select("#mapnote").text(`Shape: 2020 Census voting district${row.feats.length > 1 ? "s" : ""} ${row.feats.map(f => "“" + f.properties.n + "”").join(", ")}. Click another precinct, or use the table.`);
+    d3.select("#mapnote").text(P.source === "Michigan 2024" ? "Shape: the State of Michigan's 2024 precinct boundary. Click another precinct, or use the table." :
+      `Shape: 2020 Census voting district${row.feats.length > 1 ? "s" : ""} ${row.feats.map(f => "“" + f.properties.n + "”").join(", ")}. Click another precinct, or use the table.`);
   } else {
     draw(feats.length ? feats : (cfeat ? [Object.assign(cfeat, {key: cf, fill: "var(--nodata)"})] : []),
-      {proj: localProj(cfeat || ST[sf]), dim: () => true, tipFn: d => d.row ? tipHTML(d.row.n, d.row) : tipHTML(d.properties.n, null), onClick: d => d.row && go(`#/precinct/${po}/${d.row.key}`), outline: cfeat ? {geo: cfeat, dark: true} : null});
-    d3.select("#mapnote").text("This reporting unit has no matching 2020 voting district (it may be new, renamed, or a countywide batch such as absentee or provisional ballots), so it is not on the map.");
+      {proj: localProj(cfeat || ST[sf]), dim: () => true, tipFn: d => d.row ? tipHTML(d.row.n, d.row) : precTip(d, P, cname), onClick: d => d.row && go(`#/precinct/${po}/${d.row.key}`), outline: cfeat ? {geo: cfeat, dark: true} : null});
+    d3.select("#mapnote").text(`This reporting unit has no matching ${P.shape} (it may be new, renamed, or a batch such as absentee or provisional ballots), so it has no shape of its own; its votes are part of the hatched estimate in its town or county where there is one.`);
   }
   const share = cfeat && RES.counties[cf] ? ` · ${pct(row.T / RES.counties[cf].T)} of the county's votes` : "";
   setResult(row.n, `Precinct in ${cname ? cname + ", " : ""}${s.n}${share}`, row);

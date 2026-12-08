@@ -1,29 +1,42 @@
 """Build one precinct file per state: data/p/<ST>.json
 
-Usage: python -I build_precincts.py <pres_rows.json> <vtd zip dir> <county500.zip> <site dir> [national_cousub2020.txt] [ST ...]
+Usage: python -I build_precincts.py <pres_rows.json> <vtd zip dir> <county500.zip> <site dir>
+           [--cousub national_cousub2020.txt] [--cousub-shp <dir of cb_2024_SS_cousub_500k.zip>]
+           [--mi2024 <dir of Michigan 2024 Voting Precincts GeoJSON pages>] [ST ...]
 
 Each file: {"rows": [[county_fips, precinct, R, D, other], ...],
-            "topo": TopoJSON of 2020 Census VTDs, each with properties {"r": row index or -1, "n": VTD name}}
-Several VTDs may share one row (combined precincts). A VTD with r = -1 had no 2024 precinct name match; precinct rows without a shape are listed only.
+            "groups": [[town label or "", R, D, other, n rows], ...],
+            "topo": TopoJSON of precinct shapes, properties {"r": row index or -1, "n": shape name, "c": county, "g": group}}
+Shapes are Michigan's own 2024 precincts where given, else the Census 2020 voting districts (VTDs).
+Several shapes may share one row (combined precincts). A shape with r = -1 had no 2024 match; if "g" >= 0 the page
+fills it with group g: the combined result of the unmatched reporting units in the same town (Michigan, Wisconsin,
+New England) or else the same county.
 """
-import json, os, sys, collections, re
+import argparse, glob, json, os, sys, collections, re
 import shapefile
-from shapely.geometry import shape, mapping, Point
+from shapely.geometry import shape, mapping
 from shapely.strtree import STRtree
 import topojson as tp
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I drops the script dir
-from match_vtd import match_state, load_cousub
+import match_vtd
+from match_vtd import match_state, load_cousub, town_key, mi_row_parts, COUSUB
 
-rows_path, zdir, county_zip, site = sys.argv[1:5]
-want = sys.argv[5:]
-if want and want[0].endswith(".txt"):  # Census national_cousub2020.txt (Michigan township/city names)
-    load_cousub(want.pop(0))
-allrows = json.load(open(rows_path))
-out_dir = os.path.join(site, "data", "p")
+ap = argparse.ArgumentParser()
+ap.add_argument("rows"); ap.add_argument("vtd_dir"); ap.add_argument("county_zip"); ap.add_argument("site")
+ap.add_argument("--cousub"); ap.add_argument("--cousub-shp"); ap.add_argument("--mi2024")
+ap.add_argument("states", nargs="*")
+A = ap.parse_args()
+if A.cousub:
+    load_cousub(A.cousub)
+allrows = json.load(open(A.rows))
+out_dir = os.path.join(A.site, "data", "p")
 os.makedirs(out_dir, exist_ok=True)
 
+TOWN_FILL = {"MI", "WI", "CT", "MA", "ME", "NH", "RI", "VT"}
+TYPED = {"MI", "WI"}  # town names carry city/town/village type and are unique only within a county
+
 # County shapes (for Connecticut planning regions, which MEDSL still files under the old counties)
-cz = shapefile.Reader(county_zip)
+cz = shapefile.Reader(A.county_zip)
 cn = [f[0] for f in cz.fields[1:]]
 ct_polys = []
 for sr in cz.iterShapeRecords():
@@ -31,44 +44,115 @@ for sr in cz.iterShapeRecords():
     if rec["STATEFP"] == "09":
         ct_polys.append((rec["GEOID"], shape(sr.shape.__geo_interface__)))
 
+
+def region_of(g):
+    pt = g.representative_point()
+    for f, poly in ct_polys:
+        if poly.contains(pt):
+            return f
+    return None
+
+
+def cousub_index(fips):
+    """[(county fips, town key, polygon)] from cb_2024_<fips>_cousub_500k.zip, plus an STRtree."""
+    if not A.cousub_shp:
+        return None
+    p = os.path.join(A.cousub_shp, fips + ".zip")
+    if not os.path.exists(p):
+        return None
+    r = shapefile.Reader(p)
+    names = [f[0] for f in r.fields[1:]]
+    items = []
+    for sr in r.iterShapeRecords():
+        rec = dict(zip(names, sr.record))
+        items.append((rec["STATEFP"] + rec["COUNTYFP"], rec["NAMELSAD"], shape(sr.shape.__geo_interface__)))
+    return items, STRtree([g for _, _, g in items])
+
+
+def read_shapes(st, fips):
+    """-> (records, geojson geometries) from Michigan's 2024 file or the Census 2020 VTD zip."""
+    if st == "MI" and A.mi2024:
+        recs, geoms = [], []
+        for p in sorted(glob.glob(os.path.join(A.mi2024, "p*.json"))):
+            for f in json.load(open(p))["features"]:
+                q = f["properties"]
+                if not f.get("geometry"):
+                    continue
+                recs.append({"GEOID20": q["PRECINCTID"], "NAME20": q["Precinct_Long_Name"] or q["NAME"],
+                             "STATEFP20": "26", "COUNTYFP20": q["COUNTYFIPS"], "VTDST20": q["NAME"],
+                             "MCDFIPS": q["MCDFIPS"], "WARD": q["WARD"], "PRECINCT": q["PRECINCT"]})
+                geoms.append(f["geometry"])
+        return recs, geoms, "Michigan 2024"
+    p = os.path.join(A.vtd_dir, fips + ".zip")
+    if not (os.path.exists(p) and os.path.getsize(p) > 100000):
+        return [], [], None
+    r = shapefile.Reader(p)
+    names = [f[0] for f in r.fields[1:]]
+    recs, geoms = [], []
+    for sr in r.iterShapeRecords():
+        recs.append(dict(zip(names, sr.record)))
+        geoms.append(sr.shape.__geo_interface__)
+    return recs, geoms, "Census 2020"
+
+
+def row_town(st, x):
+    """Town of a MEDSL row, as (scope, name, type) or None."""
+    if st == "MI":
+        pp = mi_row_parts(x[2])
+        if pp:
+            return (x[0], pp[0][0], pp[0][1])
+        m = re.match(r"^(.*?(?:CITY|TOWNSHIP))\b", x[2].upper())
+        return (x[0],) + town_key(m.group(1)) if m else None
+    if st == "WI":
+        return (x[0],) + town_key(x[1]) if x[1] else None
+    if st == "MA":  # jurisdiction is the county; the town leads the precinct name: "ACTON_ward0_precinct1"
+        m = re.match(r"^(.*?)_WARD", x[2].upper())
+        return ("*",) + town_key(m.group(1).replace("_", " "), False) if m else None
+    if st in TOWN_FILL:
+        return ("*",) + town_key(x[1], False) if x[1] else None
+    return None
+
+
 summary = {}
-for st in want or sorted(allrows):
+for st in A.states or sorted(allrows):
     d = allrows[st]
     rows = d["rows"]
-    # county each precinct belongs to (matches the county ids in results.json)
-    cty = [x[0] for x in rows]
+    cty = [x[0] for x in rows]  # county of each row, as in results.json
     if st == "AK":  # results are by state house district: "001-600" -> district 1
         cty = ["02" + x[2][:3] if re.match(r"\d{3}-", x[2]) else x[0] for x in rows]
-    p = os.path.join(zdir, d["fips"] + ".zip")
-    feats = []
-    m = {}
-    if os.path.exists(p) and os.path.getsize(p) > 100000:
-        r = shapefile.Reader(p)
-        names = [f[0] for f in r.fields[1:]]
-        recs, geoms = [], []
-        for sr in r.iterShapeRecords():
-            recs.append(dict(zip(names, sr.record)))
-            geoms.append(sr.shape.__geo_interface__)
+    recs, geoms, source = read_shapes(st, d["fips"])
+    feats, m = [], {}
+    if recs:
         m = match_state(st, d, recs)
         g2row = {}
-        for i, g in m.items():  # one precinct may span several 2020 districts
+        for i, g in m.items():  # one precinct may span several shapes
             for gg in (g if isinstance(g, list) else [g]):
                 g2row[gg] = i
+        cs = cousub_index(d["fips"]) if st in TOWN_FILL and st != "MI" else None
         for rec, gj in zip(recs, geoms):
-            gid = rec["GEOID20"]
-            ri = g2row.get(gid, -1)
+            ri = g2row.get(rec["GEOID20"], -1)
             g = shape(gj)
             if not g.is_valid:
                 g = g.buffer(0)
-            if ri >= 0 and st == "CT":
+            c = rec["STATEFP20"] + rec["COUNTYFP20"]
+            if st == "CT":
+                c = region_of(g) or c
+                if ri >= 0:
+                    cty[ri] = c
+            town = None
+            if st == "MI" and "MCDFIPS" in rec:
+                nm = COUSUB.get("26" + rec["COUNTYFP20"] + rec["MCDFIPS"])
+                town = (c,) + town_key(nm) if nm else None
+            elif cs:
+                items, tree = cs
                 pt = g.representative_point()
-                for f, poly in ct_polys:
+                for k in tree.query(pt):
+                    cf, nm, poly = items[int(k)]
                     if poly.contains(pt):
-                        cty[ri] = f
+                        town = ((cf,) + town_key(nm)) if st in TYPED else (("*",) + town_key(nm, False))
                         break
-            feats.append({"type": "Feature", "properties": {"r": ri, "n": rec["NAME20"],
-                                                            "c": rec["STATEFP20"] + rec["COUNTYFP20"]},
-                          "geometry": mapping(g)})
+            feats.append({"type": "Feature", "properties": {"r": ri, "n": rec["NAME20"], "c": c},
+                          "geometry": mapping(g), "_town": town})
     if st == "CT":  # unmatched CT precincts: the region most of their town's matched precincts fell in
         town = collections.defaultdict(collections.Counter)
         for i in m:
@@ -76,34 +160,56 @@ for st in want or sorted(allrows):
         for i, x in enumerate(rows):
             if i not in m and town.get(x[1]):
                 cty[i] = town[x[1]].most_common(1)[0][0]
-    # unmatched VTDs: tag with the county the matched precincts there use (CT regions differ from VTD counties)
-    out = {"rows": [[cty[i], x[2], x[3], x[4], x[5]] for i, x in enumerate(rows)]}
-    if feats:
-        if st == "CT":
-            for f in feats:
-                if f["properties"]["r"] < 0:
-                    pt = shape(f["geometry"]).representative_point()
-                    for cf, poly in ct_polys:
-                        if poly.contains(pt):
-                            f["properties"]["c"] = cf
-                            break
-                else:
-                    f["properties"]["c"] = cty[f["properties"]["r"]]
+    # ----- fill groups for shapes without a 2024 match -----
+    groups, gidx = [], {}
+
+    def add(key, label, x):
+        if key not in gidx:
+            gidx[key] = len(groups)
+            groups.append([label, 0, 0, 0, 0])
+        gr = groups[gidx[key]]
+        gr[1] += x[3]; gr[2] += x[4]; gr[3] += x[5]; gr[4] += 1
+
+    for i, x in enumerate(rows):
+        if i in m or sum(x[3:6]) == 0:
+            continue
+        t = row_town(st, x) if st in TOWN_FILL else None
+        if t and t[1]:
+            add(("T",) + t, t[1].title(), x)
+        else:
+            add(("C", cty[i]), "", x)
+    for f in feats:
+        f["properties"]["g"] = -1
+        if f["properties"]["r"] >= 0:
+            if st == "AK":
+                f["properties"]["c"] = cty[f["properties"]["r"]]
+            continue
+        t = f.pop("_town", None)
+        if t:  # town known: only that town's unmatched votes (a town with none stays gray)
+            f["properties"]["g"] = gidx.get(("T",) + t, -1)
+        elif st != "AK":
+            f["properties"]["g"] = gidx.get(("C", f["properties"]["c"]), -1)
         if st == "AK":
-            for f in feats:
-                ri = f["properties"]["r"]
-                f["properties"]["c"] = cty[ri] if ri >= 0 else None
+            f["properties"]["c"] = None
+    for f in feats:
+        f.pop("_town", None)
+    out = {"rows": [[cty[i], x[2], x[3], x[4], x[5]] for i, x in enumerate(rows)], "groups": groups}
+    if feats:
         topo = tp.Topology({"type": "FeatureCollection", "features": feats}, prequantize=False,
                            toposimplify=0.0002, topoquantize=1e5, presimplify=False)
         out["topo"] = json.loads(topo.to_json())
+        out["source"] = source
     fn = os.path.join(out_dir, st + ".json")
     json.dump(out, open(fn, "w"), separators=(",", ":"))
     tot = sum(sum(x[3:6]) for x in rows) or 1
     got = sum(sum(rows[i][3:6]) for i in m)
-    summary[st] = {"rows": len(rows), "matched": len(m), "share": round(got / tot, 3), "shapes": len(feats)}
+    filled = sum(1 for f in feats if f["properties"]["g"] >= 0)
+    gray = sum(1 for f in feats if f["properties"]["r"] < 0)
+    summary[st] = {"rows": len(rows), "matched": len(m), "share": round(got / tot, 3), "shapes": len(feats),
+                   "filled": filled, "gray": gray - filled, "source": source}
     print(st, summary[st], os.path.getsize(fn) // 1024, "KB", flush=True)
 
-sp = os.path.join(site, "data", "p", "index.json")
+sp = os.path.join(A.site, "data", "p", "index.json")
 old = json.load(open(sp)) if os.path.exists(sp) else {}
 old.update(summary)
 json.dump(old, open(sp, "w"), separators=(",", ":"), sort_keys=True)

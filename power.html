@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Congress, Court & Governors — party control through history</title>
+<meta name="description" content="Party control of the Senate, the House, the presidency, the Supreme Court (by appointing president), governorships and state legislatures across U.S. history.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;max-width:900px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin-top:14px}
+.card h2{font-size:15px;margin:0}
+.card .ds{color:var(--muted);font-size:12.5px;margin:2px 0 6px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.read{font-size:12.5px;min-height:20px;color:#3d4048}
+.read b.D{color:var(--dem)}.read b.R{color:var(--rep)}
+svg{display:block}
+svg text{font-size:11px;fill:#3d4048}
+.axis text{fill:var(--muted)}.axis line,.axis path{stroke:#d6d3cc}
+line.half{stroke:#1d1f24;stroke-dasharray:3 3;opacity:.5}
+line.cur{stroke:#1d1f24;pointer-events:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--panel);font:inherit;font-size:12px;padding:3px 10px;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--ink);color:#fff}
+.court{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin-top:6px}
+.court div{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:12.5px;border-left-width:5px}
+.court small{display:block;color:var(--muted);font-size:11.5px}
+.about{margin-top:14px;font-size:12.5px;color:#3d4048}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a class="on" href="power.html">Congress, Court &amp; Governors</a></nav>
+  <h1>Who held power</h1>
+  <div class="sub">Party control of the presidency, the Senate and the House for every Congress since 1789, the Supreme Court by the party of the president who appointed each justice, and governorships and state legislatures. Hover any chart to read a year.</div>
+</header>
+<div class="wrap">
+  <div class="card"><h2>Washington at a glance</h2><div class="ds">One column per Congress (two years): the president's party, then which party held the Senate and the House. A column all one color is a trifecta.</div>
+    <div class="legend" id="leg0"></div><svg id="glance"></svg><div class="read" id="r0"></div></div>
+  <div class="card"><h2>Senate</h2><div class="ds">Seats by party at the start of each Congress; the dashed line is half the chamber.</div><svg id="senate"></svg><div class="read" id="r1"></div></div>
+  <div class="card"><h2>House of Representatives</h2><div class="ds">Seats by party at the start of each Congress.</div><svg id="house"></svg><div class="read" id="r2"></div></div>
+  <div class="card"><h2>Supreme Court</h2><div class="ds">Sitting justices, colored by the party of the president who appointed them (George Washington had no party). Hover a year to see the Court then.</div><div class="legend"><span><i style="background:#8d8a83"></i>Washington (no party)</span><span><i style="background:#7a5c99"></i>Federalist</span><span><i style="background:#2b8a7e"></i>Democratic-Republican</span><span><i style="background:#2f6db5"></i>Democratic</span><span><i style="background:#d08a1e"></i>Whig</span><span><i style="background:#d03f3a"></i>Republican</span></div><svg id="court"></svg><div class="read" id="r3"></div><div class="court" id="bench"></div></div>
+  <div class="card"><h2>Governors and state legislatures</h2><div class="ds"><span class="seg" id="stseg"><button data-k="gov" class="on">Governorships (1922–)</button><button data-k="leg">Legislatures (1938–)</button><button data-k="tri">Trifectas (1977–)</button></span></div><div class="legend" id="leg4"></div><svg id="states"></svg><div class="read" id="r4"></div></div>
+  <div class="about">Sources (Wikipedia, CC BY-SA 4.0): "Party divisions of United States Congresses" (seats at the start of each Congress; where a Congress changed hands mid-term the starting figure is shown), "List of justices of the Supreme Court of the United States" and "Political party strength in U.S. states" (which draws on the Census Bureau's Statistical Abstract). The 120th Congress (2027–2029) and the 2027 state figures are the results of the November 2026 elections as listed there; two House races were still undecided. Justices' appointing parties come from the Presidents page. Legislatures: "split" means the two chambers are held by different parties (Nebraska's is nonpartisan). Trifecta: one party holds the governorship and both legislative chambers.</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+const DV = "?v=20261215a";
+const PC = {"Pro-Administration": "#7a5c99", "Federalist": "#7a5c99", "Anti-Administration": "#2b8a7e", "Democratic-Republican": "#2b8a7e", "Jacksonian": "#2f6db5", "Democratic": "#2f6db5", "Democrats": "#2f6db5",
+  "National Republican": "#d08a1e", "Anti-Jackson": "#d08a1e", "Whig": "#d08a1e", "Opposition": "#c0763a", "Republican": "#d03f3a", "Republicans": "#d03f3a", "National Union": "#9a6a3a", "None": "#8d8a83",
+  "Other": "#b9b5ac", "Others": "#b9b5ac", "Vacant": "#e3e0d9", "Split": "#b9b5ac", "Independent": "#7b4fa6", "Coalition": "#b9b5ac"};
+const pc = p => PC[p] || "#b9b5ac";
+const W = () => Math.max(700, document.querySelector(".wrap").clientWidth - 78);
+let D, PRES;
+function presAt(y) { return PRES.find(p => p.t.some(t => +t[0].slice(0, 4) + (+t[0].slice(5, 7) - 1) / 12 <= y && (t[1] == null || +t[1].slice(0, 4) + (+t[1].slice(5, 7) - 1) / 12 > y))); }
+function hoverer(svg, x, H, onYear, onLeave) {
+  const cur = svg.append("line").attr("class", "cur").attr("y1", 0).attr("y2", H).style("display", "none");
+  svg.on("mousemove", e => { const [mx] = d3.pointer(e); const y = x.invert(mx); if (y < x.domain()[0] || y > x.domain()[1]) return; cur.style("display", null).attr("x1", mx).attr("x2", mx); onYear(y); })
+    .on("mouseleave", () => { cur.style("display", "none"); onLeave && onLeave(); });
+}
+function stacked(id, rows, x0, x1, readId, unit) {   // rows: {a, b, label, parts: [[party, n]], tot}
+  const w = W(), H = 200, M = {l: 40, r: 10, t: 6, b: 22};
+  const x = d3.scaleLinear().domain([x0, x1]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 1]).range([H - M.b, M.t]);
+  const svg = d3.select("#" + id).attr("width", w).attr("height", H).html("");
+  for (const r of rows) {
+    let acc = 0; const tot = r.tot || d3.sum(r.parts, p => p[1]);
+    for (const [p, n] of r.parts) { if (!n) continue; svg.append("rect").attr("x", x(r.a)).attr("width", Math.max(1, x(r.b) - x(r.a) - 0.5)).attr("y", y((acc + n) / tot)).attr("height", y(acc / tot) - y((acc + n) / tot)).attr("fill", pc(p)); acc += n; }
+  }
+  svg.append("line").attr("class", "half").attr("x1", M.l).attr("x2", w - M.r).attr("y1", y(0.5)).attr("y2", y(0.5));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(w / 70).tickFormat(d3.format("d")));
+  svg.append("g").attr("class", "axis").attr("transform", `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format(".0%")));
+  hoverer(svg, x, H - M.b, yv => { const r = rows.find(r => r.a <= yv && yv < r.b) || rows[rows.length - 1];
+    d3.select("#" + readId).html(`<b>${r.label}</b>: ` + r.parts.filter(p => p[1]).map(([p, n]) => `<span style="color:${pc(p)};font-weight:650">${p} ${n}</span>`).join(" · ") + (r.extra || "")); });
+}
+d3.json("data/power.json" + DV).then(async d => {
+  D = d; PRES = (await d3.json("data/presidents.json" + DV)).p;
+  const C = D.congress;
+  // glance
+  const draw0 = () => {
+    const w = W(), H = 96, M = {l: 60, r: 10}, x = d3.scaleLinear().domain([1789, 2029]).range([M.l, w - M.r]);
+    const svg = d3.select("#glance").attr("width", w).attr("height", H + 22).html("");
+    const lab = ["President", "Senate", "House"];
+    lab.forEach((l, i) => svg.append("text").attr("x", M.l - 6).attr("y", i * 30 + 19).attr("text-anchor", "end").text(l));
+    for (const c of C) {
+      const p = presAt(c.y0 + 0.3), cols = [p ? p.p : "None", c.s.maj || "Split", c.h.maj || "Split"];
+      cols.forEach((k, i) => svg.append("rect").attr("x", x(c.y0)).attr("width", x(c.y1) - x(c.y0) - 0.6).attr("y", i * 30 + 4).attr("height", 26).attr("fill", pc(k)));
+    }
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H})`).call(d3.axisBottom(x).ticks(w / 70).tickFormat(d3.format("d")));
+    hoverer(svg, x, H, y => { const c = C.find(c => c.y0 <= y && y < c.y1) || C[C.length - 1], p = presAt(Math.min(y, 2026.9));
+      const tri = p && c.s.maj === p.p && c.h.maj === p.p;
+      d3.select("#r0").html(`<b>${c.n} Congress, ${c.y0}–${c.y1}</b>: President ${p ? `${p.n} (${p.p})` : "—"} · Senate: ${c.s.maj || "tied"} · House: ${c.h.maj || "tied"}${tri ? " · <b>trifecta</b>" : ""}`); });
+    const used = [...new Set(C.flatMap(c => [c.s.maj, c.h.maj]).concat(PRES.map(p => p.p)).filter(Boolean))];
+    d3.select("#leg0").html(used.map(k => `<span><i style="background:${pc(k)}"></i>${k}</span>`).join(""));
+    const tri = C.filter(c => { const p = presAt(c.y0 + 0.3); return p && c.s.maj === p.p && c.h.maj === p.p; }).length;
+    d3.select("#r0").text(`${tri} of ${C.length} Congresses had one party holding the presidency, Senate and House at the start.`);
+  };
+  const order = ps => ps.slice().sort((a, b) => (/Repub|Federalist|Pro-|Whig|National Republican|Opposition/.test(a[0]) ? 1 : 0) - (/Repub|Federalist|Pro-|Whig|National Republican|Opposition/.test(b[0]) ? 1 : 0));
+  const rowsOf = k => C.map(c => ({a: c.y0, b: c.y1, label: `${c.n} Congress (${c.y0}–${c.y1})`, tot: c[k].tot, parts: [...order(c[k].p), ["Other", c[k].o], ["Vacant", c[k].v]], extra: ` · total ${c[k].tot}`}));
+  // court
+  const J = D.justices.map(j => ({...j, a0: +j.s.slice(0, 4) + (+j.s.slice(5, 7) - 1) / 12, a1: j.e ? +j.e.slice(0, 4) + (+j.e.slice(5, 7) - 1) / 12 : 2026.95}));
+  const sitting = y => J.filter(j => j.a0 <= y && y < j.a1).sort((a, b) => (b.pos === "Chief Justice") - (a.pos === "Chief Justice") || a.a0 - b.a0);
+  const bench = y => { const s = sitting(y); d3.select("#bench").html(s.map(j => `<div style="border-left-color:${pc(j.p || "None")}">${j.n}${j.pos === "Chief Justice" ? " (Chief)" : ""}<small>appointed ${j.s.slice(0, 4)} by ${j.a}${j.p && j.p !== "None" ? ` (${j.p})` : ""}</small></div>`).join("")); return s; };
+  const drawCourt = () => {
+    const rows = d3.range(1790, 2027, 0.5).map(y => { const s = sitting(y); const m = d3.rollup(s, v => v.length, j => j.p || "None"); return {a: y, b: y + 0.5, label: Math.floor(y), tot: Math.max(s.length, 1), parts: order([...m]), extra: ` · ${s.length} justices`}; });
+    stacked("court", rows, 1790, 2027, "r3");
+    d3.select("#court").on("mousemove.b", e => { const w = W(); const y = 1790 + (d3.pointer(e)[0] - 40) / (w - 50) * 237; if (y >= 1790 && y < 2027) bench(y); });
+    bench(2026.9);
+  };
+  const drawStates = k => {
+    const T = D[k].filter(r => Object.keys(r).length > 1), keys = [...new Set(T.flatMap(r => Object.keys(r)))].filter(x => x !== "y");
+    const rows = T.map((r, i) => ({a: r.y, b: T[i + 1] ? T[i + 1].y : r.y + 1, label: r.y, parts: order(keys.map(x => [x, r[x] || 0])), extra: ` · ${d3.sum(keys, x => r[x] || 0)} states`}));
+    d3.select("#leg4").html(keys.map(x => `<span><i style="background:${pc(x)}"></i>${x}</span>`).join(""));
+    stacked("states", rows, T[0].y, T[T.length - 1].y + 1, "r4");
+  };
+  const all = () => { draw0(); stacked("senate", rowsOf("s"), 1789, 2029, "r1"); stacked("house", rowsOf("h"), 1789, 2029, "r2"); drawCourt(); drawStates(d3.select("#stseg button.on").attr("data-k")); };
+  d3.selectAll("#stseg button").on("click", function () { d3.selectAll("#stseg button").classed("on", false); d3.select(this).classed("on", true); drawStates(this.dataset.k); });
+  all();
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(all, 150); });
+});
+</script>
+</body>
+</html>

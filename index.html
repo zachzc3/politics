@@ -401,7 +401,7 @@ function viewNational() {
   crumbs([["United States"]]);
   toggles([{key: "natLayer", opts: [["states", "States"], ["counties", "Counties"]]}, {key: "mode", opts: [["margin", "Margin"], ["shift", "Shift from 2020"]]}]);
   d3.select("#maptitle").text(state.natLayer === "states" ? "Results by state" : "Results by county");
-  d3.select("#mapnote").text("Click a state to see its counties.");
+  d3.select("#mapnote").text(state.natLayer === "states" ? "Click a state to see its counties." : "Click a county to see its precincts.");
   legend();
   const srows = Object.entries(RES.states).map(([f, s]) => ({...s, key: f, ev: s.ev}));
   if (state.natLayer === "states") {
@@ -578,7 +578,7 @@ function buildSearch() {
   const items = [];
   for (const [f, s] of Object.entries(RES.states)) items.push({t: s.n, k: "State", h: "#/state/" + s.po, w: 3});
   for (const [f, c] of Object.entries(CTY)) items.push({t: `${c.properties.n}, ${ST[f.slice(0, 2)].properties.a}`, k: f.startsWith("02") ? "District" : "County", h: "#/county/" + f, w: 1});
-  for (const [k, m] of Object.entries(RES.metros)) items.push({t: m.n, k: m.t === "metro" ? "Metro" : "Micro", h: "#/metro/" + k, w: 2});
+  for (const [k, m] of Object.entries(RES.metros)) items.push({t: m.n, k: m.t === "metro" ? "Metro" : "Micro", h: "#/metro/" + k, w: m.t === "metro" ? 2 : 1.5});
   const box = d3.select("#sugg"), inp = d3.select("#q");
   let hits = [], hi = 0;
   const render = () => {

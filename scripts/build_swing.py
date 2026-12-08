@@ -49,6 +49,14 @@ EXITS = {
     "2016": {"wnc": (0.28, 0.67, None), "wc": (0.45, 0.49, None), "b": (0.89, 0.08, 0.12), "h": (0.66, 0.28, 0.11), "ao": (0.61, 0.31, 0.07)},
 }
 EXIT = EXITS[YEAR]
+# men and women, all races: (Democrat, Republican, share of voters), Roper Center "How Groups Voted" (CBS News exit poll for
+# 2024 and 2020, Edison Research / NEP for 2016). No source gives sex within race and education, so every group gets the
+# same gap between its men and women (the overall gap, on the log-odds of the two-party share).
+SEX = {"2024": {"m": (0.43, 0.55, 0.47), "f": (0.53, 0.45, 0.53)},
+       "2020": {"m": (0.45, 0.53, 0.48), "f": (0.57, 0.42, 0.52)},
+       "2016": {"m": (0.41, 0.52, 0.48), "f": (0.54, 0.41, 0.52)}}[YEAR]
+_lg = lambda x: math.log(x / (1 - x))
+GAP = _lg(SEX["f"][0] / (SEX["f"][0] + SEX["f"][1])) - _lg(SEX["m"][0] / (SEX["m"][0] + SEX["m"][1]))
 WEIGHT = {"wnc": 1, "wc": 1, "b": 0.4, "h": 0.8, "ao": 0.8}
 RATIO = 0.791 / 0.572
 DISTRICTS = {   # [state FIPS, name, Democrat, Republican, other]
@@ -110,6 +118,12 @@ def rows(st):
     return tot, wnh, b, h, (a[0] + oth[0], a[1] + oth[1])
 
 
+def sexsplit(st):   # men's share of citizens, and women's turnout rate over men's (CPS Table 4b; national figures if missing)
+    d = cps[st] if cps[st].get("Male", (0, 0))[1] > 0 and cps[st].get("Female", (0, 0))[1] > 0 else cps["UNITED STATES"]
+    (mc, mv), (fc, fv) = d["Male"], d["Female"]
+    return [round(mc / (mc + fc), 4), round((fv / fc) / (mv / mc), 4)]
+
+
 US = rows("UNITED STATES")
 nat_rate = US[0][1] / US[0][0]
 nat_g = [x[1] / x[0] for x in US[1:]]   # white NH, Black, Hispanic, Asian+other
@@ -148,7 +162,8 @@ for st, f in sorted(name_to_fips.items(), key=lambda x: x[1]):
         lo, hi = (dlt, hi) if H < s["D"] else (lo, dlt)
     hs = [(1 - oo) * sig(l + WEIGHT[g] * dlt) for oo, l, (g, _) in zip(o, L, GROUPS)]
     out[f] = {"po": s["po"], "n": s["n"], "ev": s["ev"], "c": [round(x) for x in cit], "t": [round(x, 4) for x in t],
-              "h": [round(x, 4) for x in hs], "o": [round(x, 4) for x in o], "off": round(dlt, 3), "R": s["R"], "D": s["D"], "T": T}
+              "h": [round(x, 4) for x in hs], "o": [round(x, 4) for x in o], "off": round(dlt, 3), "R": s["R"], "D": s["D"], "T": T,
+              "sx": sexsplit(st)}
 import csv
 cv = {}
 for r in csv.DictReader(open(CVAP, encoding="latin1")):
@@ -183,7 +198,7 @@ for f, c in RES["counties"].items():
         lo, hi = (dlt, hi) if Hh < D else (lo, dlt)
     cty[f] = [round(x) for x in cit] + [round(k, 4), round(ko, 3), round(dlt, 3)]
 print("counties", len(cty), "skipped", len(skipped), skipped[:12])
-json.dump({"y": int(YEAR), "groups": [{"k": g, "n": n, "exit": EXIT[g], "w": WEIGHT[g]} for g, n in GROUPS], "states": out, "counties": cty,
+json.dump({"y": int(YEAR), "sex": {"exit": SEX, "gap": round(GAP, 4)}, "groups": [{"k": g, "n": n, "exit": EXIT[g], "w": WEIGHT[g]} for g, n in GROUPS], "states": out, "counties": cty,
            "districts": DISTRICTS}, open(os.path.join(SITE, "data", OUT), "w", encoding="utf8"), separators=(",", ":"))
 
 # check: the baseline reproduces 2024, and how the national groups come out

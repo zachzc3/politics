@@ -52,9 +52,11 @@ Live page: https://zachzc3.github.io/politics/
   service (from their Wikipedia infobox) appear in the tooltip and as stripes on the timeline, with years in school
   (approximate, `scripts/school_years.json`); the map can be colored by religion or education, and a Backgrounds panel
   counts the jobs they held before taking office. Built by `scripts/build_pres_extra.py`.
-- **Winners & Losers** (`records.html`): records from every election: most votes, highest share of the popular and
-  electoral vote, most electoral votes in a loss, closest races, career totals, and which states pick winners, cast the
-  most votes and produce presidents. Built by `scripts/build_records.py` from the site's own data.
+- **Winners & Losers** (`records.html`): records from presidential elections (`Presidential only`) plus an **All elections**
+  mode combining President (1788–2024), Senate (1914–2024), Governor (1914–2025), and House (1976–2024): lifetime votes,
+  lifetime vote share, most career wins, closest elections by %, biggest single-election totals, and the most popular
+  person by total votes cast in every state (with and without President). Built by `scripts/build_records.py` and
+  `scripts/build_records_all.py` from the site's own data.
 - **Congress, Court & Governors** (`power.html`): party control of the presidency, Senate and House for every Congress
   since 1789, the Supreme Court by the appointing president's party, and governorships, legislatures and trifectas.
   Built by `scripts/build_power.py` from Wikipedia tables (CC BY-SA 4.0).
@@ -210,6 +212,7 @@ python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Ala
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
 python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: county and metro vote histories, populations, demographics; after the data/h files
 python -I scripts/build_records.py .   # data/records.json (after the election data)
+python -I scripts/build_records_all.py .   # data/records_all.json (all-elections lifetime, closest & per-state records)
 python -I scripts/build_pres_extra.py <wiki dir> .   # religion, schools, offices and the vice presidents into data/presidents.json
 python -I scripts/build_congress.py <dl>/dl_sen <dl>/dl_medsl <dl>/dl_cd <dl>/dl_hwiki .   # data/cong/: Senate by state and county, House by district, district shapes
 python -I -X utf8 scripts/build_racewiki.py <dl>/dl_racewiki . <dl>/dl_cousub/national_cousub2020.txt <dl>/dl_racemaps <dl>/Senate   # then: Senate before 1976, governors, Wikipedia county tables and maps, the owner's Senate maps

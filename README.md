@@ -38,9 +38,9 @@ Live page: https://zachzc3.github.io/politics/
   under 1,000; aircraft carrier crews (about 5,000 aboard a deployed Nimitz-class carrier) up to 12,000; the nearest NBA
   arena up to about 22,500; the nearest U.S. stadium above that. Other choices: always carriers, always 747s, the county
   closest in population, or a line of people 2 feet apart. The share of all votes cast is always shown beside the count.
-- **2024 Swingometer** (`swing.html`): five groups of voters (white without a degree, white with one, Black,
+- **Swingometer** (`swing.html`, 2024, 2020 or 2016; `swing.html#2020` opens a year): five groups of voters (white without a degree, white with one, Black,
   Hispanic, Asian and other), each with a vote slider and a turnout slider, redrawing the electoral map, the popular
-  vote and a state table, by state or by county. It starts at the real 2024 result in every state and county; see
+  vote and a state table, by state or by county. It starts at the real result of the chosen year in every state and county; see
   "How this works" on the page.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
@@ -88,10 +88,10 @@ Live page: https://zachzc3.github.io/politics/
 | Metro areas | Census Bureau 2023 CBSA delineation file (`list1_2023.xlsx`) and `cb_2023_us_cbsa_5m` shapes | Public domain |
 | Populations (metros, counties, states) | Census Bureau Vintage 2024 population estimates, `cbsa-est2024-alldata.csv` and `co-est2024-alldata.csv` (July 1, 2024; 2023 CBSA delineations), added by `scripts/add_metro_pop.py` | Public domain |
 | County populations 1790–2024, race and Hispanic origin 2000–2024, ACS 2020–24 sex, age, schooling and income (county panel, turnout) | Built in the site owner's [state-migration](https://github.com/zachzc3/state-migration) repo (`history.json`, `demog.json`, `social_cty.json`) from Census Bureau tables and Jonathan P. Schroeder, *Historical Population Estimates for 2010 U.S. States, Counties and Metro/Micro Areas, 1790–2010* (doi:10.13020/D6XW2H) | Census tables public domain; Schroeder CC BY 4.0 |
-| Swingometer: group votes | 2024 national exit poll (National Election Pool / Edison Research, as published by [NBC News](https://www.nbcnews.com/politics/2024-elections/exit-polls), CNN and CBS News; [Roper Center summary](https://ropercenter.cornell.edu/how-groups-voted-2024)) | Published percentages only |
-| Swingometer: citizens and turnout by group and state | Census Bureau, [Voting and Registration in the Election of November 2024](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-590.html) (CPS Tables 4b and 5); ACS 2020–24 5-year table C15002H (white non-Hispanic adults by education) | Public domain |
-| Swingometer: citizens by race for each county | Census Bureau, [CVAP special tabulation, ACS 2020–24](https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2024/2024-cvap/) (`County.csv`) | Public domain |
-| Swingometer: Maine and Nebraska districts | Wikipedia's "2024 United States presidential election in Maine/Nebraska" (from the Secretaries of State) | Public facts |
+| Swingometer: group votes | National exit polls (National Election Pool / Edison Research). 2024: as published by [NBC News](https://www.nbcnews.com/politics/2024-elections/exit-polls), CNN and CBS News; [Roper Center summary](https://ropercenter.cornell.edu/how-groups-voted-2024). 2020: NBC News and [Roper Center](https://ropercenter.cornell.edu/how-groups-voted-2020). 2016: [Roper Center](https://ropercenter.cornell.edu/how-groups-voted-2016) by race, Pew Research Center for white voters by education | Published percentages only |
+| Swingometer: citizens and turnout by group and state | Census Bureau, [Voting and Registration in the Election of November 2024](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-590.html) (CPS Tables 4b and 5), and CPS Table 4b for [November 2020](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-585.html) and [November 2016](https://www.census.gov/data/tables/time-series/demo/voting-and-registration/p20-580.html); ACS 2020–24 5-year table C15002H (white non-Hispanic adults by education) | Public domain |
+| Swingometer: citizens by race for each county | Census Bureau, CVAP special tabulations, [ACS 2020–24](https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2024/2024-cvap/), [2016–20](https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2020/2020-cvap/) and [2012–16](https://www2.census.gov/programs-surveys/decennial/rdo/datasets/2016/2016-cvap/) (`County.csv`) | Public domain |
+| Swingometer: Maine and Nebraska districts | Wikipedia's "2024/2020 United States presidential election in Maine/Nebraska" (from the Secretaries of State); 2016 from Maine's [certificate of ascertainment](https://www.archives.gov/files/electoral-college/2016/ascertainment-maine.pdf) and the [Nebraska 2016 canvass book](https://sos.nebraska.gov/sites/sos.nebraska.gov/files/doc/elections/2016/2016-canvass-book.pdf) | Public facts / public records |
 | NBA arena capacities, aircraft carrier crew ("≈" chips) | Wikipedia, "List of National Basketball Association arenas" (CC BY-SA 4.0); [militarymachine.com](https://militarymachine.com/aircraft-carrier-crew-size) (about 5,000 aboard a deployed Nimitz-class carrier, from the Navy fact file) | Public facts |
 | Electoral votes | 2024 apportionment, with Maine's and Nebraska's split votes as cast | Public facts |
 
@@ -170,7 +170,9 @@ python -I scripts/build_tipping.py .                                      # data
 python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Alaska.wiki .   # Alaska statewide 1960-2020 (no county returns); then build_tipping
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
 python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: county and metro vote histories, populations, demographics; after the data/h files
-python -I scripts/build_swing.py <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json
+python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json
+python -I scripts/build_swing.py 2020 <dl>/dl_cps/p20_585_table04b.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/x2020/County.csv   # data/swing_2020.json
+python -I scripts/build_swing.py 2016 <dl>/dl_cps/p20_580_table04b.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/x2016/County.csv   # data/swing_2016.json
 python -I scripts/build_islands.py <dl>/ne_10m_admin_0_countries.geojson <dl>/ne_10m_admin_1_states_provinces.geojson .   # data/studio/islands.json
 # scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only

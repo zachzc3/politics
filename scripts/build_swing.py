@@ -1,6 +1,8 @@
 """Data for the 2024 swingometer (swing.html): data/swing.json.
 
-Usage: python -I scripts/build_swing.py <vote04b_2024.xlsx> <acsdt5y2024-c15002h.dat> <site dir> <CVAP County.csv>
+Usage: python -I scripts/build_swing.py <year: 2024|2020|2016> <CPS Table 4b for that year> <acsdt5y2024-c15002h.dat> <site dir> <CVAP County.csv>
+
+2024 writes data/swing.json, other years data/swing_<year>.json. The notes below describe 2024; 2020 and 2016 differ as listed after them.
 
 Five groups of citizens 18 and over: white (non-Hispanic) without a four-year degree, white with one, Black, Hispanic,
 and Asian or other. For each state:
@@ -26,31 +28,70 @@ starts from its state's group turnout and vote, then gets one turnout factor, on
 (same weights as above) so it comes out exactly as it really voted (county results as on the 2024 page).
 Maine's and Nebraska's districts (Wikipedia's state pages, from the Maine Secretary of State and Nebraska Secretary of State
 canvasses) move with their state's two-party margin.
+
+2020 and 2016: results, counties and electoral votes from data/h/<year>.json and data/studio/<year>.json (2016 counts every
+elector as pledged, 306-232). CPS Table 4b for November 2020 (p20_585_table04b.xlsx) and 2016 (p20_580_table04b.xlsx),
+which name the state only on its first row. CVAP from the ACS 2016-2020 and 2012-2016 tabulations (CVAP_2016-2020_ACS_csv_files.zip,
+CVAP_2012-2016_ACS_csv_files.zip). White college shares and the college turnout ratio stay at 2024's. Exit polls: 2020 from
+NBC News and the Roper Center; 2016 by race from the Roper Center, white voters by education as reported by Pew Research
+Center (no share of voters given for those two groups). 2016 districts: Maine's certificate of ascertainment and the
+Nebraska Secretary of State's 2016 canvass book.
 """
 import json, math, os, sys
 import openpyxl
 
-CPS, ACS, SITE, CVAP = sys.argv[1:5]
-RES = json.load(open(os.path.join(SITE, "data", "results.json"), encoding="utf8"))
+YEAR, CPS, ACS, SITE, CVAP = sys.argv[1:6]
 GROUPS = [["wnc", "White, no college degree"], ["wc", "White, college graduate"], ["b", "Black"], ["h", "Hispanic or Latino"], ["ao", "Asian and other"]]
-EXIT = {"wnc": (0.32, 0.66, 0.38), "wc": (0.53, 0.45, 0.33), "b": (0.86, 0.13, 0.11), "h": (0.51, 0.46, 0.11), "ao": (0.48, 0.475, 0.06)}   # Harris, Trump, share of voters
+# Democrat, Republican, share of voters (None where the source gives no share)
+EXITS = {
+    "2024": {"wnc": (0.32, 0.66, 0.38), "wc": (0.53, 0.45, 0.33), "b": (0.86, 0.13, 0.11), "h": (0.51, 0.46, 0.11), "ao": (0.48, 0.475, 0.06)},
+    "2020": {"wnc": (0.32, 0.67, 0.35), "wc": (0.51, 0.48, 0.32), "b": (0.87, 0.12, 0.13), "h": (0.65, 0.32, 0.13), "ao": (0.58, 0.375, 0.08)},
+    "2016": {"wnc": (0.28, 0.67, None), "wc": (0.45, 0.49, None), "b": (0.89, 0.08, 0.12), "h": (0.66, 0.28, 0.11), "ao": (0.61, 0.31, 0.07)},
+}
+EXIT = EXITS[YEAR]
 WEIGHT = {"wnc": 1, "wc": 1, "b": 0.4, "h": 0.8, "ao": 0.8}
 RATIO = 0.791 / 0.572
-DISTRICTS = [   # [state FIPS, name, Harris, Trump, other]
-    ["23", "ME-1", 258863, 165214, 9632], ["23", "ME-2", 176789, 212763, 8114],
-    ["31", "NE-1", 136153, 177666, 6375], ["31", "NE-2", 163541, 148905, 6200], ["31", "NE-3", 70301, 238245, 4796]]
+DISTRICTS = {   # [state FIPS, name, Democrat, Republican, other]
+    "2024": [["23", "ME-1", 258863, 165214, 9632], ["23", "ME-2", 176789, 212763, 8114],
+             ["31", "NE-1", 136153, 177666, 6375], ["31", "NE-2", 163541, 148905, 6200], ["31", "NE-3", 70301, 238245, 4796]],
+    "2020": [["23", "ME-1", 266376, 164045, 12691], ["23", "ME-2", 168696, 196692, 10961],
+             ["31", "NE-1", 132261, 180290, 9335], ["31", "NE-2", 176468, 154377, 8821], ["31", "NE-3", 65854, 222179, 6798]],
+    "2016": [["23", "ME-1", 212774, 154384, 26155], ["23", "ME-2", 144817, 181177, 26195],
+             ["31", "NE-1", 100132, 158642, 23588], ["31", "NE-2", 131030, 137564, 23086], ["31", "NE-3", 53332, 199755, 17173]],
+}[YEAR]
+OUT = "swing.json" if YEAR == "2024" else f"swing_{YEAR}.json"
+
+if YEAR == "2024":
+    RES = json.load(open(os.path.join(SITE, "data", "results.json"), encoding="utf8"))
+else:   # the Past Elections data: states by name [R, D, other], counties in the map's properties; EVs from the studio file
+    H = json.load(open(os.path.join(SITE, "data", "h", YEAR + ".json"), encoding="utf8"))
+    ST = json.load(open(os.path.join(SITE, "data", "studio", YEAR + ".json"), encoding="utf8"))
+    GEO = json.load(open(os.path.join(SITE, "data", "geo.json"), encoding="utf8"))
+    fips = {g["properties"]["n"]: g["properties"]["i"] for g in GEO["objects"]["states"]["geometries"]}
+    ev = {r[0]: (r[1], r[3]) for r in ST["st"]}
+    RES = {"states": {}, "counties": {}}
+    for n, (r, d, o) in H["st"].items():
+        RES["states"][fips[n]] = {"n": n, "po": ev[n][0], "ev": ev[n][1], "R": r, "D": d, "T": r + d + o}
+    for g in H["topo"]["objects"]["c"]["geometries"]:
+        if "v" not in g["properties"]: continue
+        r, d, o = g["properties"]["v"]
+        RES["counties"][g["properties"]["f"]] = {"n": g["properties"]["n"], "R": r, "D": d, "T": r + d + o}
 
 name_to_fips = {s["n"].upper(): f for f, s in RES["states"].items()}
 name_to_fips["DIST. OF COL."] = "11"; name_to_fips["DISTRICT OF COLUMBIA"] = "11"
 cps = {}
 ws = openpyxl.load_workbook(CPS, read_only=True, data_only=True).worksheets[0]
-for row in ws.iter_rows(values_only=True):
-    if not row or not isinstance(row[0], str) or row[1] is None: continue
-    st, k = row[0].strip().upper(), str(row[1]).strip()
+st = None
+for row in ws.iter_rows(values_only=True):   # 2016/2020 tables name the state only on its first row
+    if not row or row[1] is None: continue
+    if isinstance(row[0], str) and row[0].strip(): st = row[0].strip().upper()
+    if st == "US": st = "UNITED STATES"
+    if not st: continue
+    k = str(row[1]).strip().replace("Hispanic (of any race)", "Hispanic (any race)")
     if st != "UNITED STATES" and st not in name_to_fips: continue
     cit, voted = row[3], row[9]
-    if not isinstance(cit, (int, float)): continue
-    cps.setdefault(st, {})[k] = (cit * 1000, (voted or 0) * 1000)
+    num = lambda x: x if isinstance(x, (int, float)) else 0   # "-" or "B": too few in the sample
+    cps.setdefault(st, {})[k] = (num(cit) * 1000, num(voted) * 1000)
 missing = [n for n in name_to_fips if n not in cps and n != "DISTRICT OF COLUMBIA"]
 assert not [n for n in missing if n != "DIST. OF COL."], missing
 
@@ -111,7 +152,9 @@ for st, f in sorted(name_to_fips.items(), key=lambda x: x[1]):
 import csv
 cv = {}
 for r in csv.DictReader(open(CVAP, encoding="latin1")):
-    cv.setdefault(r["geoid"][-5:], {})[int(r["lnnumber"])] = float(r["cvap_est"])
+    r = {k.lower(): v for k, v in r.items()}
+    if r["geoid"][:3] != "050": continue
+    cv.setdefault(r["geoid"][-5:], {})[int(r["lnnumber"])] = float(r["cvap_est"] or 0)
 cty, skipped = {}, []
 for f, c in RES["counties"].items():
     st = out.get(f[:2]); x = cv.get(f)
@@ -140,8 +183,8 @@ for f, c in RES["counties"].items():
         lo, hi = (dlt, hi) if Hh < D else (lo, dlt)
     cty[f] = [round(x) for x in cit] + [round(k, 4), round(ko, 3), round(dlt, 3)]
 print("counties", len(cty), "skipped", len(skipped), skipped[:12])
-json.dump({"groups": [{"k": g, "n": n, "exit": EXIT[g], "w": WEIGHT[g]} for g, n in GROUPS], "states": out, "counties": cty,
-           "districts": DISTRICTS}, open(os.path.join(SITE, "data", "swing.json"), "w", encoding="utf8"), separators=(",", ":"))
+json.dump({"y": int(YEAR), "groups": [{"k": g, "n": n, "exit": EXIT[g], "w": WEIGHT[g]} for g, n in GROUPS], "states": out, "counties": cty,
+           "districts": DISTRICTS}, open(os.path.join(SITE, "data", OUT), "w", encoding="utf8"), separators=(",", ":"))
 
 # check: the baseline reproduces 2024, and how the national groups come out
 nat = [[0, 0, 0] for _ in GROUPS]

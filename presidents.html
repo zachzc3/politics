@@ -61,6 +61,16 @@ svg.tl path.count{fill:#cfcac0}
 svg.tl path.countf{fill:#8d8a83}
 #tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12);display:none;z-index:9;max-width:320px}
 #tip .t{font-weight:700}
+svg.tl rect.job{opacity:.95}
+svg.tl rect.sch{fill:#4aa3df}
+.jl i{border-radius:2px !important}
+.bg{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:6px}
+@media (max-width:900px){.bg{grid-template-columns:1fr}}
+.bg h3{font-size:13.5px;margin:0 0 6px}
+.bg .bars div{grid-template-columns:150px 1fr 22px;cursor:default}
+.bg .bars div:hover span:first-child{font-weight:700}
+#tip ul{margin:4px 0 0;padding-left:16px;color:#3d4048}#tip li{margin:0}
+.who{margin:0 0 6px}
 .about{margin-top:14px;padding:12px 16px;font-size:12.5px;color:#3d4048}
 .about h3{font-size:13.5px;margin:0 0 4px}.about p{margin:4px 0}
 </style>
@@ -68,14 +78,15 @@ svg.tl path.countf{fill:#8d8a83}
 <body>
 <header class="top">
   <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a class="on" href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a></nav>
-  <h1>Where the presidents were born and died</h1>
-  <div class="sub">All 45 people who have been president. Hover a dot or a name; hover the timeline to see who was alive in any year, and the map shows only them.</div>
+  <div class="seg who" id="who"><button data-r="p" class="on">Presidents</button><button data-r="v">Vice presidents</button></div>
+  <h1 id="h1">Where the presidents were born and died</h1>
+  <div class="sub" id="sub"></div>
 </header>
 <div class="wrap">
 <div class="grid">
   <div class="card mapcard">
     <div class="maptop"><div class="seg" id="show"><button data-s="both" class="on">Born and died</button><button data-s="b">Born</button><button data-s="d">Died</button></div>
-      <div class="seg" id="col"><button data-c="party" class="on">Party</button><button data-c="era">Era</button></div>
+      <div class="seg" id="col"><button data-c="party" class="on">Party</button><button data-c="era">Era</button><button data-c="rel">Religion</button><button data-c="ed">Education</button></div>
       <div class="legend" id="legend"></div></div>
     <svg class="map" id="map" viewBox="0 0 975 610"></svg>
   </div>
@@ -86,49 +97,89 @@ svg.tl path.countf{fill:#8d8a83}
   </div>
 </div>
 <div class="card tlcard">
-  <div class="tltop"><h2>When they lived</h2><span class="legend">Light bar: lifetime · dark bar: in office · gray area on top: how many past, present and future presidents were alive (darker: those who had already served)</span></div>
+  <div class="tltop"><h2>When they lived</h2><label class="legend"><input type="checkbox" id="showjobs" checked> show school and jobs</label></div>
+  <div class="legend" id="tlleg"></div>
   <div id="alive">Hover the timeline to see who was alive in a given year.</div>
   <svg class="tl" id="tl"></svg>
+</div>
+<div class="card tlcard">
+  <div class="tltop"><h2 id="bgh">Backgrounds</h2><span class="legend">Hover a bar to pick those people out on the map and timeline.</span></div>
+  <div class="bg"><div><h3 id="jh">Jobs held before taking office</h3><div class="bars" id="jbars"></div></div><div><h3>Religion</h3><div class="bars" id="rbars"></div></div><div><h3>Education</h3><div class="bars" id="ebars"></div></div></div>
 </div>
 <div class="card about">
   <h3>About</h3>
   <p>Birth and death dates and places as listed on Wikipedia ("List of presidents of the United States by date of death" and each president's article). Dots sit on the town or estate; places a few miles apart (Quincy, Massachusetts; Stonewall, Texas) are drawn as separate points. Grover Cleveland and Donald Trump served non-consecutive terms and appear once each. Andrew Jackson's birthplace in the Waxhaws, on the North Carolina–South Carolina line, is disputed; it is shown on the border. Living presidents as of December 2026: Biden, Trump, George W. Bush, Clinton and Obama.</p>
+  <p>Vice presidents: "List of vice presidents of the United States" and each one's article; coordinates come from the Wikipedia article of the birth or death place. Religion: "Religious affiliations of presidents of the United States" and "... of vice presidents ...", grouped by denomination. Education: "List of presidents of the United States by education" and, for vice presidents, the infobox; "some college" means they attended but did not finish a degree. Jobs: the offices listed, with their dates, in each person's infobox, plus military service years; only offices with dates appear, and stints in the reserves count as military service. Years in school are approximate, from the biographies. All CC BY-SA 4.0.</p>
 </div>
 </div>
 <div id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261215a";
+const DV = "?v=20261216a";
 const PARTY = {"None": "#8d8a83", "Federalist": "#7a5c99", "Democratic-Republican": "#2b8a7e", "Whig": "#d08a1e", "National Union": "#9a6a3a", "Democratic": "#2f6db5", "Republican": "#d03f3a"};
+const RELC = {"Episcopalian / Anglican": "#7a5c99", "Presbyterian": "#2b8a7e", "Unitarian": "#e0a526", "Baptist": "#2f6db5", "Methodist": "#d03f3a", "Catholic": "#b5651d",
+  "Quaker": "#8fb339", "Congregationalist": "#5fa8d3", "Dutch Reformed": "#e07b39", "Disciples of Christ": "#c45ab3", "Deist": "#555b66", "Lutheran": "#1b998b",
+  "Protestant (unspecified)": "#a3a09a", "Christian (other)": "#c9c4bb", "Other / none": "#e3e0d9", "Not recorded": "#f0eee9"};
+const EDC = {"No college": "#d9d5cc", "Some college": "#a9c7e3", "Bachelor's": "#5b9bd5", "Master's": "#2e6ca4", "Law degree": "#1d3f6e", "Doctorate": "#0b1f3a"};
+const JOBC = {"School": "#4aa3df", "Vice President": "#7b4fa6", "President": "#1d1f24", "U.S. Senate": "#1f8a70", "U.S. House": "#8cc63f", "Governor": "#e08a00",
+  "State legislature & office": "#f2c94c", "Cabinet & federal": "#b0417e", "Diplomat": "#b5651d", "Military": "#5b6b2f", "Judge": "#34495e",
+  "Continental Congress": "#16a085", "Local office": "#9aa4a6", "Other": "#cfcac0"};
+const JG = c => ({"State legislature": "State legislature & office", "State office": "State legislature & office", "Territorial governor": "Governor",
+  "Party office": "Other", "University president": "Other"})[c] || c;
 const TODAY = new Date("2026-12-08");
 const tip = d3.select("#tip"), svg = d3.select("#map");
 const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), path = d3.geoPath(proj);
-let P, show = "both", colBy = "party", YEAR = null, HI = null;
-const dt = s => new Date(s + "T12:00:00");
+let DATA, P, ROLE = "p", show = "both", colBy = "party", YEAR = null, HI = null, PICK = null, JOBS = true;
+const dt = s => new Date((s.length === 4 ? s + "-07-01" : s.length === 7 ? s + "-15" : s) + "T12:00:00");
 const yr = d => d.getFullYear() + (d - new Date(d.getFullYear(), 0, 1)) / 31557600000;
 const age = (a, b) => { let y = b.getFullYear() - a.getFullYear(); if (b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate())) y--; return y; };
 const fdate = d3.timeFormat("%B %-d, %Y");
-const stateOf = pl => { const s = pl.split(", ").pop(); return s === "D.C." ? "Washington, D.C." : s; };
-const era = d3.scaleSequential(d3.interpolateViridis).domain([1730, 1965]);
-const color = p => colBy === "party" ? PARTY[p.p] : era(p.by);
+const stateOf = pl => {
+  const now = pl.match(/\((?:now|present-day)\s+(?:[^,)]*,\s*)?([^)]*)\)\s*$/);
+  let s = now ? now[1] : pl.replace(/\s*\(.*?\)/g, "").split(", ").pop();
+  s = s.replace(/^Province of /, "").replace(/ Bay$/, "").replace(/ Territory$/, "");
+  if (/^(D\.C\.|District of Columbia)$/.test(s)) return "Washington, D.C.";
+  if (/^(New York City|Staten Island)$/.test(s)) return "New York";
+  return s; };
+const era = d3.scaleSequential(d3.interpolateViridis).domain([1730, 1985]);
+const color = p => colBy === "party" ? PARTY[p.p] : colBy === "era" ? era(p.by) : colBy === "rel" ? RELC[p.rg || "Not recorded"] : EDC[p.ed];
 function ringArea(r) { let a = 0; for (let i = 0, n = r.length - 1; i < n; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
 function rewindPoly(rings) { rings.forEach((r, i) => { const a = ringArea(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); }); }
 function rewind(f) { const g = f.geometry; if (!g) return f; if (g.type === "Polygon") rewindPoly(g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach(rewindPoly); return f; }
 const SHORT = {"Martin Van Buren": "Van Buren", "John Adams": "J. Adams", "John Quincy Adams": "J. Q. Adams", "William Henry Harrison": "W. H. Harrison", "Benjamin Harrison": "B. Harrison",
-  "Andrew Johnson": "A. Johnson", "Lyndon B. Johnson": "L. B. Johnson", "Theodore Roosevelt": "T. Roosevelt", "Franklin D. Roosevelt": "F. D. Roosevelt", "George H. W. Bush": "G. H. W. Bush", "George W. Bush": "G. W. Bush"};
+  "Andrew Johnson": "A. Johnson", "Lyndon B. Johnson": "L. B. Johnson", "Theodore Roosevelt": "T. Roosevelt", "Franklin D. Roosevelt": "F. D. Roosevelt", "George H. W. Bush": "G. H. W. Bush", "George W. Bush": "G. W. Bush",
+  "Richard Mentor Johnson": "R. M. Johnson", "Adlai Stevenson I": "Stevenson", "George Clinton": "G. Clinton", "Henry Wilson": "H. Wilson", "Henry A. Wallace": "Wallace", "Dan Quayle": "Quayle"};
 const short = p => SHORT[p.n] || p.n.split(" ").pop();
 const alive = (p, y) => p.by <= y && (p.dy == null || p.dy > y);
 const inOffice = (p, y) => p.t.some(t => yr(dt(t[0])) <= y && (t[1] == null || yr(dt(t[1])) > y));
+const T0 = p => yr(dt(p.t[0][0]));
+const role = (pl) => ROLE === "p" ? (pl ? "presidents" : "president") : (pl ? "vice presidents" : "vice president");
+const yrs = (a, b) => a === b ? `${a}` : `${a}–${b ?? "present"}`;
+// every job with a start and end year, the other office (VP or president) included, and school
+function jobsOf(p) {
+  const out = p.jobs.map(j => ({g: JG(j[0]), t: j[1], a: yr(dt(j[2])), b: j[3] ? yr(dt(j[3])) : (p.dy ?? yr(TODAY))}));
+  if (ROLE === "p" && p.vp) p.vp.forEach(t => out.push({g: "Vice President", t: "Vice President of the United States", a: yr(dt(t[0])), b: t[1] ? yr(dt(t[1])) : yr(TODAY)}));
+  if (ROLE === "v" && p.pres) p.pres.t.forEach(t => out.push({g: "President", t: "President of the United States", a: yr(dt(t[0])), b: t[1] ? yr(dt(t[1])) : yr(TODAY)}));
+  return out.filter(j => j.b >= j.a).sort((x, y) => x.a - y.a);
+}
+const schoolOf = p => (p.sy || []).map(s => ({g: "School", t: s[0], a: s[1], b: s[2] + 1}));
+const before = p => [...new Set(jobsOf(p).filter(j => j.a < T0(p) - 0.01 && j.g !== "President").map(j => j.g))];
 
 function tipHTML(p) {
   const end = p.D || TODAY;
-  return `<div class="t">${p.n} <span style="font-weight:400;color:#6b6f78">· ${/,/.test(p.k) ? "presidents" : "president"} ${p.k} · ${p.p === "None" ? "no party" : p.p}</span></div>
+  const js = jobsOf(p), sc = schoolOf(p);
+  return `<div class="t">${p.n} <span style="font-weight:400;color:#6b6f78">· ${role()} ${p.k} · ${p.p === "None" ? "no party" : p.p}</span></div>
     <div>Born ${fdate(p.B)}, ${p.b[1]}</div>
     <div>${p.D ? `Died ${fdate(p.D)}, ${p.d[1]}, aged ${age(p.B, p.D)}` : `Living, aged ${age(p.B, TODAY)}`}</div>
-    <div style="color:#6b6f78">In office ${p.t.map(t => `${t[0].slice(0, 4)}–${t[1] ? t[1].slice(0, 4) : "present"}`).join(", ")}</div>`;
+    <div style="color:#6b6f78">In office ${p.t.map(t => yrs(t[0].slice(0, 4), t[1] ? t[1].slice(0, 4) : null)).join(", ")}</div>
+    <div style="margin-top:4px"><b>Religion:</b> ${p.rel || "not recorded"}</div>
+    <div><b>Education:</b> ${p.ed}${p.sch.length ? " — " + p.sch.join("; ") : ""}</div>
+    ${sc.length ? `<div><b>In school:</b> ${sc.map(s => `${s.t} ${yrs(s.a, s.b - 1)}`).join("; ")}</div>` : ""}
+    ${p.occ ? `<div><b>Occupation:</b> ${p.occ}</div>` : ""}
+    ${js.length ? `<div style="margin-top:4px"><b>Offices and service</b><ul>${js.slice(0, 12).map(j => `<li><span style="color:${JOBC[j.g]}">■</span> ${j.t}, ${yrs(Math.floor(j.a), j.b >= yr(TODAY) - 0.01 && !p.D ? null : Math.floor(j.b))}</li>`).join("")}${js.length > 12 ? `<li>… ${js.length - 12} more</li>` : ""}</ul></div>` : ""}`;
 }
-function showTip(e, html) { tip.style("display", "block").html(html).style("left", Math.min(innerWidth - 330, e.clientX + 14) + "px").style("top", (e.clientY + 14) + "px"); }
+function showTip(e, html) { tip.style("display", "block").html(html).style("left", Math.min(innerWidth - 330, e.clientX + 14) + "px").style("top", Math.max(8, Math.min(innerHeight - tip.node().offsetHeight - 8, e.clientY + 14)) + "px"); }
 function hideTip() { tip.style("display", "none"); }
 
 function drawMap(geo) {
@@ -141,73 +192,100 @@ function arc(a, b) {   // a gentle curve from birth to death
   const [x1, y1] = a, [x2, y2] = b, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, k = 0.18;
   return `M${x1},${y1}Q${mx - dy * k},${my + dx * k} ${x2},${y2}`;
 }
+function legendHTML() {
+  const used = k => P.some(p => (colBy === "party" ? p.p : colBy === "rel" ? (p.rg || "Not recorded") : p.ed) === k);
+  if (colBy === "era") return `<span>Born 1732</span><span style="display:inline-block;width:140px;height:10px;border-radius:5px;background:linear-gradient(90deg,${d3.range(0, 1.01, .1).map(t => era(1730 + t * 255)).join(",")})"></span><span>1984</span><span>● born · ○ died</span>`;
+  const M = colBy === "party" ? PARTY : colBy === "rel" ? RELC : EDC;
+  return Object.keys(M).filter(used).map(k => `<span><i style="background:${M[k]}"></i>${k === "None" ? "No party" : k}</span>`).join("") + `<span>● born · ○ died</span>`;
+}
 function render() {
   const pts = [];
   for (const p of P) {
-    if (show !== "d") pts.push({p, kind: "b", xy: p.bxy});
+    if (show !== "d" && p.bxy) pts.push({p, kind: "b", xy: p.bxy});
     if (show !== "b" && p.dxy) pts.push({p, kind: "d", xy: p.dxy});
   }
-  svg.select("#links").selectAll("path").data(show === "both" ? P.filter(p => p.dxy && Math.hypot(p.bxy[0] - p.dxy[0], p.bxy[1] - p.dxy[1]) > 2) : [], p => p.n)
+  svg.select("#links").selectAll("path").data(show === "both" ? P.filter(p => p.bxy && p.dxy && Math.hypot(p.bxy[0] - p.dxy[0], p.bxy[1] - p.dxy[1]) > 2) : [], p => p.n)
     .join("path").attr("class", "link").attr("d", p => arc(p.bxy, p.dxy)).attr("stroke", color);
   svg.select("#dots").selectAll("circle").data(pts, d => d.p.n + d.kind).join("circle")
     .attr("cx", d => d.xy[0]).attr("cy", d => d.xy[1]).attr("r", d => d.kind === "b" ? 5.2 : 4.6)
     .attr("fill", d => d.kind === "b" ? color(d.p) : "#fff").attr("stroke", d => d.kind === "b" ? "#fff" : color(d.p)).attr("stroke-width", d => d.kind === "b" ? 1 : 2.2)
     .on("mousemove", (e, d) => { const here = pts.filter(q => Math.hypot(q.xy[0] - d.xy[0], q.xy[1] - d.xy[1]) < 4);
-      showTip(e, here.map(q => `<div style="margin-bottom:4px"><b>${q.kind === "b" ? "Born" : "Died"}:</b> ${tipHTML(q.p)}</div>`).join("")); setHi(d.p); })
+      showTip(e, here.slice(0, 3).map(q => `<div style="margin-bottom:6px"><b>${q.kind === "b" ? "Born" : "Died"}:</b> ${tipHTML(q.p)}</div>`).join("") + (here.length > 3 ? `<div>+ ${here.length - 3} more here</div>` : "")); setHi(d.p); })
     .on("mouseleave", () => { hideTip(); setHi(null); });
-  d3.select("#legend").html(colBy === "party" ? [...new Set(P.map(p => p.p))].map(k => `<span><i style="background:${PARTY[k]}"></i>${k === "None" ? "No party" : k}</span>`).join("") + `<span>● born · ○ died</span>`
-    : `<span>Born 1732</span><span style="display:inline-block;width:140px;height:10px;border-radius:5px;background:linear-gradient(90deg,${d3.range(0, 1.01, .1).map(t => era(1730 + t * 235)).join(",")})"></span><span>1961</span><span>● born · ○ died</span>`);
+  d3.select("#legend").html(legendHTML());
   applyFocus();
 }
-function applyFocus() {   // dim what is not the hovered president, or not alive in the hovered year
-  const on = p => HI ? p === HI : YEAR == null || alive(p, YEAR);
+function applyFocus() {   // dim what is not the hovered person, not in the hovered group, or not alive in the hovered year
+  const on = p => HI ? p === HI : PICK ? PICK.includes(p) : YEAR == null || alive(p, YEAR);
   svg.selectAll("#dots circle").classed("dim", d => !on(d.p)).classed("hi", d => HI === d.p);
   svg.selectAll("#links path").classed("dim", p => !on(p)).classed("hi", p => HI === p);
-  d3.selectAll("svg.tl .row").classed("hi", p => HI === p);
+  d3.selectAll("svg.tl .row").classed("hi", p => HI === p).style("opacity", p => PICK && !PICK.includes(p) ? 0.25 : null);
 }
 function setHi(p) { HI = p; applyFocus(); if (p) svg.selectAll("#dots circle").filter(d => d.p === p).raise(); }
 
 const ORIG = ["Virginia", "Massachusetts", "New York", "Pennsylvania", "New Jersey", "Connecticut", "New Hampshire", "North Carolina", "South Carolina", "Carolinas", "Georgia", "Maryland", "Delaware", "Rhode Island"];
+function bars(sel, rows, colorOf) {   // rows: [label, people]
+  const max = d3.max(rows, r => r[1].length) || 1;
+  d3.select(sel).selectAll("div").data(rows).join("div").html(([s, l]) => `<span>${s}</span><span class="b" style="width:${l.length / max * 100}%;${colorOf ? `background:${colorOf(s)}` : ""}"></span><em>${l.length}</em>`)
+    .on("mouseenter", (e, r) => { PICK = r[1]; applyFocus(); }).on("mouseleave", () => { PICK = null; applyFocus(); });
+}
 function sideBars() {
-  const bar = (sel, key) => {
-    const m = d3.rollups(P.filter(p => key === "b" || p.D), v => v.length, p => stateOf(p[key][1])).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    const max = m[0][1];
-    d3.select(sel).html(m.map(([s, n]) => `<div><span>${s}</span><span class="b" style="width:${n / max * 100}%"></span><em>${n}</em></div>`).join(""));
-  };
+  const bar = (sel, key) => bars(sel, d3.groups(P.filter(p => p[key] && (key === "b" || p.D)), p => stateOf(p[key][1])).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])));
   bar("#bbars", "b"); bar("#dbars", "d");
   d3.select("#bh").text(`Born in (${P.length})`); d3.select("#dh").text(`Died in (${P.filter(p => p.D).length})`);
   const same = P.filter(p => p.D && stateOf(p.b[1]) === stateOf(p.d[1])).length;
-  // the moment with the most living former presidents
   let best = {n: -1};
-  for (let y = 1789; y <= 2026.9; y += 1 / 12) { const f = P.filter(p => alive(p, y) && yr(dt(p.t[0][0])) <= y && !inOffice(p, y)); if (f.length > best.n) best = {n: f.length, y, f}; }
+  for (let y = 1789; y <= 2026.9; y += 1 / 12) { const f = P.filter(p => alive(p, y) && T0(p) <= y && !inOffice(p, y)); if (f.length > best.n) best = {n: f.length, y, f}; }
   const oldest = P.filter(p => p.D).sort((a, b) => (b.D - b.B) - (a.D - a.B))[0];
   const july4 = P.filter(p => p.D && p.D.getMonth() === 6 && p.D.getDate() === 4).map(short);
+  const firstOut = P.find(p => !ORIG.includes(stateOf(p.b[1])));
   d3.select("#facts").html(`<p><b>${same}</b> of the ${P.filter(p => p.D).length} who have died did so in the state where they were born.</p>
-    <p>Most living former presidents at once: <b>${best.n}</b>, first in ${Math.floor(best.y)} (${best.f.map(short).join(", ")}).</p>
-    <p>Oldest at death: ${oldest.n}, ${age(oldest.B, oldest.D)}. Three died on July 4: ${july4.join(", ")}.</p>
-    <p>Born outside the original 13 states: ${P.filter(p => !ORIG.includes(stateOf(p.b[1]))).length}; the first to serve was ${(q => `${q.n} (${stateOf(q.b[1])}, born ${q.b[0].slice(0, 4)})`)(P.find(p => !ORIG.includes(stateOf(p.b[1]))))}.</p>`);
+    <p>Most living former ${role(true)} at once: <b>${best.n}</b>, first in ${Math.floor(best.y)} (${best.f.map(short).join(", ")}).</p>
+    <p>Oldest at death: ${oldest.n}, ${age(oldest.B, oldest.D)}.${july4.length ? ` Died on July 4: ${july4.join(", ")}.` : ""}</p>
+    <p>Born outside the original 13 states: ${P.filter(p => !ORIG.includes(stateOf(p.b[1]))).length}; the first to serve was ${firstOut.n} (${stateOf(firstOut.b[1])}, born ${firstOut.b[0].slice(0, 4)}).</p>`);
+}
+function backgrounds() {
+  const G = ["Vice President", "President", "U.S. Senate", "U.S. House", "Governor", "State legislature & office", "Cabinet & federal", "Military", "Diplomat", "Judge", "Continental Congress", "Local office", "Other"];
+  const B = P.map(p => [p, before(p)]);
+  const rows = G.map(g => [g, B.filter(([p, l]) => l.includes(g)).map(([p]) => p)]).filter(r => r[1].length);
+  const none = B.filter(([p, l]) => !l.length).map(([p]) => p);
+  if (none.length) rows.push(["None of these", none]);
+  bars("#jbars", rows.sort((a, b) => b[1].length - a[1].length), g => JOBC[g] || "#8d8a83");
+  d3.select("#jh").text(`Jobs held before becoming ${role()}`);
+  bars("#rbars", d3.groups(P, p => p.rg || "Not recorded").sort((a, b) => b[1].length - a[1].length), g => RELC[g]);
+  bars("#ebars", Object.keys(EDC).map(k => [k, P.filter(p => p.ed === k)]).filter(r => r[1].length), g => EDC[g]);
+  d3.select("#bgh").text(`Backgrounds of the ${P.length} ${role(true)}`);
 }
 
 function timeline() {
-  const W = Math.max(720, document.getElementById("tl").parentNode.clientWidth - 24), L = 150, Rm = 14, TOP = 74, RH = 15;
+  const W = Math.max(720, document.getElementById("tl").parentNode.clientWidth - 24), L = 170, Rm = 14, TOP = 74, RH = JOBS ? 19 : 15;
   const x = d3.scaleLinear().domain([1730, 2027]).range([L, W - Rm]);
   const H = TOP + P.length * RH + 26;
   const tl = d3.select("#tl").attr("width", W).attr("height", H).html("");
-  // how many past, present and future presidents were alive, and how many had already served
   const ys = d3.range(1730, 2026.95, 0.25);
-  const cnt = ys.map(y => ({y, a: P.filter(p => alive(p, y)).length, f: P.filter(p => alive(p, y) && yr(dt(p.t[0][0])) <= y).length}));
+  const cnt = ys.map(y => ({y, a: P.filter(p => alive(p, y)).length, f: P.filter(p => alive(p, y) && T0(p) <= y).length}));
   const cy = d3.scaleLinear().domain([0, d3.max(cnt, c => c.a)]).range([TOP - 12, 8]);
   tl.append("path").attr("class", "count").attr("d", d3.area().x(c => x(c.y)).y0(TOP - 12).y1(c => cy(c.a)).curve(d3.curveStepAfter)(cnt));
   tl.append("path").attr("class", "countf").attr("d", d3.area().x(c => x(c.y)).y0(TOP - 12).y1(c => cy(c.f)).curve(d3.curveStepAfter)(cnt));
-  tl.append("g").attr("class", "axis").attr("transform", `translate(0,${TOP - 12})`).call(d3.axisLeft(cy).ticks(3).tickSize(3)).attr("transform", `translate(${L},0)`);
+  tl.append("g").attr("class", "axis").call(d3.axisLeft(cy).ticks(3).tickSize(3)).attr("transform", `translate(${L},0)`);
   tl.append("text").attr("x", L - 28).attr("y", cy(d3.max(cnt, c => c.a)) + 4).attr("text-anchor", "end").text("alive");
   tl.append("g").attr("class", "axis").attr("transform", `translate(0,${H - 22})`).call(d3.axisBottom(x).ticks(W / 70).tickFormat(d3.format("d")));
   tl.append("g").attr("class", "axis").selectAll("line").data(x.ticks(W / 70)).join("line").attr("x1", d => x(d)).attr("x2", d => x(d)).attr("y1", TOP - 4).attr("y2", H - 22).attr("stroke", "#eeece7");
   const rows = tl.append("g").selectAll("g").data(P).join("g").attr("class", p => "row" + (p.D ? " dead" : "")).attr("transform", (p, i) => `translate(0,${TOP + i * RH})`);
-  rows.append("text").attr("class", "nm").attr("x", L - 6).attr("y", RH / 2 + 4).text(p => `${p.k.replace(", ", "/")}. ${p.n}`);
-  rows.append("rect").attr("class", "life").attr("x", p => x(p.by)).attr("width", p => x(p.dy ?? yr(TODAY)) - x(p.by)).attr("y", 2).attr("height", RH - 4).attr("rx", 3).attr("fill", color);
-  rows.each(function (p) { d3.select(this).selectAll("rect.off").data(p.t).join("rect").attr("class", "off").attr("x", t => x(yr(dt(t[0])))).attr("width", t => Math.max(2, x(yr(t[1] ? dt(t[1]) : TODAY)) - x(yr(dt(t[0]))))).attr("y", 2).attr("height", RH - 4).attr("rx", 2).attr("fill", color(p)); });
-  rows.filter(p => !p.D).append("text").attr("x", x(yr(TODAY)) + 3).attr("y", RH / 2 + 4).attr("fill", "#6b6f78").text("›");
+  const bh = JOBS ? 9 : RH - 4;
+  rows.append("text").attr("class", "nm").attr("x", L - 6).attr("y", bh / 2 + 6).text(p => `${p.k.replace(", ", "/")}. ${p.n}`);
+  rows.append("rect").attr("class", "life").attr("x", p => x(p.by)).attr("width", p => x(p.dy ?? yr(TODAY)) - x(p.by)).attr("y", 2).attr("height", bh).attr("rx", 3).attr("fill", color);
+  rows.each(function (p) {
+    const g = d3.select(this);
+    g.selectAll("rect.off").data(p.t).join("rect").attr("class", "off").attr("x", t => x(yr(dt(t[0])))).attr("width", t => Math.max(2, x(yr(t[1] ? dt(t[1]) : TODAY)) - x(yr(dt(t[0]))))).attr("y", 2).attr("height", bh).attr("rx", 2).attr("fill", color(p));
+    if (!JOBS) return;
+    // jobs as thin stripes under the life bar; overlapping jobs stack in two lanes
+    const js = schoolOf(p).concat(jobsOf(p)), lanes = [];
+    js.forEach(j => { let l = lanes.findIndex(e => e <= j.a); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = j.b; j.l = Math.min(l, 1); });
+    g.selectAll("rect.job").data(js).join("rect").attr("class", d => d.g === "School" ? "job sch" : "job").attr("x", d => x(d.a)).attr("width", d => Math.max(1.5, x(d.b) - x(d.a)))
+      .attr("y", d => 2 + bh + 1 + d.l * 3.5).attr("height", 3).attr("fill", d => JOBC[d.g]);
+  });
+  rows.filter(p => !p.D).append("text").attr("x", x(yr(TODAY)) + 3).attr("y", bh / 2 + 6).attr("fill", "#6b6f78").text("›");
   rows.on("mousemove", (e, p) => { showTip(e, tipHTML(p)); setHi(p); }).on("mouseleave", () => { hideTip(); setHi(null); });
   const cur = tl.append("line").attr("class", "cur").attr("y1", 4).attr("y2", H - 22).style("display", "none");
   tl.on("mousemove.year", e => {
@@ -215,21 +293,36 @@ function timeline() {
     const y = Math.max(1732, Math.min(yr(TODAY), x.invert(mx))); YEAR = y;
     cur.style("display", null).attr("x1", x(y)).attr("x2", x(y));
     const a = P.filter(p => alive(p, y)), Y = Math.floor(y);
-    const inOff = a.filter(p => p.t.some(t => yr(dt(t[0])) <= y && (t[1] == null || yr(dt(t[1])) > y)));
-    const former = a.filter(p => !inOff.includes(p) && yr(dt(p.t[0][0])) <= y), future = a.filter(p => yr(dt(p.t[0][0])) > y);
+    const inOff = a.filter(p => inOffice(p, y));
+    const former = a.filter(p => !inOff.includes(p) && T0(p) <= y), future = a.filter(p => T0(p) > y);
     const nm = l => l.map(short).join(", ") || "none";
     d3.select("#alive").html(`<b>${Y}</b>: ${a.length} alive · in office <b>${nm(inOff)}</b> · former (${former.length}): ${nm(former)} · future (${future.length}): ${nm(future)}`);
     applyFocus();
   }).on("mouseleave.year", () => { YEAR = null; cur.style("display", "none"); d3.select("#alive").text("Hover the timeline to see who was alive in a given year."); applyFocus(); });
+  const used = new Set(P.flatMap(p => schoolOf(p).concat(jobsOf(p)).map(j => j.g)));
+  d3.select("#tlleg").html(`<span>Light bar: lifetime · dark bar: ${role()} · gray area on top: how many past, present and future ${role(true)} were alive (darker: those who had already served)</span>` +
+    (JOBS ? `<span style="flex-basis:100%"></span>` + Object.keys(JOBC).filter(k => used.has(k)).map(k => `<span class="jl"><i style="background:${JOBC[k]}"></i>${k === "School" ? "in school" : k}</span>`).join("") : ""));
+}
+function setRole(r) {
+  ROLE = r; HI = PICK = null;
+  const src = r === "p" ? DATA.p : DATA.v, byK = new Map(DATA.p.map(p => [p.k, p]));
+  P = src.map(p => { const B = dt(p.b[0]), D = p.d ? dt(p.d[0]) : null;
+    return {...p, B, D, by: yr(B), dy: D ? yr(D) : null, bxy: p.b[2] != null ? proj([p.b[3], p.b[2]]) : null, dxy: p.d && p.d[2] != null ? proj([p.d[3], p.d[2]]) : null, pres: p.pk ? byK.get(p.pk) : null}; })
+    .sort((a, b) => a.t[0][0].localeCompare(b.t[0][0]));
+  const nPres = DATA.v.filter(v => v.pk).length;
+  d3.select("#h1").text(`Where the ${role(true)} were born and died`);
+  d3.select("#sub").html(r === "p" ? `All ${P.length} people who have been president. Hover a dot or a name for their religion, schooling and the jobs they held; hover the timeline to see who was alive in any year, and the map shows only them.`
+    : `All ${P.length} vice presidents, ${nPres} of whom later became president (the dark bar is the vice presidency; their presidency shows as a black job stripe). Hover a dot or a name for details.`);
+  render(); sideBars(); timeline(); backgrounds();
 }
 
 Promise.all([d3.json("data/presidents.json" + DV), d3.json("data/geo.json" + DV)]).then(([d, geo]) => {
-  P = d.p.map(p => { const B = dt(p.b[0]), D = p.d ? dt(p.d[0]) : null;
-    return {...p, B, D, by: yr(B), dy: D ? yr(D) : null, bxy: proj([p.b[3], p.b[2]]), dxy: p.d ? proj([p.d[3], p.d[2]]) : null}; })
-    .sort((a, b) => a.t[0][0].localeCompare(b.t[0][0]));
-  drawMap(geo); render(); sideBars(); timeline();
+  DATA = d;
+  drawMap(geo); setRole("p");
+  d3.selectAll("#who button").on("click", function () { d3.selectAll("#who button").classed("on", false); d3.select(this).classed("on", true); setRole(this.dataset.r); });
   d3.selectAll("#show button").on("click", function () { show = this.dataset.s; d3.selectAll("#show button").classed("on", false); d3.select(this).classed("on", true); render(); });
   d3.selectAll("#col button").on("click", function () { colBy = this.dataset.c; d3.selectAll("#col button").classed("on", false); d3.select(this).classed("on", true); render(); timeline(); });
+  d3.select("#showjobs").on("change", function () { JOBS = this.checked; timeline(); });
   let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(timeline, 150); });
 });
 </script>

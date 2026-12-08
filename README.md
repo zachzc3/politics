@@ -44,6 +44,10 @@ Live page: https://zachzc3.github.io/politics/
   "How this works" on the page.
 - **Presidents** (`presidents.html`): where all 45 presidents were born and died on a map (by party or era), births and deaths by
   state, and a timeline of their lives and terms; hover a year to see who was alive, in office, former or future.
+  A toggle switches to the 50 vice presidents. Each person's religion, education, schools and dated offices and military
+  service (from their Wikipedia infobox) appear in the tooltip and as stripes on the timeline, with years in school
+  (approximate, `scripts/school_years.json`); the map can be colored by religion or education, and a Backgrounds panel
+  counts the jobs they held before taking office. Built by `scripts/build_pres_extra.py`.
 - **Winners & Losers** (`records.html`): records from every election: most votes, highest share of the popular and
   electoral vote, most electoral votes in a loss, closest races, career totals, and which states pick winners, cast the
   most votes and produce presidents. Built by `scripts/build_records.py` from the site's own data.
@@ -181,6 +185,7 @@ python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Ala
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
 python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: county and metro vote histories, populations, demographics; after the data/h files
 python -I scripts/build_records.py .   # data/records.json (after the election data)
+python -I scripts/build_pres_extra.py <wiki dir> .   # religion, schools, offices and the vice presidents into data/presidents.json
 python -I scripts/build_power.py Party_divisions_of_United_States_Congresses.wiki List_of_justices_of_the_Supreme_Court_of_the_United_States.wiki Political_party_strength_in_U.S._states.wiki .   # data/power.json (wikitext via action=raw; presidents.json first)
 python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json
 python -I scripts/build_swing.py 2020 <dl>/dl_cps/p20_585_table04b.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/x2020/County.csv   # data/swing_2020.json

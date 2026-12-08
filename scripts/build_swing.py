@@ -15,7 +15,8 @@ and Asian or other. For each state:
   overall rate); college whites vote at 1.38 times the rate of other whites (CPS Table 5: 79.1% of citizens with a
   bachelor's degree voted, 57.2% of those without). Then every group in the state is scaled by one factor so the votes
   add up to the state's real 2024 total.
-- vote: the 2024 national exit poll (National Election Pool / Edison Research, as published by NBC News, CNN and CBS
+- vote: each group starts from the 2024 national exit poll, moved by how far that group in the state votes from the
+  same group nationally in the Cooperative Election Study (data/ces.json, scripts/build_ces.py); the national exit poll (National Election Pool / Edison Research, as published by NBC News, CNN and CBS
   News; Roper Center "How Groups Voted in 2024"): white non-college Harris 32, Trump 66; white college 53/45;
   Black 86/13; Hispanic 51/46; Asian 55/40 and other 41/55 (3% of voters each), combined here as 48/47.5. Each state then
   gets one offset on the log-odds of Harris's two-party share (full strength for white voters, 0.8 for Hispanic and Asian
@@ -68,6 +69,16 @@ DISTRICTS = {   # [state FIPS, name, Democrat, Republican, other]
              ["31", "NE-1", 100132, 158642, 23588], ["31", "NE-2", 131030, 137564, 23086], ["31", "NE-3", 53332, 199755, 17173]],
 }[YEAR]
 OUT = "swing.json" if YEAR == "2024" else f"swing_{YEAR}.json"
+# How far each state's group votes from the same group nationally, from the Cooperative Election Study
+# (data/ces.json, built by scripts/build_ces.py): the difference on the log-odds of the Democrat's two-party share.
+CES = json.load(open(os.path.join(SITE, "data", "ces.json"), encoding="utf8")).get(YEAR) if os.path.exists(os.path.join(SITE, "data", "ces.json")) else None
+
+
+def ces_dev(po, g):
+    if not CES or po not in CES:
+        return 0.0
+    lg = lambda p: math.log(p / (1 - p))
+    return lg(CES[po][g][0]) - lg(CES["US"][g][0])
 
 if YEAR == "2024":
     RES = json.load(open(os.path.join(SITE, "data", "results.json"), encoding="utf8"))
@@ -154,7 +165,7 @@ for st, f in sorted(name_to_fips.items(), key=lambda x: x[1]):
     o0 = [1 - EXIT[g][0] - EXIT[g][1] for g, _ in GROUPS]
     ko = O / sum(v * o for v, o in zip(votes, o0))
     o = [min(0.5, x * ko) for x in o0]
-    L = [logit(EXIT[g][0] / (EXIT[g][0] + EXIT[g][1])) for g, _ in GROUPS]
+    L = [logit(EXIT[g][0] / (EXIT[g][0] + EXIT[g][1])) + ces_dev(s["po"], g) for g, _ in GROUPS]
     lo, hi = -6.0, 6.0
     for _ in range(80):   # the state's offset, so Harris's votes come out right
         dlt = (lo + hi) / 2

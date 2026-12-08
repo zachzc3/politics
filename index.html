@@ -61,6 +61,18 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
 svg.map{width:100%;height:auto;display:block;touch-action:none;position:relative}
 #pcan{position:absolute;display:none;pointer-events:none}
+#chart{display:none;max-height:78vh;overflow:auto;position:relative}
+.chartzoom{display:inline-flex;gap:4px}
+.chartzoom button{width:26px;height:24px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer}
+svg.bars text{font-size:12px;dominant-baseline:middle}
+svg.bars .hd{font-weight:600;fill:var(--ink)} svg.bars .hd50{fill:var(--muted);font-size:11.5px}
+svg.bars .in{fill:#fff;font-size:11.5px;pointer-events:none}
+svg.bars .nm{font-weight:600;fill:var(--ink)} svg.bars .sub{fill:var(--muted);font-size:11px}
+svg.bars .row{cursor:pointer} svg.bars .row:hover rect{opacity:.85}
+svg.bars .tick20{fill:#111;opacity:.75}
+svg.bars .l50{stroke:#111;stroke-dasharray:2 3;stroke-width:1}
+.legend .sw{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.legend .tk{display:inline-block;width:2px;height:12px;background:#111;margin:0 5px -2px 4px}
 svg.map path.f{stroke:#fff;stroke-width:.5;vector-effect:non-scaling-stroke;cursor:pointer}
 svg.map path.f.thin{stroke-width:.25}
 svg.map path.f:hover{stroke:var(--ink);stroke-width:1.5}
@@ -137,6 +149,7 @@ footer li{margin:3px 0}
       <button data-v="state">State</button>
       <button data-v="county">County</button>
       <button data-v="metro">Metro</button>
+      <button data-v="chart">Charts</button>
       <button data-v="precinct">Precinct</button>
     </div>
     <div class="crumbs" id="crumbs"></div>
@@ -147,6 +160,7 @@ footer li{margin:3px 0}
       <div class="maphead"><h2 id="maptitle"></h2><div class="toggles" id="toggles"></div></div>
       <canvas id="pcan"></canvas>
       <svg class="map" id="map" viewBox="0 0 975 610"></svg>
+      <div id="chart"></div>
       <div class="zoombtns"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zreset" title="Reset view">⟲</button></div>
       <div class="legend" id="legend"></div>
       <div class="note" id="mapnote"></div>
@@ -182,7 +196,7 @@ const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
 const PREC = {};                      // state po -> {rows, feats}
-const state = {view: "national", st: null, cty: null, met: null, prec: null, mode: "margin", natLayer: "states", metType: "metro", sel: null};
+const state = {view: "national", st: null, cty: null, met: null, prec: null, mode: "margin", natLayer: "states", metType: "metro", sel: null, chartSet: "top25", chartSort: "pop", chartZoom: 1, metLayer: "counties"};
 const svg = d3.select("#map");
 svg.append("defs").html('<pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="rgba(255,255,255,.75)"/></pattern>');
 const g = svg.append("g");
@@ -291,6 +305,7 @@ async function route() {
   try {
     if (v === "state" && stateOfPo[p[1]]) { state.st = p[1]; return viewState(); }
     if (v === "county" && CTY[p[1]]) { state.cty = p[1]; state.st = ST[p[1].slice(0, 2)].properties.a; return await viewCounty(); }
+    if (v === "chart") return viewChart();
     if (v === "metro") { state.met = MET[p[1]] ? p[1] : null; return state.met ? viewMetro() : viewMetroList(); }
     if (v === "precinct" && p[1] && p[2] != null) { state.st = p[1]; state.prec = +p[2]; return await viewPrecinct(); }
     state.view = "national"; viewNational();
@@ -301,12 +316,13 @@ function setTabs() {
     const b = d3.select(this), v = b.attr("data-v");
     const natP = state.view === "national" && state.natLayer === "precincts";
     b.classed("on", natP ? v === "precinct" : v === state.view);
-    const enabled = v === "national" || v === "metro" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && (state.prec != null || state.view === "national"));
+    const enabled = v === "national" || v === "metro" || v === "chart" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && (state.prec != null || state.view === "national"));
     b.attr("disabled", enabled ? null : true);
   }).on("click", function () {
     const v = this.dataset.v;
     if (v === "national") go("#/");
     else if (v === "metro") go(state.met ? "#/metro/" + state.met : "#/metro");
+    else if (v === "chart") go("#/chart");
     else if (v === "state" && state.st) go("#/state/" + state.st);
     else if (v === "county" && state.cty) go("#/county/" + state.cty);
     else if (v === "precinct" && state.view === "national") { state.natLayer = "precincts"; route(); }
@@ -391,6 +407,7 @@ function hilite(key, on) { g.selectAll("path.f").filter(d => d && d.key === key)
 // ---------- drawing ----------
 function draw(feats, {proj, cls = "", onClick, tipFn, outline, bg, dim}) {
   npOff();
+  chartMode(false);
   const path = d3.geoPath(proj);
   g.selectAll("*").remove();
   svg.call(zoom.transform, d3.zoomIdentity);
@@ -421,6 +438,7 @@ function viewNational() {
   const srows = Object.entries(RES.states).map(([f, s]) => ({...s, key: f, ev: s.ev}));
   if (isP) {
     npOff();
+    chartMode(false);
     viewNationalPrecincts();
   } else if (state.natLayer === "states") {
     const feats = Object.values(ST).map(f => Object.assign(f, {key: f.id, r: RES.states[f.id]}, {fill: fillFor(RES.states[f.id])}));
@@ -567,7 +585,7 @@ async function viewNationalPrecincts() {
       if (i >= 0 && NP.data.feats[i].r >= 0) { hideTip(); go(`#/precinct/${NP.data.feats[i].po}/${NP.data.feats[i].r}`); }
     });
 }
-window.addEventListener("resize", () => { if (NP.on) npRender(d3.zoomTransform(svg.node())); });
+window.addEventListener("resize", () => { if (state.view === "chart") route(); if (NP.on) npRender(d3.zoomTransform(svg.node())); });
 
 // ---------- state ----------
 function countiesOf(sf) { return Object.values(CTY).filter(f => f.id.slice(0, 2) === sf); }
@@ -760,12 +778,14 @@ function viewMetroList() {
   table(`${state.metType === "metro" ? "Metro" : "Metro and micro"} areas (${fmt(list.length)})`, list.map(([k, m]) => metroRow(k, m)),
     {first: "Area", onClick: r => go("#/metro/" + r.key)});
 }
-function viewMetro() {
+async function viewMetro() {
   const k = state.met, m = RES.metros[k], mf = MET[k];
   crumbs([["United States", "#/"], ["Metro areas", "#/metro"], [m.n]]);
-  toggles([{key: "mode", opts: [["margin", "Margin"], ["shift", "Shift from 2020"]]}]);
-  d3.select("#maptitle").text(m.n + " by county");
   const isAK = m.c.every(c => c.startsWith("02"));
+  const isP = state.metLayer === "precincts" && !isAK;
+  toggles([{key: "metLayer", opts: [["counties", "Counties"], ["precincts", "Precincts"]]}].concat(isP ? [] : [{key: "mode", opts: [["margin", "Margin"], ["shift", "Shift from 2020"]]}]));
+  if (isP) return viewMetroPrecincts(k, m, mf);
+  d3.select("#maptitle").text(m.n + " by county");
   d3.select("#mapnote").text(isAK ? "Alaska reports by house district, so this metro's total is summed from precincts and its boroughs are not drawn." : "Click a county to see its precincts.");
   legend();
   const feats = m.c.filter(c => CTY[c]).map(c => Object.assign(CTY[c], {key: c, r: RES.counties[c], fill: fillFor(RES.counties[c])}));
@@ -775,6 +795,97 @@ function viewMetro() {
   const p = m.c.every(c => RES.counties[c] && RES.counties[c].p) ? m.c.reduce((a, c) => { const q = RES.counties[c].p; return [a[0] + q[0], a[1] + q[1], a[2] + q[2]]; }, [0, 0, 0]) : null;
   setResult(m.n, `${m.t === "metro" ? "Metropolitan" : "Micropolitan"} statistical area · ${sts} · ${m.c.length} count${m.c.length > 1 ? "ies" : "y"}`, {...m, p});
   table("Counties", feats.map(f => ({...f.r, n: f.properties.n + ", " + ST[f.key.slice(0, 2)].properties.a, key: f.key})), {first: "County", onClick: r => go("#/county/" + r.key)});
+}
+
+// ---------- charts: metro areas as bars (depth = population) ----------
+const SETS = {top25: "Top 25", top50: "Top 50", m1: "Over 1 million", all: "All metros"};
+const SORTS = {pop: "Population", margin: "Margin", shift: "Shift from 2020"};
+function shortMetro(n) { const [a, b] = n.split(", "); return a.split("-")[0] + (b ? ", " + b : ""); }
+function chartMode(on) {
+  svg.style("display", on ? "none" : null);
+  d3.select("#chart").style("display", on ? "block" : "none");
+  d3.select(".zoombtns").style("display", on ? "none" : null);
+}
+function chartList() {
+  let list = Object.entries(RES.metros).filter(([k, m]) => m.t === "metro" && m.pop && m.T).map(([k, m]) => metroRow(k, m));
+  list.sort((a, b) => b.pop - a.pop);
+  if (state.chartSet === "top25") list = list.slice(0, 25);
+  else if (state.chartSet === "top50") list = list.slice(0, 50);
+  else if (state.chartSet === "m1") list = list.filter(m => m.pop >= 1e6);
+  return list;
+}
+const two = r => r.R + r.D ? r.D / (r.R + r.D) : 0.5;            // Harris share of the two-party vote
+const two20 = r => r.p && r.p[0] + r.p[1] ? r.p[1] / (r.p[0] + r.p[1]) : null;
+function viewChart() {
+  npOff();
+  chartMode(true);
+  crumbs([["United States", "#/"], ["Charts"]]);
+  toggles([{key: "chartSet", opts: Object.entries(SETS)}, {key: "chartSort", opts: Object.entries(SORTS)}]);
+  const zb = d3.select("#toggles").append("div").attr("class", "chartzoom");
+  zb.append("button").attr("title", "Zoom out (thinner bars)").text("−").on("click", () => { state.chartZoom = Math.max(0.25, state.chartZoom / 1.5); route(); });
+  zb.append("button").attr("title", "Zoom in (deeper bars)").text("+").on("click", () => { state.chartZoom = Math.min(8, state.chartZoom * 1.5); route(); });
+  const list = chartList();
+  const sorted = list.slice();
+  if (state.chartSort === "margin") sorted.sort((a, b) => two(b) - two(a));
+  if (state.chartSort === "shift") sorted.sort((a, b) => (sh(b) ?? -9) - (sh(a) ?? -9));
+  d3.select("#maptitle").text(`How ${SETS[state.chartSet].toLowerCase().replace("all metros", "every metro area")} voted`);
+  d3.select("#mapnote").text(`Metropolitan areas${state.chartSort === "pop" ? ", largest first" : state.chartSort === "margin" ? ", most Harris first" : ", biggest shift toward Trump first"}. ` +
+    "Bar depth is proportional to population (Census 2024 estimate); shares are of the two-party vote. The black tick is the 2020 result (Biden vs Trump). Use + and − to resize; click a bar for the metro.");
+  d3.select("#legend").html(`<span><span class="sw" style="background:var(--dem)"></span>Harris</span><span><span class="sw" style="background:var(--rep)"></span>Trump</span><span><span class="tk"></span>2020</span>`);
+  drawChart(sorted);
+  const R = d3.sum(list, x => x.R), D = d3.sum(list, x => x.D), T = d3.sum(list, x => x.T);
+  const p = list.every(x => x.p) ? [0, 1, 2].map(i => d3.sum(list, x => x.p[i])) : null;
+  setResult(`${SETS[state.chartSet]} metro areas`, `${fmt(list.length)} areas · ${fmt(d3.sum(list, x => x.pop))} people · ${pct(T / RES.us.T)} of all votes`, {R, D, T, p});
+  table(`Metro areas (${fmt(list.length)})`, list, {first: "Metro area", sort: "pop",
+    extraCols: [{k: "pop", t: "Population", f: r => fmt(r.pop), v: r => r.pop}], onClick: r => go("#/metro/" + r.key)});
+}
+function drawChart(rows) {
+  const box = d3.select("#chart").html(""), Wc = box.node().clientWidth || 600;
+  const lab = Math.min(170, Wc * 0.3), x0 = lab + 8, x1 = Wc - 6, top = 30, z = state.chartZoom;
+  const maxPop = d3.max(rows, r => r.pop), minH = 15;
+  const hOf = r => Math.max(minH, r.pop / maxPop * 150 * z);
+  let y = top;
+  const pos = rows.map(r => { const h = hOf(r), o = {r, y, h}; y += h + 2; return o; });
+  const s = box.append("svg").attr("width", Wc).attr("height", y + 26).attr("class", "bars");
+  const X = v => x0 + v * (x1 - x0);
+  s.append("text").attr("x", X(0) + 4).attr("y", 18).attr("class", "hd").text("Harris");
+  s.append("text").attr("x", X(1) - 4).attr("y", 18).attr("class", "hd").attr("text-anchor", "end").text("Trump");
+  s.append("text").attr("x", X(.5)).attr("y", 18).attr("class", "hd50").attr("text-anchor", "middle").text("50%");
+  s.append("text").attr("x", 4).attr("y", 18).attr("class", "hd50").text("Population");
+  const row = s.selectAll("g.row").data(pos).join("g").attr("class", "row").attr("transform", d => `translate(0,${d.y})`)
+    .on("mousemove", (e, d) => showTip(e, tipHTML(d.r.n, d.r, `${fmt(d.r.pop)} people (2024 estimate)`)))
+    .on("mouseleave", hideTip).on("click", (e, d) => { hideTip(); go("#/metro/" + d.r.key); });
+  row.append("rect").attr("x", X(0)).attr("width", d => X(two(d.r)) - X(0)).attr("height", d => d.h).attr("fill", "var(--dem)");
+  row.append("rect").attr("x", d => X(two(d.r))).attr("width", d => X(1) - X(two(d.r))).attr("height", d => d.h).attr("fill", "var(--rep)");
+  row.filter(d => two20(d.r) != null).append("rect").attr("class", "tick20").attr("x", d => X(two20(d.r)) - 1).attr("width", 2).attr("height", d => d.h);
+  const big = d => d.h >= 15;
+  row.filter(big).append("text").attr("class", "in").attr("x", X(0) + 6).attr("y", d => d.h / 2).text(d => pct(two(d.r)));
+  row.filter(big).append("text").attr("class", "in").attr("x", X(1) - 6).attr("y", d => d.h / 2).attr("text-anchor", "end").text(d => pct(1 - two(d.r)));
+  row.append("text").attr("class", "nm").attr("x", lab).attr("y", d => d.h / 2 - (d.h >= 30 ? 7 : 0)).attr("text-anchor", "end")
+    .text(d => shortMetro(d.r.n) + (state.chartSort === "shift" && d.h < 30 && sh(d.r) != null ? "  " + stxt(sh(d.r)) : ""));
+  row.filter(d => d.h >= 30).append("text").attr("class", "sub").attr("x", lab).attr("y", d => d.h / 2 + 9).attr("text-anchor", "end")
+    .text(d => fmt(d.r.pop) + (state.chartSort === "shift" && sh(d.r) != null ? " · " + stxt(sh(d.r)) : ""));
+  s.append("line").attr("class", "l50").attr("x1", X(.5)).attr("x2", X(.5)).attr("y1", 24).attr("y2", y);
+}
+
+async function viewMetroPrecincts(k, m, mf) {
+  state.mode = "margin";
+  d3.select("#maptitle").text(m.n + " by precinct");
+  const sts = [...new Set(m.c.map(c => ST[c.slice(0, 2)].properties.a))];
+  const Ps = await Promise.all(sts.map(po => loadPrec(po)));
+  if (state.view !== "metro" || state.met !== k || state.metLayer !== "precincts") return;
+  const cs = new Set(m.c), feats = [], rows = [];
+  Ps.forEach((P, i) => {
+    for (const f of P.feats) if (cs.has(f.cty)) { f.fill = precFill(f); f.P = P; f.po = sts[i]; feats.push(f); }
+    for (const x of P.rows) if (cs.has(x.c)) rows.push({...x, po: sts[i], nomap: !x.feat});
+  });
+  legend("No votes", feats.some(f => f.grp) ? HATCH : undefined);
+  draw(feats, {proj: localProj(mf), cls: "thin", onClick: d => d.row && go(`#/precinct/${d.po}/${d.row.key}`),
+    tipFn: d => precTip(d, d.P, CTY[d.cty] ? CTY[d.cty].properties.n : m.n),
+    outline: {geo: topojson.mesh(GEO, GEO.objects.counties, (a, b) => cs.has(a.properties.i) || cs.has(b.properties.i)), dark: true}});
+  d3.select("#mapnote").text(`${fmt(feats.length)} precinct shapes in ${m.c.length} count${m.c.length > 1 ? "ies" : "y"}. Scroll or use + to zoom; hover for results, click for a precinct.`);
+  setResult(m.n, `Metropolitan area by precinct · ${fmt(rows.length)} precincts`, {...m});
+  table(`Precincts (${fmt(rows.length)})`, rows.map(x => ({...x, key: x.po + x.key, pk: x.key})), {first: "Precinct", onClick: x => go(`#/precinct/${x.po}/${x.pk}`)});
 }
 
 // ---------- search ----------

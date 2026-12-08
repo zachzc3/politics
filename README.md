@@ -11,6 +11,10 @@ Live page: https://zachzc3.github.io/politics/
 - **Precinct:** click a precinct (on the map or in the table) for its result, with the rest of the county dimmed around it.
 - **Metro:** every metropolitan (and, if you like, micropolitan) area, built from its counties, with a table and a
   county map of each.
+- **History:** a county map of every presidential election from 1868 to 2024, with each county drawn as it stood
+  on that Election Day. Step through the years with ◀ ▶, the slider or the arrow keys; color by margin or by the
+  shift from the previous election; counties carried by a third party (Weaver 1892, Roosevelt 1912, La Follette 1924,
+  Thurmond 1948, Wallace 1968) show in purple. Click a state for its county table (`#/history/1932/Iowa`).
 - Hover anything for vote counts, shares and the margin; the search box jumps to any state, county or metro.
   Each view has its own URL (`#/state/PA`, `#/county/42101`, `#/metro/35620`, `#/precinct/PA/123`).
 
@@ -37,6 +41,8 @@ Live page: https://zachzc3.github.io/politics/
 | Arkansas precinct shapes | Arkansas GIS Office, [Election Precincts](https://gis.arkansas.gov/arcgis/rest/services/FEATURESERVICES/Boundaries/FeatureServer/11) (current release, from county election commissions) | No license stated |
 | Montana precinct shapes | Montana State Library, [Montana Administrative Boundaries Framework](https://services.arcgis.com/qnjIrwR8z5Izc0ij/arcgis/rest/services/Montana_Administrative_Boundaries_Framework/FeatureServer/19), layer "Montana Voting Precincts" (from county election offices) | No license stated (disclaimer only) |
 | Oregon precinct shapes (Multnomah, Washington, Clackamas, Marion, Jackson, Deschutes counties) | [Oregon Metro RLIS Voter Precincts](https://services2.arcgis.com/McQ0OlIABe29rJJy/arcgis/rest/services/Voter_Precincts/FeatureServer/0); Marion County GIS and Elections, [Election Precincts](https://services1.arcgis.com/sYGZnQPdJ0azuLyn/arcgis/rest/services/ElectionPrecincts/FeatureServer/0); Jackson County GIS, [Voting Precincts](https://jcportal.jacksoncountyor.gov/server/rest/services/AdministrativeBoundary/Voting_Precincts/MapServer/0); Deschutes County Clerk/IT GIS, [Voting Precinct](https://maps.deschutes.org/arcgis/rest/services/OpenData/BoundaryFD/MapServer/15) | No license stated (county open-data services) |
+| County results 1868–2020 (History tab) | Javier Algara and Isaac Amlani, county-level presidential returns 1868–2020 ([Harvard Dataverse, doi:10.7910/DVN/DGUMFI](https://doi.org/10.7910/DVN/DGUMFI)); Democratic, Republican and total votes per county, so third parties are one "other" column. No Alaska county returns. | CC0 1.0 |
+| Historical county and state boundaries to 2000 (History tab) | Newberry Library, [Atlas of Historical County Boundaries](https://digital.newberry.org/ahcb/) (`US_AtlasHCB_Counties_Gen001`, `US_AtlasHCB_StateTerr_Gen001`); 2004–2020 use the Census Bureau 2024 county file, with Connecticut's old counties and Bedford city, VA from the atlas | Free to reuse for any lawful purpose (Newberry); CC0 via the Library of Congress |
 | King County, WA precinct results | King County Elections, [November 2024 General Election Final Precinct Results](https://data.kingcounty.gov/d/uuda-pmuy) (MEDSL files the whole county as one row) | Public domain |
 | Alaska precinct shapes | Alaska Division of Elections via Department of Commerce (DCCED/DCRA), [Alaska Election Precincts](https://maps.commerce.alaska.gov/server/rest/services/Govt_Related/Govt_House_and_Senate_Districts/MapServer/4) (2022 redistricting precincts) | No license stated |
 | North Dakota precinct shapes | North Dakota Secretary of State via NDGISHub, [Voter Precincts](https://services1.arcgis.com/GOcSXpzwBHyk2nog/arcgis/rest/services/NDGISHUB_Voter_Precincts/FeatureServer/0) (precinct parts merged into precincts) | No license stated (disclaimer only) |
@@ -109,5 +115,7 @@ python -I scripts/build_rdh.py <dl>/dl_rdh <dl>/dl_tiger/county500.zip <dl>/pres
 # <dl>/dl_rdh: the Redistricting Data Hub's 2024 general precinct zips, one per state, as downloaded (sign-in needed)
 python -I scripts/add_metro_pop.py <dl>/dl_pop/cbsa-est2024-alldata.csv . <dl>/dl_pop/co-est2024-alldata.csv   # populations, metro 2020 totals; after build_base.py
 python -I scripts/build_national.py .                                             # data/p/us.json, after the state files
+python -I scripts/build_history.py <dl>/dl_hist/dataverse_shareable_presidential_county_returns_1868_2020.Rdata <ahcb counties .shp> <ahcb states .shp> <dl>/dl_tiger .   # data/h/<year>.json (1868-2020), data/h/index.json
+# scripts/rdata.py reads the .Rdata file (no R needed); the AHCB zips have a few junk bytes, so unzip them with `unzip` (it recovers) rather than Python
 python -I scripts/match_vtd.py <dl>/pres_rows.json <dl>/dl_tiger/vtd <dl>/dl_cousub/national_cousub2020.txt   # match rates only
 ```

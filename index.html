@@ -9,7 +9,7 @@
 <style>
 :root{
   --bg:#f6f5f2; --panel:#fff; --ink:#1d1f24; --muted:#6b6f78; --line:#e3e1dc; --soft:#efede8;
-  --dem:#2f6db5; --rep:#d03f3a; --dem-soft:#dbe6f4; --rep-soft:#f6dcda; --nodata:#d9d7d2;
+  --dem:#2f6db5; --rep:#d03f3a; --dem-soft:#dbe6f4; --rep-soft:#f6dcda; --nodata:#d9d7d2; --oth:#7b4fa6;
   --accent:#1d1f24; --radius:10px;
 }
 *{box-sizing:border-box}
@@ -114,7 +114,12 @@ svg.map path.hatch{fill:url(#hatch);pointer-events:none}
 .win{font-size:11px;font-weight:700;color:#fff;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px}
 .split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 4px;background:var(--soft)}
 .marg{font-weight:700}
-.marg.R{color:var(--rep)} .marg.D{color:var(--dem)}
+.marg.R{color:var(--rep)} .marg.D{color:var(--dem)} .marg.O{color:var(--oth)}
+.yearctl{display:inline-flex;align-items:center;gap:6px;margin-right:8px}
+.yearctl button,.yearctl select{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:12px;padding:3px 8px;cursor:pointer}
+.yearctl button:disabled{opacity:.35;cursor:default}
+.yearctl input[type=range]{width:150px}
+.yearctl .yv{font-weight:700;min-width:34px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;background:var(--panel)}
 .chip:hover{background:var(--soft)}
@@ -161,6 +166,7 @@ footer li{margin:3px 0}
       <button data-v="metro">Metro</button>
       <button data-v="chart">Charts</button>
       <button data-v="precinct">Precinct</button>
+      <button data-v="history">History</button>
     </div>
     <div class="crumbs" id="crumbs"></div>
     <div class="search"><input id="q" type="search" placeholder="Find a state, county or metro…" autocomplete="off"><div class="sugg" id="sugg"></div></div>
@@ -192,6 +198,7 @@ footer li{margin:3px 0}
     <li><b>Counties:</b> Tony McGovern's county-level results (MIT License). Alaska reports by state house district, so its "counties" are the 40 districts; Connecticut uses its nine planning regions. The 2020 comparison uses the same source.</li>
     <li><b>Metro areas:</b> county results summed over the Census Bureau's 2023 metropolitan and micropolitan statistical area (CBSA) delineations. Alaska's boroughs are summed from precinct returns. Populations: Census Bureau 2024 estimates.</li>
     <li><b>Precincts:</b> 2024 precinct boundaries with their 2024 general-election results from the <a href="https://redistrictingdatahub.org/">Redistricting Data Hub</a> (RDH), which compiles them from state and county election offices, OpenElections and VEST-style processing; each state's file lists its own sources. Every precinct shape carries its own result. Where a county reports some votes (such as absentee or early) only countywide, the Hub spreads them over that county's precincts, so those precinct numbers are estimates. RDH files are downloaded with an RDH account under the Hub's terms of use; the files state no open license and are used at the site owner's decision, with credit to the Hub. D.C. still uses MEDSL 2024 precinct returns (CC0) matched to the Census Bureau's 2020 voting districts.</li>
+    <li><b>History (1868–2020):</b> county returns from Javier Algara and Isaac Amlani's county-level presidential returns (Harvard Dataverse, <a href="https://doi.org/10.7910/DVN/DGUMFI">doi:10.7910/DVN/DGUMFI</a>, CC0), which give Democratic, Republican and total votes, so all other candidates are one "other" column; there are no Alaska county returns. Counties are drawn as they stood on each Election Day, from the Newberry Library's <a href="https://digital.newberry.org/ahcb/">Atlas of Historical County Boundaries</a> (through 2000; free to reuse) and Census Bureau shapes after. National popular-vote figures in this tab are sums of the county returns, so they can differ slightly from official totals; electoral votes are as cast. 2024 uses this site's own data.</li>
     <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
   </ul>
   <p>Sources, licenses and build scripts: <a href="https://github.com/zachzc3/politics">github.com/zachzc3/politics</a>.</p>
@@ -202,7 +209,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=20261207d";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=20261208a";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -229,17 +236,20 @@ const mg = r => r && r.T ? (r.R - r.D) / r.T : null;
 const sh = r => r && r.p && r.p[2] && r.T ? mg(r) - (r.p[0] - r.p[1]) / r.p[2] : null;
 function mtxt(m) { if (m == null) return "—"; const v = Math.abs(m) * 100; return (m > 0 ? "R+" : m < 0 ? "D+" : "") + (v < 0.05 ? "0" : v.toFixed(1)); }
 function stxt(s) { if (s == null) return "—"; return (s > 0 ? "R +" : "D +") + (Math.abs(s) * 100).toFixed(1); }
-const fillFor = r => state.mode === "shift" ? shiftColor(sh(r)) : marginColor(mg(r));
+let CAND = null;                      // History tab: {r, d, rf, df, prev, y}; null = 2024
+const CN = () => CAND || {r: "Trump", d: "Harris", rf: "Donald Trump (R)", df: "Kamala Harris (D)", prev: 2020, y: 2024};
+const fillFor = r => CAND ? histFill(r) : state.mode === "shift" ? shiftColor(sh(r)) : marginColor(mg(r));
 
 // ---------- tooltip ----------
 function tipHTML(title, r, extra) {
-  if (!r || !r.T) return `<b class="t">${title}</b><div class="s">${extra || "No 2024 results matched here"}</div>`;
+  const C = CN();
+  if (!r || !r.T) return `<b class="t">${title}</b><div class="s">${extra || `No ${C.y} results matched here`}</div>`;
   const O = Math.max(0, r.T - r.R - r.D);
-  const lines = [["Trump", r.R, "var(--rep)"], ["Harris", r.D, "var(--dem)"], ["Other", O, "#a9a59c"]]
+  const lines = [[C.r, r.R, "var(--rep)"], [C.d, r.D, "var(--dem)"], [C.o || "Other", O, C.o ? "var(--oth)" : "#a9a59c"]]
     .map(([n, v, c]) => `<div class="l"><span class="sw" style="background:${c}"></span><span>${n}</span><span class="v">${fmt(v)}</span><span class="p">${pct(v / r.T)}</span></div>`).join("");
   const m = mg(r), s = sh(r);
   return `<b class="t">${title}</b>${lines}<div class="m"><span>Margin <b class="marg ${m > 0 ? "R" : "D"}">${mtxt(m)}</b></span><span>${fmt(r.T)} votes</span></div>` +
-    (s != null ? `<div class="s">Shift since 2020: <b>${stxt(s)}</b> (2020 margin ${mtxt((r.p[0] - r.p[1]) / r.p[2])})</div>` : "") +
+    (s != null ? `<div class="s">Shift since ${C.prev}: <b>${stxt(s)}</b> (${C.prev} margin ${mtxt((r.p[0] - r.p[1]) / r.p[2])})</div>` : "") +
     (extra ? `<div class="s">${extra}</div>` : "");
 }
 function showTip(ev, html) {
@@ -314,11 +324,13 @@ async function route() {
   const v = p[0] || "national";
   Object.assign(state, {view: v, st: null, cty: null, met: null, prec: null});
   npOff();
+  if (v !== "history" && CAND) { CAND = null; buildSummary(); d3.select("header.top h1").text("2024 Presidential Election"); }
   if (v !== "chart") { chartMode(false); g.selectAll("*").remove(); }
   try {
     if (v === "state" && stateOfPo[p[1]]) { state.st = p[1]; return viewState(); }
     if (v === "county" && CTY[p[1]]) { state.cty = p[1]; state.st = ST[p[1].slice(0, 2)].properties.a; return await viewCounty(); }
     if (v === "chart") return viewChart();
+    if (v === "history") return await viewHistory(+p[1] || state.hy || 2024, p[2] ? decodeURIComponent(p[2]) : null);
     if (v === "metro") { state.met = MET[p[1]] ? p[1] : null; return state.met ? viewMetro() : viewMetroList(); }
     if (v === "precinct" && p[1] && p[2] != null) { state.st = p[1]; state.prec = +p[2]; return await viewPrecinct(); }
     state.view = "national"; viewNational();
@@ -329,13 +341,14 @@ function setTabs() {
     const b = d3.select(this), v = b.attr("data-v");
     const natP = state.view === "national" && state.natLayer === "precincts";
     b.classed("on", natP ? v === "precinct" : v === state.view);
-    const enabled = v === "national" || v === "metro" || v === "chart" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && (state.prec != null || state.view === "national"));
+    const enabled = v === "national" || v === "metro" || v === "chart" || v === "history" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && (state.prec != null || state.view === "national"));
     b.attr("disabled", enabled ? null : true);
   }).on("click", function () {
     const v = this.dataset.v;
     if (v === "national") go("#/");
     else if (v === "metro") go(state.met ? "#/metro/" + state.met : "#/metro");
     else if (v === "chart") go("#/chart");
+    else if (v === "history") go("#/history/" + (state.hy || 2024));
     else if (v === "state" && state.st) go("#/state/" + state.st);
     else if (v === "county" && state.cty) go("#/county/" + state.cty);
     else if (v === "precinct" && state.view === "national") { state.natLayer = "precincts"; route(); }
@@ -360,19 +373,19 @@ function legend(extra, hatch) {
   const isShift = state.mode === "shift";
   const stops = d3.range(-1, 1.001, 0.1).map(t => isShift ? shiftColor(t * 0.2) : marginColor(t * 0.6));
   L.append("div").html(`<div class="grad" style="background:linear-gradient(90deg,${stops.join(",")})"></div>
-    <div class="ticks">${isShift ? "<span>D +20</span><span>Shift since 2020</span><span>R +20</span>" : "<span>D+60</span><span>D+30</span><span>0</span><span>R+30</span><span>R+60</span>"}</div>`);
+    <div class="ticks">${isShift ? "<span>D +20</span><span>Shift since " + CN().prev + "</span><span>R +20</span>" : "<span>D+60</span><span>D+30</span><span>0</span><span>R+30</span><span>R+60</span>"}</div>`);
   L.append("span").html(`<span class="nd"></span>${extra || "No data"}`);
   if (hatch) L.append("span").html(`<span class="hz"></span>${hatch}`);
 }
 function setResult(title, meta, r, extraHTML) {
   const el = d3.select("#result");
   if (!r || !r.T) { el.html(`<h3>${title}</h3><div class="meta">${meta}</div>${extraHTML || ""}`); return; }
-  const O = Math.max(0, r.T - r.R - r.D), m = mg(r), s = sh(r), w = r.R > r.D ? "R" : "D";
+  const O = Math.max(0, r.T - r.R - r.D), m = mg(r), s = sh(r), C = CN(), w = O > Math.max(r.R, r.D) ? "O" : r.R > r.D ? "R" : "D";
   const row = (n, v, c, win) => `<div class="rrow"><span class="sw" style="background:${c}"></span><span>${n}${win ? `<span class="win" style="background:${c}">WIN</span>` : ""}</span><span class="v">${fmt(v)}</span><span class="p">${pct(v / r.T)}</span></div>`;
   el.html(`<h3>${title}</h3><div class="meta">${meta}</div>
     <div class="split"><div style="width:${r.D / r.T * 100}%;background:var(--dem)"></div><div style="width:${O / r.T * 100}%;background:#c9c5bc"></div><div style="width:${r.R / r.T * 100}%;background:var(--rep)"></div></div>
-    ${row("Donald Trump (R)", r.R, "var(--rep)", w === "R")}${row("Kamala Harris (D)", r.D, "var(--dem)", w === "D")}${row("Other", O, "#a9a59c")}
-    <div class="rrow" style="grid-template-columns:1fr auto"><span>Margin <b class="marg ${w}">${mtxt(m)}</b>${s != null ? ` · shift since 2020 <b>${stxt(s)}</b>` : ""}</span><span class="v">${fmt(r.T)} total</span></div>
+    ${row(C.rf, r.R, "var(--rep)", w === "R")}${row(C.df, r.D, "var(--dem)", w === "D")}${row(C.o ? C.o + " and others" : "Other", O, C.o ? "var(--oth)" : "#a9a59c", w === "O")}
+    <div class="rrow" style="grid-template-columns:1fr auto"><span>Margin <b class="marg ${w}">${mtxt(m)}</b>${s != null ? ` · shift since ${C.prev} <b>${stxt(s)}</b>` : ""}</span><span class="v">${fmt(r.T)} total</span></div>
     ${extraHTML || ""}`);
 }
 
@@ -384,8 +397,8 @@ function table(title, rows, {first = "Name", onClick, extraCols = [], sort = "T"
   const cols = [
     {k: "n", t: first, f: (r) => `<span class="dot" style="background:${fillFor(r)}"></span>${r.n}`, v: r => r.n},
     ...extraCols,
-    {k: "R", t: "Trump", f: r => r.T ? pct(r.R / r.T) : "—", v: r => r.T ? r.R / r.T : -1},
-    {k: "D", t: "Harris", f: r => r.T ? pct(r.D / r.T) : "—", v: r => r.T ? r.D / r.T : -1},
+    {k: "R", t: CN().r, f: r => r.T ? pct(r.R / r.T) : "—", v: r => r.T ? r.R / r.T : -1},
+    {k: "D", t: CN().d, f: r => r.T ? pct(r.D / r.T) : "—", v: r => r.T ? r.D / r.T : -1},
     {k: "m", t: "Margin", f: r => `<b class="marg ${mg(r) > 0 ? "R" : "D"}">${mtxt(mg(r))}</b>`, v: r => mg(r) ?? -9},
     ...(rows.some(r => r.p) ? [{k: "s", t: "Shift", f: r => stxt(sh(r)), v: r => sh(r) ?? -9}] : []),
     {k: "T", t: "Votes", f: r => fmt(r.T), v: r => r.T}];
@@ -811,6 +824,136 @@ async function viewMetro() {
   setResult(m.n, `${m.t === "metro" ? "Metropolitan" : "Micropolitan"} statistical area · ${sts} · ${m.c.length} count${m.c.length > 1 ? "ies" : "y"}`, {...m, p});
   table("Counties", feats.map(f => ({...f.r, n: f.properties.n + ", " + ST[f.key.slice(0, 2)].properties.a, key: f.key})), {first: "County", onClick: r => go("#/county/" + r.key)});
 }
+
+// ---------- history: county results for every election, 1868-2024 ----------
+// data/h/<year>.json: counties as drawn on Election Day (Newberry AHCB boundaries to 2000, Census after), with
+// Algara & Amlani's county returns (CC0). 2024 comes from this site's own data.
+const HIST = {idx: null, by: {}, years: {}};
+const OTH = "#5b2c86";
+async function histIndex() {
+  if (HIST.idx) return HIST.idx;
+  const d = await d3.json("data/h/index.json" + DV);
+  let R = 0, D = 0, T = 0;
+  for (const s of Object.values(RES.states)) { R += s.R; D += s.D; T += s.T; }
+  d.years.push({y: 2024, R: "Donald Trump", D: "Kamala Harris", pv: [R, D, T - R - D], ev: [312, 226, 0], o: "", note: ""});
+  HIST.idx = d.years; HIST.by = Object.fromEntries(d.years.map(e => [e.y, e]));
+  return HIST.idx;
+}
+const vr = v => v ? {R: v[0], D: v[1], T: v[0] + v[1] + v[2]} : null;
+async function histYear(y) {
+  if (HIST.years[y]) return HIST.years[y];
+  let counties, states, mesh, st;
+  if (y === 2024) {
+    counties = Object.values(CTY).map(f => {
+      const r = RES.counties[f.id];
+      return {type: "Feature", id: f.id, geometry: f.geometry,
+        properties: {n: f.properties.n, s: ST[f.id.slice(0, 2)].properties.n, f: f.id, v: r ? [r.R, r.D, Math.max(0, r.T - r.R - r.D)] : null}};
+    });
+    states = Object.values(ST).map(f => ({type: "Feature", id: f.id, geometry: f.geometry, properties: {n: f.properties.n, t: "State"}}));
+    mesh = STATE_MESH;
+    st = Object.fromEntries(Object.values(RES.states).map(s => [s.n, [s.R, s.D, Math.max(0, s.T - s.R - s.D)]]));
+  } else {
+    const d = await d3.json(`data/h/${y}.json` + DV);
+    counties = feats(d.topo, d.topo.objects.c);
+    states = feats(d.topo, d.topo.objects.s);
+    mesh = topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b);
+    st = d.st;
+  }
+  for (const f of counties) f.r0 = vr(f.properties.v);
+  return (HIST.years[y] = {y, counties, states, mesh, st});
+}
+const isOther = r => r && r.T && r.T - r.R - r.D > Math.max(r.R, r.D);
+function histFill(r) {
+  if (!r || !r.T) return "var(--nodata)";
+  if (state.mode === "shift") return shiftColor(sh(r));
+  if (isOther(r)) { const t = Math.max(0, Math.min(1, ((r.T - r.R - r.D) / r.T - 0.33) / 0.4)); return d3.interpolateLab(NEUT, OTH)(0.35 + 0.65 * t); }
+  return marginColor(mg(r));
+}
+const surname = n => n.replace(/ (Jr\.|II|III)$/, "").split(" ").pop();
+function histSummary(e) {
+  const [eR, eD, eO] = e.ev, tot = eR + eD + eO, need = Math.floor(tot / 2) + 1;
+  const [R, D, O] = e.pv, T = R + D + O, win = eR > eD ? "R" : "D";
+  d3.select("#summary").html(`
+    <div class="cand d"><span class="nm">${e.D}${win === "D" ? " ✓" : ""}</span><span class="ev">${eD}</span><span class="pv">${fmt(D)} votes · ${pct(D / T)}</span></div>
+    <div class="need">${need} of ${tot} to win<br><b class="marg ${R > D ? "R" : "D"}">${mtxt((R - D) / T)}</b> popular vote${eO || e.note ? `<br><span style="color:var(--oth)">${eO ? eO + " EV · " : ""}${e.note}</span>` : ""}</div>
+    <div class="cand r"><span class="nm">${e.R}${win === "R" ? " ✓" : ""}</span><span class="ev">${eR}</span><span class="pv">${fmt(R)} votes · ${pct(R / T)}</span></div>
+    <div class="evbar"><div style="width:${eD / tot * 100}%;background:var(--dem)"></div><div style="flex:1"></div>${eO ? `<div style="width:${eO / tot * 100}%;background:var(--oth)"></div>` : ""}<div style="width:${eR / tot * 100}%;background:var(--rep)"></div><span class="mark"></span></div>`);
+}
+async function viewHistory(y, stName) {
+  const idx = await histIndex();
+  if (!HIST.by[y]) y = 2024;
+  state.hy = y;
+  const e = HIST.by[y], prevY = y > 1868 ? y - 4 : null;
+  if (!prevY && state.mode === "shift") state.mode = "margin";
+  const shift = state.mode === "shift";
+  loading(true);
+  let Y, P;
+  try { [Y, P] = await Promise.all([histYear(y), shift ? histYear(prevY) : null]); } finally { loading(false); }
+  if (state.view !== "history" || state.hy !== y) return;   // the user moved on while this loaded
+  CAND = {r: surname(e.R), d: surname(e.D), rf: e.R + " (R)", df: e.D + " (D)", prev: prevY, y, o: e.o};
+  histSummary(e);
+  d3.select("header.top h1").text(`${y} Presidential Election`);
+  const H = (yy, s) => `#/history/${yy}` + (s ? "/" + encodeURIComponent(s) : "");
+  // controls: year stepper, slider, margin/shift
+  const t = d3.select("#toggles").html("");
+  const yc = t.append("div").attr("class", "yearctl");
+  yc.append("button").text("◀").attr("title", "Previous election (←)").attr("disabled", y === 1868 ? true : null).on("click", () => go(H(y - 4, stName)));
+  yc.append("select").on("change", function () { go(H(+this.value, stName)); })
+    .selectAll("option").data(idx).join("option").attr("value", d => d.y).property("selected", d => d.y === y).text(d => d.y);
+  yc.append("button").text("▶").attr("title", "Next election (→)").attr("disabled", y === 2024 ? true : null).on("click", () => go(H(y + 4, stName)));
+  yc.append("input").attr("type", "range").attr("min", 1868).attr("max", 2024).attr("step", 4).property("value", y)
+    .on("input", function () { this.nextSibling.textContent = this.value; })
+    .on("change", function () { go(H(+this.value, stName)); });
+  yc.append("span").attr("class", "yv").text(y);
+  const seg = t.append("div").attr("class", "seg");
+  for (const [val, label] of [["margin", "Margin"], ["shift", prevY ? `Shift from ${prevY}` : "Shift"]])
+    seg.append("button").text(label).classed("on", state.mode === val).attr("disabled", val === "shift" && !prevY ? true : null)
+      .on("click", () => { state.mode = val; route(); });
+  // results with the previous election attached (counties by FIPS code, states by name)
+  const pc = P ? new Map(P.counties.filter(f => f.r0 && f.properties.f).map(f => [f.properties.f, f.r0])) : null;
+  const fs = Y.counties.filter(f => !stName || f.properties.s === stName).map(f => {
+    const r = f.r0 ? {...f.r0} : null, q = r && pc && pc.get(f.properties.f);
+    if (q) r.p = [q.R, q.D, q.T];
+    return Object.assign(f, {key: f.id, r, fill: histFill(r)});
+  });
+  const srow = (n, v) => { const r = {...vr(v), n, key: n}, q = P && P.st[n]; if (q) r.p = [q[0], q[1], q[0] + q[1] + q[2]]; return r; };
+  const nState = Object.keys(Y.st).length, nVoted = fs.filter(f => f.r && f.r.T).length;
+  const others = fs.filter(f => isOther(f.r)).length;
+  const tipFn = d => tipHTML(`${d.properties.n}${stName ? "" : ", " + d.properties.s}`, d.r,
+    d.r ? (isOther(d.r) && e.o ? `Carried by ${e.o} or another third-party candidate` : "") : "No county returns: territory, unorganized land, or a state whose electors were not chosen by popular vote");
+  legend("No returns");
+  if (others && !shift) d3.select("#legend").append("span").html(`<span class="nd" style="background:${OTH}"></span>${e.o || "Third party"} won`);
+  const dayNote = `County lines as they stood on Election Day ${y}` + (y <= 2000 ? " (Newberry Library atlas)." : ".");
+  if (stName) {
+    const sfeat = Y.states.find(f => f.properties.n === stName);
+    const box = sfeat || {type: "FeatureCollection", features: fs};
+    crumbs([["All elections", H(y)], [stName]]);
+    d3.select("#maptitle").text(`${stName}, ${y}, by county`);
+    d3.select("#mapnote").text(`${dayNote} Use ◀ ▶ or the arrow keys to step through the years.`);
+    draw(fs, {proj: localProj(box), tipFn, outline: sfeat ? {geo: sfeat, dark: true} : null,
+      onClick: d => { tableState.selKey = d.key; drawTable(); g.selectAll("path.f").classed("sel", x => x.key === d.key); setResult(d.properties.n, `${stName}, ${y}`, d.r); }});
+    const sv = Y.st[stName];
+    setResult(`${stName}, ${y}`, `${fmt(nVoted)} counties with returns`, sv ? srow(stName, sv) : null);
+    table("Counties", fs.filter(f => f.r).map(f => ({...f.r, n: f.properties.n, key: f.id})), {first: "County",
+      onClick: r => { const f = fs.find(x => x.key === r.key); tableState.selKey = r.key; drawTable(); g.selectAll("path.f").classed("sel", x => x.key === r.key); setResult(r.n, `${stName}, ${y}`, f.r); }});
+  } else {
+    crumbs([["All elections"], [`${y}`]]);
+    d3.select("#maptitle").text(`${y}: ${CAND.df.replace(" (D)", "")} vs. ${CAND.rf.replace(" (R)", "")}, by county`);
+    d3.select("#mapnote").text(`${dayNote} ${fmt(nVoted)} counties in ${nState} states with returns. Click a state to open it; use ◀ ▶ or the arrow keys to step through the years.`);
+    draw(fs, {proj: natProj, cls: "thin", tipFn, bg: Y.states, outline: {geo: Y.mesh},
+      onClick: d => d.properties.s && Y.st[d.properties.s] && go(H(y, d.properties.s))});
+    const [R, D, O] = e.pv;
+    setResult(`United States, ${y}`, "Popular vote summed from county returns", {R, D, T: R + D + O, n: "United States"},
+      `<div class="meta" style="margin-top:8px">Electoral votes: ${e.D.split(" ").pop()} ${e.ev[1]}, ${e.R.split(" ").pop()} ${e.ev[0]}${e.ev[2] ? `, other ${e.ev[2]} (${e.note})` : e.note ? ` (${e.note})` : ""}</div>`);
+    table("States", Object.entries(Y.st).map(([n, v]) => srow(n, v)), {first: "State", onClick: r => go(H(y, r.n))});
+  }
+}
+document.addEventListener("keydown", ev => {
+  if (state.view !== "history" || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
+  const p = location.hash.split("/"), y = state.hy, s = p[3] ? "/" + p[3] : "";
+  if (ev.key === "ArrowLeft" && y > 1868) go(`#/history/${y - 4}${s}`);
+  if (ev.key === "ArrowRight" && y < 2024) go(`#/history/${y + 4}${s}`);
+});
 
 // ---------- charts: states, counties or metro areas as bars or a spectrum ----------
 const LEVELS = {states: "States", counties: "Counties", metros: "Metros"};

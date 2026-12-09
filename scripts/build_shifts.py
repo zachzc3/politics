@@ -495,7 +495,7 @@ def fit(units, y, model, rng, boot=40, lam=None):
     P = np.array([r[4] for r in rows])
     ng, races = len(gs), sorted(set(rid))
     shr = [sum(r[1].get(g, 0) * r[4] for r in rows) / tot for g in gs]
-    mult = np.array([min(10, max(1, OREF / s_)) if g in ORIG else 1 for g, s_ in zip(gs, shr)])
+    mult = np.array([min(10, max(1, OREF / s_)) if g in ORIG or g in ("fbs", "immig") else 1 for g, s_ in zip(gs, shr)])
     pos = {r: np.where(rid == r)[0] for r in races}
 
     def one(sel):
@@ -628,16 +628,17 @@ def all_catholics(res):
             e["cathall"] = [round(c[i] * (1 - h) + (hp[i] * h if h else 0), 1) for i in range(3)] + [c[3]]
 
 
-ANCH = ("black", "hisp", "asian", "jewish", "catholic", "cathall", "mexican")
-COV0, COV1 = 0.35, 0.75   # share of a group's people living where there were races: below COV0 no estimate
+COV0, COV1 = 0.35, 0.75   # share of a group's people living where there were races
+SKIP = ("us", "n", "pus", "cov")
 
 
 def offices(res, raw):
-    """Senate and governor, for the groups matched to polls. A year's races cover only some states, so the county
-    estimate alone can swing with which states vote (no California race, say). Start from the group's poll-matched
-    presidential level for that year (midterms: between the two elections), add the national gap between this
-    office's vote and the presidential vote, and add up to half of the group's own extra gap from the counties, the
-    full half when the races cover at least COV1 of the group's people, none at COV0. Below COV0, no estimate."""
+    """Senate and governor. A year's races cover only some states (presidential-year governor races: 10-13 small
+    states; no California or New York Senate race in 2002, 2008, 2014, 2020), so county estimates alone swing with which
+    states vote. For every group, start from its presidential level that year (poll-matched where polls exist; midterms
+    between the two elections), add the gap between this office's vote and the presidential vote in the same counties,
+    and add up to half of the group's own extra gap from the counties: the full half when the races cover at least COV1
+    of the group's people, none at COV0 or below."""
     pys = sorted(int(y) for y in res["pres"])
 
     def get(src, y):
@@ -645,7 +646,7 @@ def offices(res, raw):
 
     def plog(src, k, y):
         ys = [p_ for p_ in pys if (get(src, p_) or {}).get(k)]
-        if not ys:
+        if not ys or y < ys[0] - 6 or y > ys[-1] + 6:
             return None
         a = max([p_ for p_ in ys if p_ <= y], default=ys[0])
         b = min([p_ for p_ in ys if p_ >= y], default=ys[-1])
@@ -659,19 +660,18 @@ def offices(res, raw):
         return (1 - w) * lgt(get(res, a)["us"] / 100) + w * lgt(get(res, b)["us"] / 100)
     for kind in ("sen", "gov"):
         for y, e in res[kind].items():
-            yy, cov = int(y), e.pop("cov", {})
-            for k in ANCH:
-                g = e.get(k)
-                if not g:
-                    continue
+            yy, cov, pus = int(y), e.pop("cov", {}), e.pop("pus", None)
+            uo = lgt(e["us"] / 100)
+            gap = uo - lgt(pus / 100) if pus else uo - us(yy)
+            for k in [k for k in e if k not in SKIP]:
+                g = e[k]
                 c = cov.get("catholic" if k == "cathall" else k, 1.0)
                 pc, pr = plog(res, k, yy), plog(raw, k, yy)
-                if c < COV0 or pc is None or pr is None:
+                if pc is None or pr is None:
                     e.pop(k)
                     continue
                 lam = 0.5 * min(1.0, max(0.0, (c - COV0) / (COV1 - COV0)))
-                uo = lgt(e["us"] / 100)
-                z = pc + (uo - us(yy)) + lam * ((lgt(g[0] / 100) - uo) - (pr - us(yy)))
+                z = pc + gap + lam * ((lgt(g[0] / 100) - uo) - (pr - us(yy)))
                 d = z - lgt(g[0] / 100)
                 g[:3] = [round(float(np.clip(expit(lgt(v / 100) + d) * 100, 1, 99)), 1) for v in g[:3]]
 
@@ -688,12 +688,17 @@ def calibrate(res):
 
 
 def group_pop(fips, y):
-    """people in each poll-matched group living in these counties"""
-    out = dict.fromkeys(("black", "hisp", "asian", "jewish", "catholic", "mexican"), 0.0)
+    """people in each group living in these counties"""
+    out = {}
     for f in fips:
         s = shares(f, y)
         if s:
-            for k in out:
+            if "hisp" in s and "mexican" in s:
+                s["hispo"] = max(0, s["hisp"] - s["mexican"])
+            for k in s:
+                if k == "_p":
+                    continue
+                out.setdefault(k, 0.0)
                 if k != "black" or black_votes(f[:2], y):    # Black residents only where they could vote
                     out[k] += s.get(k, 0) * s["_p"]
     return out
@@ -723,9 +728,22 @@ def main():
             for m in MODELS:
                 e.update(fit(units, y, m, rng, boot=25))
             near = min(pres, key=lambda p_: abs(p_ - y))
-            inr = group_pop({u[1] for u in units}, y)
+            fs = {u[1] for u in units}
+            inr = group_pop(fs, y)
             nat = group_pop(set(pres[near]), y)
             e["cov"] = {k: round(inr[k] / nat[k], 3) for k in nat if nat[k] > 0}
+            # the presidential vote in the same counties (midterms: between the two elections)
+            a = max([p_ for p_ in pres if p_ <= y], default=None)
+            b = min([p_ for p_ in pres if p_ >= y], default=None)
+            parts = []
+            for p_ in {a, b} - {None}:
+                dd = sum(pres[p_][f][0] for f in fs if f in pres[p_])
+                rr = sum(pres[p_][f][1] for f in fs if f in pres[p_])
+                if dd + rr:
+                    parts.append((p_, lgt(dd / (dd + rr))))
+            if parts:
+                w = {p_: (1 - abs(y - p_) / max(1, (b or y) - (a or y))) if len(parts) == 2 else 1 for p_, _ in parts}
+                e["pus"] = round(float(expit(sum(w[p_] * z for p_, z in parts) / sum(w.values())) * 100), 2)
             res[kind][y] = e
             print(kind, y, len(races), {k: v[0] for k, v in e.items() if k in ("black", "catholic", "jewish")}, flush=True)
     calibrate(res)

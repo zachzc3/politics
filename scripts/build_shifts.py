@@ -13,8 +13,9 @@ Usage: python -I scripts/build_shifts.py <nhgis_csv_dir> <relig_cty.json> <site>
   Foreign Parentage by Country of Birth of Parents; 1970 Count 4Pb NT22 Nativity by Country of Origin (foreign stock);
   1980 STF 4Pa NTPA15 Ancestry; 1990 STF 3 NP33 and NP34 (first and second ancestry); 2000 SF 3a NPCT018B (ancestries
   tallied); ACS 5-year B04006 People Reporting Ancestry for 2008-2012, 2012-2016, 2016-2020 and 2020-2024.
-  Origin is then: born abroad, by country (1870-1950); plus the US-born children of immigrants (1910, 1960, 1970);
-  self-reported ancestry, first and second answers (1980 on).
+  Origin is then: immigrants and their US-born children (counted in 1910, 1960 and 1970; for 1870-1950 the
+  immigrants by country, scaled by each county's 1910 ratio of children to immigrants, moving to the national 1960
+  ratio); self-reported ancestry, first and second answers (1980 on).
 <relig_cty.json>: output of scripts/build_relig_cty.py (ARDA church-membership censuses, 1906-2020).
 Writes <site>/data/shifts.json.
 
@@ -163,9 +164,11 @@ for y in YEARS:
     out = SH[y] = {}
     for f, d in CENSUS[y].items():
         p = d.get("tot") or d["pop"]
+        if d["black"] > 0.98 * p:      # the race table and the total disagree (or a territory's race table): use the larger
+            p = max(p, d["pop"])
         if not p or p < 50:
             continue
-        s = {"black": min(1, d["black"] / p)}
+        s = {"black": min(0.98, d["black"] / p)}
         if 1850 <= y <= 1960 and d["fb"] is not None:
             s["immig"] = min(1, d["fb"] / p)
         if y >= 1870 and y <= 1960:
@@ -243,6 +246,7 @@ def load_origin(d):
 if NH2:
     for y, cty in load_origin(NH2).items():
         if y == 1910:            # add the US-born children of immigrants to the 1910 immigrants
+            FB1910 = {f: dict(v) for f, v in OSH[1910].items()}
             for f, c in cty.items():
                 if f in OSH[1910] and f in SH[1910]:
                     p = SH[1910][f]["_p"]
@@ -269,6 +273,43 @@ if NH2:
                 for v in OSH[1980].values():
                     if g in v:
                         v[g] = min(1, v[g] * b / a)
+    # Immigrants and their US-born children ("foreign stock"), 1870-1960. The census counted the children by origin
+    # only in 1910 and 1960; other years have the immigrants alone. Scale each county's immigrants by its 1910 ratio of
+    # stock to immigrants, moving to the national 1960 ratio by 1960. Without this, origin groups before 1960 are about
+    # 1% of residents, too small to estimate.
+    def natsum(tab, y, g):
+        return sum(v.get(g, 0) * SH[y][f]["_p"] for f, v in tab.items() if f in SH[y])
+    SG = [g for g in ORIG if g != "mexican"]
+    K10 = {g: natsum(OSH[1910], 1910, g) / (natsum(FB1910, 1910, g) or 1) for g in SG}
+    K60 = {g: natsum(OSH[1960], 1960, g) / (natsum(OSH[1950], 1950, g) or 1) for g in SG}
+    for g in SG:
+        if K10[g] <= 1:            # Polish: no 1910 count (Poland was then split among three empires)
+            K10[g] = K60[g]
+    print("stock ratios 1910", {g: round(k, 2) for g, k in K10.items()}, "1960", {g: round(k, 2) for g, k in K60.items()})
+    for y in (1870, 1880, 1890, 1900, 1920, 1930, 1940, 1950):
+        w = 0 if y < 1910 else (y - 1910) / 50
+        for f, v in OSH[y].items():
+            a = FB1910.get(f, {})
+            b = OSH[1910].get(f, {})
+            tfb = tst = 0.0
+            for g in SG:
+                if g not in v:
+                    continue
+                k = b[g] / a[g] if a.get(g, 0) > 0.002 and g in b else K10[g]
+                k = min(4, max(1, k)) * (1 - w) + K60[g] * w
+                tfb += v[g]
+                v[g] = min(1, v[g] * k)
+                tst += v[g]
+            sh = SH[y].get(f)
+            if sh and "immig" in sh:   # immigrants of other origins, scaled alike
+                kb = tst / tfb if tfb else (1 - w) * 1.8 + w * K60.get("italian", 2)
+                sh["immig"] = min(1, max(sh["immig"] * kb, tst))
+    # 1910: the same for all immigrants
+    for f, sh in SH[1910].items():
+        a, b = FB1910.get(f, {}), OSH[1910].get(f, {})
+        tfb, tst = sum(a.get(g, 0) for g in SG), sum(b.get(g, 0) for g in SG)
+        if "immig" in sh:
+            sh["immig"] = min(1, max(sh["immig"] * (tst / tfb if tfb else 1.8), tst))
 OYEARS = sorted(OSH)
 REL = {int(y): v for y, v in json.load(open(RELIG, encoding="utf8")).items()}
 RG = ["catholic", "jewish", "lds", "lutheran", "baptist", "methodist", "oldline"]
@@ -383,6 +424,8 @@ def black_votes(st, y):
     return y >= 1868 and (st not in SOUTH or y <= 1888 or y >= 1966)
 
 
+OREF = 0.2    # origin groups smaller than this share of residents are shrunk harder (up to 10x): the smaller the group,
+              # the further the fit must extrapolate from counties where it is a few percent to an all-group county
 LAM = 0.4     # ridge penalty on group effects, as a share of their average variance (shrinks toward the state's average)
 
 
@@ -397,8 +440,8 @@ def fit(units, y, model, rng, boot=40, lam=None):
         pop = s.pop("_p")
         x = dict(s)
         if not black_votes(f[:2], y):
-            nb = max(1e-6, 1 - x.get("black", 0))
-            x = {k: (0 if k == "black" else v / nb) for k, v in x.items()}
+            nb = max(0.1, 1 - x.get("black", 0))
+            x = {k: (0 if k == "black" else min(1, v / nb)) for k, v in x.items()}
         if y < 1868:
             for g in ORIG:
                 x.pop(g, None)
@@ -423,6 +466,8 @@ def fit(units, y, model, rng, boot=40, lam=None):
     W = np.array([r[3] for r in rows])
     P = np.array([r[4] for r in rows])
     ng, races = len(gs), sorted(set(rid))
+    shr = [sum(r[1].get(g, 0) * r[4] for r in rows) / tot for g in gs]
+    mult = np.array([min(10, max(1, OREF / s_)) if g in ORIG else 1 for g, s_ in zip(gs, shr)])
     pos = {r: np.where(rid == r)[0] for r in races}
 
     def one(sel):
@@ -442,7 +487,7 @@ def fit(units, y, model, rng, boot=40, lam=None):
         A, b = xd * sw[:, None], yd * sw
         M = A.T @ A
         pen = np.zeros(X.shape[1])
-        pen[:ng] = lam * np.trace(M[:ng, :ng]) / ng
+        pen[:ng] = lam * np.trace(M[:ng, :ng]) / ng * mult
         pen[ng:] = 1e-6 * np.trace(M[ng:, ng:])
         beta = np.linalg.solve(M + np.diag(pen), A.T @ b)
         out = np.zeros(ng)
@@ -470,7 +515,6 @@ def fit(units, y, model, rng, boot=40, lam=None):
             pass
     bs = np.array(bs)
     lo, hi = np.nanpercentile(bs, 10, axis=0), np.nanpercentile(bs, 90, axis=0)
-    shr = [sum(r[1].get(g, 0) * r[4] for r in rows) / tot for g in gs]
     return {g: [round(float(est[j]) * 100, 1), round(float(min(lo[j], est[j])) * 100, 1), round(float(max(hi[j], est[j])) * 100, 1), round(shr[j] * 100, 2)]
             for j, g in enumerate(gs)}
 

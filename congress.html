@@ -141,7 +141,7 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261219k";
+const DV = "?v=20261219l";
 const PO = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FIPS = Object.fromEntries(Object.entries(PO).map(([f, p]) => [p, f]));
 const PN = {D: "Democratic", R: "Republican", F: "Federalist", DR: "Dem-Republican", W: "Whig", O: "Opposition / American", P: "Populist / Progressive", U: "Unionist", I: "Independent / other", L: "Libertarian"};
@@ -165,9 +165,31 @@ const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), path = d3.ge
 const tip = d3.select("#tip");
 const showTip = (e, h) => tip.style("display", "block").html(h).style("left", Math.min(innerWidth - 350, e.clientX + 14) + "px").style("top", Math.min(innerHeight - 160, e.clientY + 14) + "px");
 const hideTip = () => tip.style("display", "none");
-function ringArea(r) { let a = 0; for (let i = 0, n = r.length - 1; i < n; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
-function rewindPoly(rings) { rings.forEach((r, i) => { const a = ringArea(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); }); }
-function rewind(f) { const g = f.geometry; if (!g) return f; if (g.type === "Polygon") rewindPoly(g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach(rewindPoly); return f; }
+const TWO_PI = 2 * Math.PI;
+function rewindPoly(rings) {
+  if (!rings || !rings.length) return null;
+  const out = [];
+  for (let i = 0; i < rings.length; i++) {
+    const r = rings[i];
+    if (!r || r.length < 4) continue;
+    let a = d3.geoArea({type: "Polygon", coordinates: [r]});
+    if (i === 0) {
+      if (a > TWO_PI) { r.reverse(); a = d3.geoArea({type: "Polygon", coordinates: [r]}); }
+      if (!(a > 0 && a < TWO_PI)) return null;
+      out.push(r);
+    } else {
+      if (a < TWO_PI) { r.reverse(); a = d3.geoArea({type: "Polygon", coordinates: [r]}); }
+      if (a > TWO_PI && a < 4 * Math.PI) out.push(r);
+    }
+  }
+  return out.length ? out : null;
+}
+function rewind(f) {
+  const g = f.geometry; if (!g) return f;
+  if (g.type === "Polygon") { const p = rewindPoly(g.coordinates); g.coordinates = p || []; }
+  else if (g.type === "MultiPolygon") { g.coordinates = g.coordinates.map(rewindPoly).filter(Boolean); }
+  return f;
+}
 const legend = () => `<span>Margin:</span>${["D", "R", "I"].map(p => `<span><span class="grad" style="background:linear-gradient(90deg,${d3.range(0, 1.001, 0.1).map(t => col(p, t * 0.6)).join(",")})"></span> ${PN[p]}</span>`).join("")}<span><i style="background:${NONE}"></i>No race</span>`;
 let GEO, STF, SNAME = {}, CTYF, SEN, H = {}, CD = {};
 

@@ -62,6 +62,7 @@ ORIG_RX = [
     ("mexican", r"mexic"),
 ]
 ORIG = {g: rx for g, rx in ORIG_RX}
+HSUB = ["cuban", "prican"]    # Hispanic origins besides Mexican, from 1980
 
 
 def orig_of(name):
@@ -326,7 +327,10 @@ if NH3:
         for k, y in ts.items():
             p = num(r.get(f"A36AA{k}")) + num(r.get(f"A36AB{k}"))
             if p:
-                OSH.setdefault(y, {}).setdefault(f, {})["mexican"] = min(1, num(r.get(f"A36AC{k}")) / p)
+                o = OSH.setdefault(y, {}).setdefault(f, {})
+                o["mexican"] = min(1, num(r.get(f"A36AC{k}")) / p)
+                o["prican"] = min(1, num(r.get(f"A36AD{k}")) / p)
+                o["cuban"] = min(1, num(r.get(f"A36AE{k}")) / p)
             p = num(r.get(f"AT5AA{k}")) + num(r.get(f"AT5AB{k}"))
             if p:
                 NSH.setdefault(y, {})[f] = {"fbs": min(1, num(r.get(f"AT5AB{k}")) / p)}
@@ -371,7 +375,7 @@ def shares(f, y):
     n = interp(NSH, NYEARS, f, y, ["fbs"])
     if n:
         c.update(n)
-    o = interp(OSH, OYEARS, f, y, list(ORIG)) if y >= 1868 else None
+    o = interp(OSH, OYEARS, f, y, list(ORIG) + HSUB) if y >= 1868 else None
     if o:
         c.update(o)
     if y >= 1902:
@@ -471,8 +475,10 @@ def fit(units, y, model, rng, boot=40, lam=None):
         if y < 1868:
             for g in ORIG:
                 x.pop(g, None)
-        if model == "origin" and "mexican" in x and "hisp" in x:   # Mexican Americans are Hispanic: split the Hispanic share
+        if model == "origin" and "mexican" in x and "hisp" in x:   # split Hispanic residents by origin
             x["hispo"] = max(0, x.pop("hisp") - x["mexican"])
+        for k_ in HSUB:     # Cuban and Puerto Rican shares only set the mix of Hispanic voters (see hisp_origins)
+            x.pop(k_, None)
         if "immig" in x and model == "origin":
             x["immig"] = max(0, x["immig"] - sum(x.get(g, 0) for g in ORIG))
         rows.append((rid, x, d / (d + r), d + r, pop))
@@ -495,7 +501,7 @@ def fit(units, y, model, rng, boot=40, lam=None):
     P = np.array([r[4] for r in rows])
     ng, races = len(gs), sorted(set(rid))
     shr = [sum(r[1].get(g, 0) * r[4] for r in rows) / tot for g in gs]
-    mult = np.array([min(10, max(1, OREF / s_)) if g in ORIG or g in ("fbs", "immig") else 1 for g, s_ in zip(gs, shr)])
+    mult = np.array([min(10, max(1, OREF / s_)) if g in ORIG or g in HSUB or g in ("fbs", "immig") else 1 for g, s_ in zip(gs, shr)])
     pos = {r: np.where(rid == r)[0] for r in races}
 
     def one(sel):
@@ -676,12 +682,46 @@ def offices(res, raw):
                 g[:3] = [round(float(np.clip(expit(lgt(v / 100) + d) * 100, 1, 99)), 1) for v in g[:3]]
 
 
+# Hispanic voters by origin. The counties can't separate them (Cuban and Puerto Rican residents are under 2% of
+# residents each), so the gaps between origins come from surveys, in log-odds of the two-party vote, relative to
+# Mexican Americans: UnidosUS 2026 national poll of Latino voters (House vote intention: Mexican 58-21, Puerto Rican
+# 50-32, Cuban 36-55, Central American 57-24, South American 49-31); Cubans also from the Florida exit polls via Pew
+# Research Center (2012: Cuban 49-47, other Latinos 66-34; 2016: Cuban 41-54, other Latinos 71-26).
+HGAP = {"prican": -0.57, "other": -0.35}
+CUBGAP = [(2012, -0.62), (2016, -1.28), (2026, -1.44)]   # before 2012 the 2016 gap (Cubans long Republican)
+
+
+def hisp_origins(res):
+    """Mexican Americans from 1964 (when the Hispanic count starts): the poll-matched Hispanic vote split by origin. Solve for the Mexican vote so that
+    Mexican, Puerto Rican, Cuban and other Hispanic voters, weighted by their shares of Hispanic residents that year
+    and kept the survey gaps apart, average to the Hispanic vote."""
+    for y, e in res["pres"].items():
+        yy, comp = int(y), e.pop("hcomp", None)
+        h, m = e.get("hisp"), e.get("mexican")
+        if yy < 1964 or not (h and m and comp):
+            continue
+        cg = CUBGAP[1][1] if yy < CUBGAP[0][0] else float(np.interp(yy, *zip(*CUBGAP)))
+        gaps = {"mexican": 0.0, "prican": HGAP["prican"], "cuban": cg, "other": HGAP["other"]}
+        out = []
+        for v in h[:3]:
+            lo_, hi_ = -8.0, 8.0
+            for _ in range(60):
+                b = (lo_ + hi_) / 2
+                avg = sum(comp[k] * expit(b + gaps[k]) for k in gaps)
+                lo_, hi_ = (b, hi_) if avg < v / 100 else (lo_, b)
+            out.append(round(float(np.clip(expit(b) * 100, 1, 99)), 1))
+        m[:3] = out
+    for e in res["pres"].values():
+        e.pop("hcomp", None)
+
+
 def calibrate(res):
     raw = json.loads(json.dumps(res))
     all_catholics(raw)
     for k in ("black", "asian", "jewish", "catholic"):
         anchor(res, k)
-    anchor(res, "hisp", also=("mexican",))     # Mexican Americans get the Hispanic correction
+    anchor(res, "hisp", also=("mexican",))     # Mexican Americans get the Hispanic correction (to 1960)
+    hisp_origins(res)                          # and from 1964 a share of the Hispanic vote
     all_catholics(res)
     anchor(res, "cathall")
     offices(res, raw)
@@ -716,6 +756,12 @@ def main():
         e = {"us": round(td / (td + tr) * 100, 1)}
         for m in MODELS:
             e.update(fit(units, y, m, rng))
+        if y >= 1964:
+            gp = group_pop(set(pres[y]), y)
+            if gp.get("hisp"):
+                c_ = {k_: min(1, gp.get(k_, 0) / gp["hisp"]) for k_ in ("mexican", "prican", "cuban")}
+                c_["other"] = max(0, 1 - sum(c_.values()))
+                e["hcomp"] = c_
         res["pres"][y] = e
         print("pres", y, e.get("us"), {k: v[0] for k, v in e.items() if k != "us" and k in ("black", "irish", "catholic", "jewish", "hisp", "german")}, flush=True)
     for kind in ("sen", "gov"):

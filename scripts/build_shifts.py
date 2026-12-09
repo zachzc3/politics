@@ -337,7 +337,8 @@ if NH3:
 NYEARS = sorted(NSH)
 OYEARS = sorted(OSH)
 REL = {int(y): v for y, v in json.load(open(RELIG, encoding="utf8")).items()}
-RG = ["catholic", "jewish", "lds", "lutheran", "baptist", "methodist", "oldline"]
+RG = ["catholic", "jewish", "lds", "lutheran", "baptist", "methodist", "oldline", "pente", "orthodox", "muslim", "nocong"]
+SMALLR = ["pente", "orthodox", "muslim"]     # thin groups: shrunk like the origin groups
 RY = sorted(REL)
 
 
@@ -365,7 +366,8 @@ def interp(table, years, f, y, keys):
     return out
 
 
-RSH = {y: {f: {g: v[i + 1] / v[0] if v[0] else 0 for i, g in enumerate(RG)} for f, v in REL[y].items()} for y in RY}
+RSH = {y: {f: {g: v[i + 1] / v[0] if v[0] else 0 for i, g in enumerate(RG) if i + 1 < len(v) and v[i + 1] >= 0}
+           for f, v in REL[y].items()} for y in RY}    # -1: not counted that year
 
 
 def shares(f, y):
@@ -447,7 +449,11 @@ LABEL = {"black": "Black", "hisp": "Hispanic", "asian": "Asian American", "irish
          "scand": "Scandinavian Americans", "easteur": "Eastern European Americans",
          "british": "British-origin Americans", "mexican": "Mexican Americans", "immig": "Other immigrants", "fbs": "All immigrants", "catholic": "White Catholics", "cathall": "All Catholics", "jewish": "Jewish",
          "lds": "Latter-day Saints", "lutheran": "Lutherans", "baptist": "White Baptists",
-         "methodist": "White Methodists", "oldline": "Presbyterians, Episcopalians, Congregationalists"}
+         "methodist": "White Methodists", "oldline": "Presbyterians, Episcopalians, Congregationalists",
+         "pente": "Pentecostals", "orthodox": "Orthodox Christians", "muslim": "Muslims", "nocong": "In no congregation",
+         "cuban": "Cuban Americans", "prican": "Puerto Ricans",
+         "married": "Married voters", "unmarried": "Unmarried voters", "lgbt": "LGBT voters", "wevang": "White evangelicals"}
+POLLONLY = ["married", "unmarried", "lgbt", "wevang"]
 
 
 def black_votes(st, y):
@@ -485,7 +491,7 @@ def fit(units, y, model, rng, boot=40, lam=None):
     if len(rows) < 50:
         return {}
     tot = sum(r[4] for r in rows)
-    gs = [g for g in MODELS[model] if sum(r[1].get(g, 0) * r[4] for r in rows) / tot > 0.003]
+    gs = [g for g in MODELS[model] if sum(r[1].get(g, 0) * r[4] for r in rows) / tot > (0.0015 if g in SMALLR else 0.003)]
     if y < 1868:
         gs = [g for g in gs if g != "black"]
     if not gs:
@@ -501,7 +507,7 @@ def fit(units, y, model, rng, boot=40, lam=None):
     P = np.array([r[4] for r in rows])
     ng, races = len(gs), sorted(set(rid))
     shr = [sum(r[1].get(g, 0) * r[4] for r in rows) / tot for g in gs]
-    mult = np.array([min(10, max(1, OREF / s_)) if g in ORIG or g in HSUB or g in ("fbs", "immig") else 1 for g, s_ in zip(gs, shr)])
+    mult = np.array([min(10, max(1, OREF / s_)) if g in ORIG or g in HSUB or g in SMALLR or g in ("fbs", "immig") else 1 for g, s_ in zip(gs, shr)])
     pos = {r: np.where(rid == r)[0] for r in races}
 
     def one(sel):
@@ -577,6 +583,16 @@ POLLS = {
                2000: (79, 19), 2004: (76, 24), 2008: (78, 22), 2012: (69, 30), 2016: (71, 24), 2020: (68, 30), 2024: (66, 32)},
     "catholic": {2008: (47, 52), 2012: (40, 59), 2016: (37, 60), 2020: (42, 57), 2024: (35, 63)},
     "cathall": {2012: (50, 48), 2016: (45, 52), 2020: (50, 49), 2024: (39, 59)},
+    # Religion and other groups: network exit polls as tabulated on Wikipedia's election pages (CNN / Edison for the
+    # National Election Pool, 2004-2024); LGBT 1992-2008 via Roper Center; white evangelicals 2016 via Pew Research
+    # Center, "How the Faithful Voted" (2016).
+    "nocong": {2004: (67, 31), 2008: (75, 23), 2012: (70, 26), 2020: (65, 31), 2024: (71, 27)},    # "no religion"
+    "muslim": {2004: (93, 1), 2008: (89, 2), 2012: (85, 4), 2020: (78, 19)},
+    "lds": {2012: (21, 78)},
+    "married": {2004: (42, 57), 2008: (47, 52), 2012: (42, 56), 2020: (45, 53), 2024: (42, 56)},
+    "unmarried": {2004: (58, 40), 2008: (65, 33), 2012: (62, 35), 2020: (58, 40), 2024: (55, 42)},
+    "lgbt": {1992: (72, 14), 1996: (69, 23), 2000: (71, 25), 2004: (77, 23), 2008: (70, 27), 2012: (76, 22), 2024: (86, 12)},
+    "wevang": {2004: (21, 78), 2008: (24, 74), 2012: (21, 78), 2016: (16, 81), 2020: (24, 76), 2024: (17, 82)},
 }
 FADE = 24     # years before a group's first poll over which the correction fades out
 # Hispanic share of Catholic voters, for "All Catholics" (white Catholics plus Hispanic Catholics); about a quarter by
@@ -622,6 +638,14 @@ def anchor(res, k, also=()):
                 z = shift(int(y))
                 g[:3] = [round(float(np.clip(expit(lgt(v / 100) + z) * 100, 1, 99)), 1) for v in g[:3]]
     res.setdefault("polls", {})[k] = {y: round(d / (d + r) * 100, 1) for y, (d, r) in POLLS[k].items()}
+    if k in CUT:      # no estimate before the first poll
+        for y, e in res["pres"].items():
+            if int(y) < ys[0]:
+                e.pop(k, None)
+
+
+CUT = ("muslim",)   # Muslim counts start in 2000 and Muslim voters leaned Republican that year (Bush), which a
+                    # correction carried back from the 2004 poll would miss
 
 
 def all_catholics(res):
@@ -673,7 +697,7 @@ def offices(res, raw):
                 g = e[k]
                 c = cov.get("catholic" if k == "cathall" else k, 1.0)
                 pc, pr = plog(res, k, yy), plog(raw, k, yy)
-                if pc is None or pr is None:
+                if pc is None or pr is None or (k in CUT and yy < min(POLLS[k])):
                     e.pop(k)
                     continue
                 lam = 0.5 * min(1.0, max(0.0, (c - COV0) / (COV1 - COV0)))
@@ -691,12 +715,42 @@ HGAP = {"prican": -0.57, "other": -0.35}
 CUBGAP = [(2012, -0.62), (2016, -1.28), (2026, -1.44)]   # before 2012 the 2016 gap (Cubans long Republican)
 
 
+def poll_only(res):
+    """Groups with no county counts (married, unmarried, LGBT, white evangelical voters): the polls alone, straight
+    lines between poll years, with a band of about three points for exit-poll sampling error. Share field -1."""
+    for k in POLLONLY:
+        pts = sorted((y, d / (d + r) * 100) for y, (d, r) in POLLS[k].items())
+        ys, vs = zip(*pts)
+        for y, e in res["pres"].items():
+            if ys[0] <= int(y) <= ys[-1]:
+                v = float(np.interp(int(y), ys, vs))
+                e[k] = [round(v, 1), round(v - 3, 1), round(v + 3, 1), -1]
+        res.setdefault("polls", {})[k] = {y: round(v, 1) for y, v in pts}
+
+
+def hisp_subs(res, comps):
+    """Cuban Americans and Puerto Ricans from 1964: the Mexican American level plus the survey gaps (all offices)."""
+    pys = sorted(comps)
+    for kind in ("pres", "sen", "gov"):
+        for y, e in res[kind].items():
+            yy, m, h = int(y), e.get("mexican"), e.get("hisp")
+            if yy < 1964 or not (m and h and pys):
+                continue
+            c = comps[min(pys, key=lambda p_: abs(p_ - yy))]
+            cg = CUBGAP[1][1] if yy < CUBGAP[0][0] else float(np.interp(yy, *zip(*CUBGAP)))
+            for k, gp in (("cuban", cg), ("prican", HGAP["prican"])):
+                e[k] = [round(float(np.clip(expit(lgt(v / 100) + gp) * 100, 1, 99)), 1) for v in m[:3]] + [round(h[3] * c[k], 2)]
+
+
 def hisp_origins(res):
     """Mexican Americans from 1964 (when the Hispanic count starts): the poll-matched Hispanic vote split by origin. Solve for the Mexican vote so that
     Mexican, Puerto Rican, Cuban and other Hispanic voters, weighted by their shares of Hispanic residents that year
     and kept the survey gaps apart, average to the Hispanic vote."""
+    comps = {}
     for y, e in res["pres"].items():
         yy, comp = int(y), e.pop("hcomp", None)
+        if comp:
+            comps[yy] = comp
         h, m = e.get("hisp"), e.get("mexican")
         if yy < 1964 or not (h and m and comp):
             continue
@@ -713,18 +767,21 @@ def hisp_origins(res):
         m[:3] = out
     for e in res["pres"].values():
         e.pop("hcomp", None)
+    return comps
 
 
 def calibrate(res):
     raw = json.loads(json.dumps(res))
     all_catholics(raw)
-    for k in ("black", "asian", "jewish", "catholic"):
+    for k in ("black", "asian", "jewish", "catholic", "nocong", "muslim", "lds"):
         anchor(res, k)
     anchor(res, "hisp", also=("mexican",))     # Mexican Americans get the Hispanic correction (to 1960)
-    hisp_origins(res)                          # and from 1964 a share of the Hispanic vote
+    comps = hisp_origins(res)                  # and from 1964 a share of the Hispanic vote
     all_catholics(res)
     anchor(res, "cathall")
     offices(res, raw)
+    hisp_subs(res, comps)
+    poll_only(res)
 
 
 def group_pop(fips, y):
@@ -746,7 +803,7 @@ def group_pop(fips, y):
 
 def main():
     rng = np.random.default_rng(7)
-    res = {"groups": [{"k": k, "n": v, "m": "relig" if k in RG or k == "cathall" else "origin"} for k, v in LABEL.items()], "pres": {}, "sen": {}, "gov": {}}
+    res = {"groups": [{"k": k, "n": v, "m": "relig" if k in RG or k == "cathall" else "poll" if k in POLLONLY else "origin"} for k, v in LABEL.items()], "pres": {}, "sen": {}, "gov": {}}
     pres = load_pres()
     for y in sorted(pres):
         if y < 1848:

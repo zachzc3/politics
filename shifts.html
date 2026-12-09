@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>American Shifts — how groups have voted since 1848</title>
+<meta name="description" content="Estimates of how Black, Hispanic, Catholic, Jewish, Irish, German and other American groups voted for president, Senate and governor from 1848 to 2024, from county results and census and church records.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;max-width:900px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 4px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--panel);font:inherit;font-size:13px;padding:5px 12px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg button.on{background:var(--ink);color:#fff}
+.bar label{font-size:13px;color:var(--muted);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.yr{font-size:13px;color:var(--muted)} .yr b{color:var(--ink);font-variant-numeric:tabular-nums}
+h2.sec{font-size:17px;margin:20px 0 2px}
+.secnote{color:var(--muted);font-size:12.5px;margin-bottom:8px;max-width:950px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 6px}
+.card h3{font-size:14px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card h3 .v{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+.card .ds{color:var(--muted);font-size:11.5px;min-height:16px}
+.card svg{display:block;width:100%;height:auto;overflow:visible}
+.ax text{fill:var(--muted);font-size:10px} .ax line,.ax path{stroke:var(--line)}
+.mid{stroke:#b9b6af;stroke-dasharray:2 3}
+.nat{fill:none;stroke:#9a978f;stroke-width:1.5;stroke-dasharray:4 3}
+.est{fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.band{fill:var(--ink);opacity:.09}
+.cross{stroke:var(--ink);stroke-width:1;opacity:.35}
+.dot{stroke:#fff;stroke-width:2}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0 0}
+.legend i{display:inline-block;vertical-align:middle;margin-right:5px}
+table.sh{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+table.sh th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+table.sh td{padding:5px 8px;border-bottom:1px solid #f1efea}
+table.sh td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.sh th.n{text-align:right}
+.chg{font-weight:700}
+.ctl2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px;font-size:13px;color:var(--muted)}
+.ctl2 select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:3px 6px;background:#fff}
+.about{margin-top:22px;font-size:12.5px;color:#3d4048;max-width:950px}
+.about p{margin:6px 0}
+.tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:none;z-index:20;max-width:260px}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a class="on" href="shifts.html">American Shifts</a></nav>
+  <h1>American Shifts</h1>
+  <div class="sub">How America's groups have voted since 1848: Black Americans' move from the party of Lincoln to the Democrats, Catholics' long drift away from them, the immigrant cities of the New Deal, and more. These are estimates from where people lived and how their counties voted, not polls. Hover over any chart to read a year.</div>
+</header>
+<div class="wrap">
+  <div class="bar">
+    <span class="seg" id="office"><button data-o="pres" class="on">President</button><button data-o="sen">Senate</button><button data-o="gov">Governor</button></span>
+    <label><input type="checkbox" id="rel"> Relative to the whole country</label>
+    <span class="yr" id="yr"></span>
+  </div>
+  <div class="legend">
+    <span><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="#1d1f24" stroke-width="2"/></svg>Group's estimated Democratic share (smoothed)</span>
+    <span><svg width="10" height="10"><circle cx="5" cy="5" r="2" fill="#1d1f24" opacity=".45"/></svg>Each election's own estimate</span>
+    <span><svg width="26" height="10"><rect width="26" height="10" fill="#1d1f24" opacity=".09"/></svg>Likely range</span>
+    <span><svg width="26" height="10"><line x1="0" x2="26" y1="5" y2="5" stroke="#9a978f" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Whole country</span>
+    <span><svg width="14" height="10"><rect width="14" height="10" fill="#2f6db5" opacity=".25"/></svg>Democratic lean</span>
+    <span><svg width="14" height="10"><rect width="14" height="10" fill="#d03f3a" opacity=".25"/></svg>Republican (or Whig) lean</span>
+  </div>
+  <div id="main"></div>
+  <h2 class="sec">Biggest shifts</h2>
+  <div class="secnote">Each group's estimated Democratic share in two elections, and the change. Pick any two years.</div>
+  <div class="ctl2">From <select id="y0"></select> to <select id="y1"></select></div>
+  <table class="sh" id="shtbl"></table>
+  <div class="about" id="about">
+    <h2 class="sec">How these estimates are made</h2>
+    <p><b>What the numbers mean.</b> Each line is the share of a group's two-party vote that went to the Democrat (against the Whig or National Republican before 1856, and the Republican after). Third-party votes are left out, so years like 1912, 1924, 1968 and 1992 are compared only between the two major parties.</p>
+    <p><b>How.</b> In every election, each county's Democratic share is compared with who lived there. If, within the same state, counties with more Irish-born residents voted more Democratic, the model credits that to Irish voters. Each group's number is the vote of an imagined county made up only of that group, averaged over the states where the group lives. This is ecological inference, the method historians use for elections before polling. The grey band is the range across 40 reruns that each drop or repeat some states at random. A wide band means the counties don't settle the answer. The line averages each election with the ones before and after it (half weight each), because single-election estimates for small groups jump around. The dots and the table are each election on its own. A group is shown only in elections where it is at least half a percent of the residents of the places that voted.</p>
+    <p><b>Two separate models.</b> Church membership and ancestry overlap (most Irish and Italian immigrants were Catholic), so religion and race/origin are estimated separately. The religion model also controls for Black and Hispanic residents. Its "Catholic" line is therefore close to white Catholics, and its Baptist and Methodist lines leave out the historically Black churches.</p>
+    <p><b>Who could vote.</b> Black residents are treated as voters outside the former Confederacy from 1868, and in the South from 1868 to 1888 and again from 1966 (1968 for president). In the Jim Crow South between those years, the model assumes the votes came from white residents. Before about 1900 the counties can't separate Black from white Southern voters well. Contemporary accounts put Black voters of Reconstruction overwhelmingly Republican, well below the estimate here. Women count as voters everywhere because the census groups include them; suffrage before 1920 is not modelled.</p>
+    <p><b>Limits.</b> Shares are of all residents, not of eligible or actual voters, so groups that turned out less (immigrants who weren't citizens, the young, the disenfranchised) can be over- or under-weighted. Immigrant groups are people born abroad, a proxy for their communities. 1960 uses the "foreign stock" (immigrants and their children), rescaled. Religion counts start in 1906, and Jewish counts are estimates in several years. Where a group is spread thinly or lives in only a few counties, the estimate can sit at an extreme; read the band. Surveys are better guides where they exist (Gallup from the 1930s, network exit polls from 1972). Checked against well-known poll figures for Black, Hispanic, Jewish, Catholic and Latter-day Saint voters from 1936 to 2024, these estimates are off by about 8 points on average. They usually get the direction and size of a shift right, but they run about 10 points low for Hispanic voters, many of whom are not citizens, and somewhat high for white Catholics since 2000.</p>
+    <p><b>Sources.</b> County election results: Algara &amp; Amlani, A New Nation Votes and the site's Senate and governor files. Population, race, birthplace and Hispanic origin: IPUMS NHGIS (Schroeder et al., IPUMS National Historical Geographic Information System, Version 21.0, Minneapolis, MN: IPUMS, 2026). Asian American shares from 2000: U.S. Census Bureau. Church membership: the Association of Religion Data Archives (U.S. Census of Religious Bodies 1906–1936; Churches and Church Membership 1952–1990; U.S. Religion Census 2000–2020). Jewish shares 1906–1926 are scaled to the American Jewish Year Book.</p>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+const DV = "?v=20261220a";
+const SECTIONS = [
+  ["Race and ethnicity", "Black, Hispanic and Asian American residents, from the census.", ["black", "hisp", "asian"]],
+  ["Immigrants, 1870–1960", "Residents born abroad, by birthplace: the big waves of the 19th and early 20th centuries. After 1960 the census stopped reporting birthplace by county.", ["irish", "german", "scand", "italian", "easteur", "british", "mexican", "immig"]],
+  ["Religion, 1904 on", "Members and adherents of each church family, from the national church-membership counts. Black churches are left out; Black voters are in the line above.", ["catholic", "jewish", "lutheran", "baptist", "methodist", "oldline", "lds"]],
+];
+const NOTE = {black: "Counted outside the Jim Crow South until 1966; weak before 1900", catholic: "Mostly white Catholics (Hispanic and Black residents held apart)", immig: "Born abroad, not in the groups above (all immigrants before 1868)", jewish: "Synagogue members and estimates", hisp: "From the 1970 census", asian: "2000 on, non-Hispanic"};
+let D = null, OFF = "pres", REL = false, HY = null;
+const fmt = v => v == null ? "–" : v.toFixed(0) + "%";
+const sgn = v => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(0);
+const tip = d3.select("#tip");
+
+// Senate and governor years with only a handful of contested races (odd years, mostly) say too little: leave them out
+d3.json("data/shifts.json" + DV).then(d => { for (const o of ["sen", "gov"]) for (const y in d[o]) if (d[o][y].n < 8) delete d[o][y]; D = d; render(); });
+d3.selectAll("#office button").on("click", function () { OFF = this.dataset.o; d3.selectAll("#office button").classed("on", function () { return this.dataset.o === OFF; }); HY = null; render(); });
+d3.select("#rel").on("change", function () { REL = this.checked; render(); });
+
+function series(k) {
+  const E = D[OFF];
+  return Object.keys(E).map(Number).sort((a, b) => a - b).map(y => {
+    const e = E[y], g = e[k];
+    if (!g || g[3] < 0.5) return {y, us: e.us, v: null};
+    const off = REL ? e.us : 0;
+    return {y, us: e.us, v: g[0] - off, lo: g[1] - off, hi: g[2] - off, sh: g[3], raw: g[0]};
+  }).map((p, i, A) => {
+    // the drawn line and band are a 1-2-1 average over neighbouring elections; the dots are each election's own estimate
+    if (p.v == null) return p;
+    const nb = [[A[i - 1], 1], [p, 2], [A[i + 1], 1]].filter(([q]) => q && q.v != null), w = d3.sum(nb, d => d[1]);
+    const av = f => d3.sum(nb, ([q, k]) => q[f] * k) / w;
+    return {...p, sv: av("v"), slo: av("lo"), shi: av("hi")};
+  });
+}
+
+function render() {
+  const main = d3.select("#main").html(""), names = Object.fromEntries(D.groups.map(g => [g.k, g.n]));
+  const years = Object.keys(D[OFF]).map(Number).sort((a, b) => a - b);
+  const x0 = OFF === "pres" ? 1848 : 1914, x1 = 2024;
+  const W = 300, H = 150, m = {l: 30, r: 8, t: 6, b: 18};
+  const x = d3.scaleLinear([x0, x1], [m.l, W - m.r]);
+  const y = REL ? d3.scaleLinear([-50, 50], [H - m.b, m.t]) : d3.scaleLinear([0, 100], [H - m.b, m.t]);
+  const mid = REL ? 0 : 50;
+  const panels = [];
+  for (const [title, note, ks] of SECTIONS) {
+    const list = ks.filter(k => series(k).some(p => p.v != null));
+    if (!list.length) continue;
+    main.append("h2").attr("class", "sec").text(title);
+    main.append("div").attr("class", "secnote").text(note);
+    const grid = main.append("div").attr("class", "grid");
+    for (const k of list) {
+      const S = series(k), card = grid.append("div").attr("class", "card");
+      const h = card.append("h3"); h.append("span").text(names[k]); const val = h.append("span").attr("class", "v");
+      card.append("div").attr("class", "ds").text(NOTE[k] || "");
+      const svg = card.append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", `${names[k]}: estimated Democratic share by election`);
+      const id = "c" + k;
+      svg.append("clipPath").attr("id", id + "a").append("rect").attr("x", 0).attr("y", 0).attr("width", W).attr("height", y(mid));
+      svg.append("clipPath").attr("id", id + "b").append("rect").attr("x", 0).attr("y", y(mid)).attr("width", W).attr("height", H);
+      svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(5).tickFormat(d3.format("d")).tickSize(3));
+      svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => REL ? (v > 0 ? "D+" : v < 0 ? "R+" : "") + Math.abs(v) : v + "%").tickSize(3)).select(".domain").remove();
+      svg.append("line").attr("class", "mid").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(mid)).attr("y2", y(mid));
+      const def = p => p.v != null;
+      const area = d3.area().defined(def).x(p => x(p.y)).y0(y(mid)).y1(p => y(p.sv)).curve(d3.curveMonotoneX);
+      svg.append("path").attr("d", area(S)).attr("fill", "var(--dem)").attr("opacity", .2).attr("clip-path", `url(#${id}a)`);
+      svg.append("path").attr("d", area(S)).attr("fill", "var(--rep)").attr("opacity", .2).attr("clip-path", `url(#${id}b)`);
+      svg.append("path").attr("class", "band").attr("d", d3.area().defined(def).x(p => x(p.y)).y0(p => y(p.slo)).y1(p => y(p.shi)).curve(d3.curveMonotoneX)(S));
+      if (!REL) svg.append("path").attr("class", "nat").attr("d", d3.line().x(p => x(p.y)).y(p => y(p.us)).curve(d3.curveMonotoneX)(S.filter(p => p.y >= x0)));
+      svg.append("path").attr("class", "est").attr("d", d3.line().defined(def).x(p => x(p.y)).y(p => y(p.sv)).curve(d3.curveMonotoneX)(S));
+      svg.append("g").selectAll("circle").data(S.filter(def)).join("circle").attr("cx", p => x(p.y)).attr("cy", p => y(p.v)).attr("r", 1.6).attr("fill", "var(--ink)").attr("opacity", .45);
+      const cross = svg.append("line").attr("class", "cross").attr("y1", m.t).attr("y2", H - m.b).style("display", "none");
+      const dot = svg.append("circle").attr("class", "dot").attr("r", 4).style("display", "none");
+      svg.append("rect").attr("x", m.l).attr("y", 0).attr("width", W - m.l - m.r).attr("height", H).attr("fill", "transparent")
+        .on("mousemove", ev => { const [mx] = d3.pointer(ev); const yy = years.reduce((a, b) => Math.abs(x(b) - mx) < Math.abs(x(a) - mx) ? b : a); setYear(yy); showTip(ev, k, yy); })
+        .on("mouseleave", () => tip.style("display", "none"))
+        .on("click", ev => { const [mx] = d3.pointer(ev); setYear(years.reduce((a, b) => Math.abs(x(b) - mx) < Math.abs(x(a) - mx) ? b : a)); });
+      panels.push({k, S, val, cross, dot});
+    }
+  }
+  function setYear(yy) {
+    HY = yy;
+    d3.select("#yr").html(`Showing <b>${yy}</b>${OFF === "pres" ? "" : ` · ${D[OFF][yy].n} races`} · whole country ${fmt(D[OFF][yy].us)} Democratic`);
+    for (const p of panels) {
+      const q = p.S.find(s => s.y === yy);
+      p.cross.attr("x1", x(yy)).attr("x2", x(yy)).style("display", null);
+      if (q && q.v != null) {
+        p.dot.attr("cx", x(yy)).attr("cy", y(q.v)).attr("fill", q.raw >= 50 ? "var(--dem)" : "var(--rep)").style("display", null);
+        p.val.html(`${yy}: <b style="color:${q.raw >= 50 ? "var(--dem)" : "var(--rep)"}">${fmt(q.raw)} D</b>`);
+      } else { p.dot.style("display", "none"); p.val.text(`${yy}: no estimate`); }
+    }
+  }
+  function showTip(ev, k, yy) {
+    const q = series(k).find(s => s.y === yy);
+    if (!q || q.v == null) { tip.style("display", "none"); return; }
+    tip.html(`<b>${names[k]}, ${yy}</b><br>Estimated ${fmt(q.raw)} Democratic (likely ${fmt(q.lo + (REL ? q.us : 0))}–${fmt(q.hi + (REL ? q.us : 0))})<br>Whole country ${fmt(q.us)} · ${sgn(q.raw - q.us)} pts vs nation<br><span style="color:var(--muted)">${q.sh < 1 ? q.sh.toFixed(1) : q.sh.toFixed(0)}% of residents</span>`)
+      .style("display", "block").style("left", Math.min(ev.clientX + 14, innerWidth - 270) + "px").style("top", ev.clientY + 12 + "px");
+  }
+  setYear(HY && years.includes(HY) ? HY : years[years.length - 1]);
+  shiftTable(years, names);
+}
+
+function shiftTable(years, names) {
+  const s0 = d3.select("#y0"), s1 = d3.select("#y1");
+  const keep0 = +s0.property("value"), keep1 = +s1.property("value");
+  for (const s of [s0, s1]) s.selectAll("option").data(years).join("option").attr("value", d => d).text(d => d);
+  s0.property("value", years.includes(keep0) ? keep0 : (years.find(y => y >= 1932) || years[0]));
+  s1.property("value", years.includes(keep1) ? keep1 : years[years.length - 1]);
+  const draw = () => {
+    const a = +s0.property("value"), b = +s1.property("value"), E = D[OFF];
+    const rows = D.groups.map(g => ({g, A: E[a] && E[a][g.k], B: E[b] && E[b][g.k]})).filter(r => r.A && r.B)
+      .map(r => ({...r, d: r.B[0] - r.A[0], rd: (r.B[0] - E[b].us) - (r.A[0] - E[a].us)})).sort((p, q) => q.d - p.d);
+    const c = v => v >= 0 ? "var(--dem)" : "var(--rep)";
+    d3.select("#shtbl").html(`<tr><th>Group</th><th class="n">${a}</th><th class="n">${b}</th><th class="n">Change</th><th class="n">Change relative to the country</th></tr>` +
+      `<tr><td><i>Whole country</i></td><td class="n">${fmt(E[a].us)}</td><td class="n">${fmt(E[b].us)}</td><td class="n chg" style="color:${c(E[b].us - E[a].us)}">${sgn(E[b].us - E[a].us)}</td><td class="n">–</td></tr>` +
+      (rows.length ? rows.map(r => `<tr><td>${r.g.n}</td><td class="n">${fmt(r.A[0])}</td><td class="n">${fmt(r.B[0])}</td><td class="n chg" style="color:${c(r.d)}">${sgn(r.d)}</td><td class="n" style="color:${c(r.rd)}">${sgn(r.rd)}</td></tr>`).join("")
+        : `<tr><td colspan="5" style="color:var(--muted)">No group has an estimate in both years.</td></tr>`));
+  };
+  s0.on("change", draw); s1.on("change", draw); draw();
+}
+</script>
+</body>
+</html>

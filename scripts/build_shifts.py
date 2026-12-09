@@ -1,0 +1,412 @@
+"""American Shifts: how groups voted, estimated from county results and county populations (ecological inference).
+
+Usage: python -I scripts/build_shifts.py <nhgis_csv_dir> <relig_cty.json> <site>
+<nhgis_csv_dir>: an IPUMS NHGIS extract (CSV, county level) holding these source tables
+  1830 NT13 Race; 1840 NT25 Race/Slave Status; 1850 NT6 Race/Slave Status, NT40 Nativity; 1860 NT6 Race and Slave
+  Status, NT8 Nativity by Race; 1870 NT4 Race, NT8 Place of Birth; 1880 NT4 Race, NT51 Place of Birth; 1890 NT6
+  Race/Nativity by Sex, NT46 Foreign-born by Country of Birth; 1900 NT4 Nativity by Sex, NT7 Non-White by Race by Sex,
+  NT25 Foreign-Born by Country of Birth; 1910 NT8 White by Nativity, NT11 Race by Sex, NT43 Foreign-born White by
+  Country of Birth; 1920 NT5 Race/Nativity by Sex, NT32; 1930 NT5, NT28; 1940 NT6, NT17; 1950 NT6, NT26; 1960 NT3
+  Foreign Stock by Nation of Origin, NT13 Sex by Race
+  and the nominal time series A00 Total Population (1790-2020), B18 Race, A35 Hispanic origin, AT5 Nativity (1970-2020).
+<relig_cty.json>: output of scripts/build_relig_cty.py (ARDA church-membership censuses, 1906-2020).
+Writes <site>/data/shifts.json.
+
+Method. For each election (president 1848-2024; Senate and governor 1914-2024, all races of a year pooled), county
+Democratic shares of the two-party vote are regressed on county group shares of the population, with a separate
+intercept for each state (or race), weighted by votes cast, with a light ridge penalty. A group's estimate is the
+fitted Democratic share of an all-group county, averaged over the states where the group lives. Ranges are the 10th-90th
+percentile over 40 resamples of states. Two separate models are fitted, because church membership and ancestry overlap:
+"race and origin" (Black, Hispanic, Asian, immigrant origins) and "religion" (church families, with Black and Hispanic
+shares as controls, so Catholic is roughly white Catholics). Black residents are counted as voters outside the former
+Confederacy from 1868, and everywhere from 1868 to 1888 and from 1966 on; elsewhere the other groups' shares are taken
+of the non-Black population. Group shares are of all residents, not of voters, and between censuses they are
+interpolated by county.
+"""
+import csv
+import glob
+import json
+import os
+import re
+import sys
+
+import numpy as np
+
+NH, RELIG, SITE = sys.argv[1:4]
+OUT = os.path.join(SITE, "data", "shifts.json")
+SOUTH = {"01", "05", "12", "13", "22", "28", "37", "45", "47", "48", "51"}
+ABBR = {}
+
+# ---------- census shares ----------
+ORIG = {
+    "irish": r"ireland|irish",
+    "german": r"german|^prussia|bavaria|baden|hesse|wurtemberg|luxem",
+    "scand": r"norway|sweden|denmark|finland",
+    "italian": r"italy",
+    "easteur": r"poland|russia|u\.s\.s\.r|austria|hungary|bohemia|czech|lithuania|latvia|yugoslavia|rumania|romania|serbia|montenegro|bulgaria",
+    "british": r"england|scotland|wales|united kingdom|great britain|canada \(english\)|canada \(other\)|canada - other|newfoundland|^canada$|canada and newfoundland",
+    "mexican": r"mexico",
+}
+
+
+def codebook(path):
+    """{variable: (table title, label)}"""
+    out, table = {}, ""
+    for line in open(path, encoding="latin-1"):
+        m = re.match(r"\s*Table \d+:\s+(.*)", line)
+        if m:
+            table = m.group(1).strip()
+            continue
+        m = re.match(r"\s+([A-Z0-9]{3}[A-Z0-9]*\d{3,4}):\s+(.*)", line)
+        if m:
+            out[m.group(1)] = (table, m.group(2).strip())
+    return out
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+CENSUS = {}  # year -> fips -> dict
+for path in sorted(glob.glob(os.path.join(NH, "*_ds*_county.csv"))):
+    y = int(re.search(r"_(\d{4})_county\.csv$", path).group(1))
+    cb = codebook(path.replace(".csv", "_codebook.txt"))
+    rows = CENSUS.setdefault(y, {})
+    for r in csv.DictReader(open(path, encoding="latin-1")):
+        st, co = r["STATEA"][:2], r["COUNTYA"][:3]
+        if not (st.isdigit() and co.isdigit()):
+            continue
+        f = st + co
+        d = rows.setdefault(f, {"pop": 0.0, "white": 0.0, "black": 0.0, "fb": 0.0, "fbo": {}})
+        for k, v in r.items():
+            if k not in cb:
+                continue
+            t, lab = cb[k]
+            t, l, x = t.lower(), lab.lower(), num(v)
+            if t in ("race", "race/slave status", "race and slave status", "race by sex", "sex by race",
+                     "race/nativity by sex", "race/nativity", "sex by race/nativity", "non-white population by race by sex"):
+                if re.search(r"(^|>> )white", l):
+                    d["white"] += x
+                    if "foreign-born" in l and y >= 1890:
+                        d["fb"] += x
+                elif re.search(r"non-?white|free colored|slave|colored|negro|black", l) and not re.search(r"other colored|indian|chinese|japanese|filipino|other races|^other|half breed|asiatic", l):
+                    d["black"] += x
+                d["pop"] += x
+            elif t == "total white population" and y == 1900:
+                d["white"] += x
+            elif t in ("nativity", "nativity by sex") and y in (1850, 1900) and "out of the country" in l or (t == "nativity by sex" and "foreign" in l):
+                d["fb"] += x
+            elif t == "nativity by race" and "foreign" in l:
+                d["fb"] += x
+            elif t == "place of birth" and l.startswith("foreign-born"):
+                d["fb"] += x
+                o = l.split(":", 1)[1].strip()
+                for g, rx in ORIG.items():
+                    if re.search(rx, o):
+                        d["fbo"][g] = d["fbo"].get(g, 0) + x
+            elif "country of birth" in t or "nation of origin" in t:
+                if y == 1960 and "not reported" in l:
+                    continue
+                if y in (1930, 1950, 1960) or y == 1910:
+                    pass
+                for g, rx in ORIG.items():
+                    if re.search(rx, l):
+                        d["fbo"][g] = d["fbo"].get(g, 0) + x
+                if y == 1960:
+                    d["fb"] += x
+            elif t == "white population by nativity" and l.startswith("foreign"):
+                d["fb"] += x
+        if y == 1900:
+            d["pop"] = d["white"] + d["pop"]  # non-white table plus whites
+# 1970-2020 and total population from the time series
+for r in csv.DictReader(open(glob.glob(os.path.join(NH, "*_ts_nominal_county.csv"))[0], encoding="latin-1")):
+    st, co = (r.get("STATEFP") or "")[:2], (r.get("COUNTYFP") or "")[:3]
+    if not (st.isdigit() and co.isdigit()):
+        continue
+    f = st + co
+    for y in range(1790, 2021, 10):
+        p = num(r.get(f"A00AA{y}"))
+        if not p:
+            continue
+        d = CENSUS.setdefault(y, {}).setdefault(f, {"pop": 0.0, "white": 0.0, "black": 0.0, "fb": 0.0, "fbo": {}})
+        d["tot"] = p
+        if y >= 1970:
+            d["black"] = num(r.get(f"B18AB{y}"))
+            d["hisp"] = num(r.get(f"A35AA{y}"))
+            fb = r.get(f"AT5AB{y}")
+            d["fb"] = num(fb) if fb not in (None, "") else None
+YEARS = sorted(y for y in CENSUS if y >= 1830)
+# shares per census year
+SH = {}
+for y in YEARS:
+    out = SH[y] = {}
+    for f, d in CENSUS[y].items():
+        p = d.get("tot") or d["pop"]
+        if not p or p < 50:
+            continue
+        s = {"black": min(1, d["black"] / p)}
+        if y >= 1850 and d["fb"] is not None and (d["fb"] or y < 1970):
+            s["immig"] = min(1, d["fb"] / p)
+        if y >= 1870 and y <= 1960:
+            for g in ORIG:
+                s[g] = d["fbo"].get(g, 0) / p
+        if y >= 1970:
+            s["hisp"] = min(1, d["hisp"] / p)
+        s["_p"] = p
+        out[f] = s
+# 1960 counts foreign stock (immigrants and their children): put it on the foreign-born scale of 1950
+if 1950 in SH and 1960 in SH:
+    for g in list(ORIG) + ["immig"]:
+        a = sum(v.get(g, 0) * v["_p"] for v in SH[1950].values())
+        b = sum(v.get(g, 0) * v["_p"] for v in SH[1960].values())
+        if a and b:
+            for v in SH[1960].values():
+                if g in v:
+                    v[g] *= a / b * 0.8  # foreign-born kept shrinking in the 1950s
+# AT5 lacks 2010 and 2020 county nativity: carry the 2000 share
+for y in (2010, 2020):
+    for f, v in SH.get(y, {}).items():
+        if "immig" not in v and f in SH.get(2000, {}):
+            v["immig"] = SH[2000][f].get("immig", 0)
+
+for p in glob.glob(os.path.join(SITE, "data", "cty", "[0-9][0-9].json")):
+    for f, v in json.load(open(p, encoding="utf8")).items():
+        for i, y in enumerate((2000, 2010, 2020)):
+            r = v.get("r")
+            if r and i < len(r) and r[i] and r[i][0] and f in SH.get(y, {}):
+                SH[y][f]["asian"] = (r[i][5] + r[i][6]) / r[i][0]
+REL = {int(y): v for y, v in json.load(open(RELIG, encoding="utf8")).items()}
+RG = ["catholic", "jewish", "lds", "lutheran", "baptist", "methodist", "oldline"]
+RY = sorted(REL)
+
+
+def interp(table, years, f, y, keys):
+    lo = max([t for t in years if t <= y and f in table[t]], default=None)
+    hi = min([t for t in years if t >= y and f in table[t]], default=None)
+    if lo is None and hi is None:
+        return None
+    if lo is None:
+        lo = hi
+    if hi is None:
+        hi = lo
+    if hi == lo and abs(y - lo) > 6:
+        return None
+    a, b = table[lo][f], table[hi][f]
+    w = 0 if hi == lo else (y - lo) / (hi - lo)
+    out = {}
+    for k in keys:
+        if k in a and k in b:
+            out[k] = a[k] * (1 - w) + b[k] * w
+        elif k in a and y - lo <= 6:
+            out[k] = a[k]
+        elif k in b and hi - y <= 6:
+            out[k] = b[k]
+    return out
+
+
+RSH = {y: {f: {g: v[i + 1] / v[0] if v[0] else 0 for i, g in enumerate(RG)} for f, v in REL[y].items()} for y in RY}
+
+
+def shares(f, y):
+    c = interp(SH, YEARS, f, y, ["_p", "black", "immig", "hisp", "asian"] + list(ORIG))
+    if c is None:
+        return None
+    if y >= 1902:
+        r = interp(RSH, RY, f, max(y, 1906), RG)
+        if r:
+            c.update(r)
+    return c
+
+
+# ---------- elections ----------
+def load_pres():
+    idx = {e["y"]: e for e in json.load(open(os.path.join(SITE, "data", "h", "index.json"), encoding="utf8"))["years"]}
+    out = {}
+    for y in idx:
+        p = os.path.join(SITE, "data", "h", f"{y}.json")
+        if y < 1828 or not os.path.exists(p):
+            continue
+        for g in json.load(open(p, encoding="utf8"))["topo"]["objects"]["c"]["geometries"]:
+            pr = g.get("properties", {})
+            if pr.get("f") and pr.get("v"):
+                out.setdefault(y, {})[pr["f"]] = pr["v"]
+    for p in glob.glob(os.path.join(SITE, "data", "cty", "[0-9][0-9].json")):
+        for f, v in json.load(open(p, encoding="utf8")).items():
+            if "2024" in v.get("h", {}):
+                out.setdefault(2024, {})[f] = v["h"]["2024"]
+    res = {}
+    for y, cty in out.items():
+        e = idx.get(y)
+        if y < 1828:
+            continue
+        if e and "c" in e:
+            ks = [c["k"] for c in e["c"]]
+            ps = [c.get("p", "") for c in e["c"]]
+            di = [i for i, p in enumerate(ps) if "Democratic" in p and "Republican" not in p]
+            ri = [i for i, p in enumerate(ps) if p in ("Whig", "National Republican", "Republican", "National Union (Republican)")]
+            if y == 1856:
+                ri += [ks.index("KN")]
+        else:
+            di, ri = [1], [0]
+        res[y] = {f: (sum(vv[i] or 0 for i in di if i < len(vv)), sum(vv[i] or 0 for i in ri if i < len(vv))) for f, vv in cty.items()}
+    return res
+
+
+def load_office(kind):
+    res = {}
+    for p in sorted(glob.glob(os.path.join(SITE, "data", "cong", f"{kind}[12]*.json"))):
+        y = int(re.search(r"(\d{4})\.json$", p).group(1))
+        for i, r in enumerate(json.load(open(p, encoding="utf8"))["races"]):
+            parts = [c[1] for c in r["c"]]
+            if "D" not in parts or "R" not in parts:
+                continue
+            di, ri = parts.index("D"), parts.index("R")
+            cty = {f: (v[di] or 0, v[ri] or 0) for f, v in r.get("cty", {}).items() if len(v) > max(di, ri)}
+            td, tr = sum(a for a, b in cty.values()), sum(b for a, b in cty.values())
+            if not td or not tr or min(td, tr) / (td + tr) < 0.1:
+                continue
+            res.setdefault(y, []).append((r["s"] + str(r.get("sp", 0)), cty))
+    return res
+
+
+MODELS = {
+    "origin": ["black", "hisp", "asian", "irish", "german", "scand", "italian", "easteur", "british", "mexican", "immig"],
+    "relig": RG + ["black", "hisp"],
+}
+LABEL = {"black": "Black", "hisp": "Hispanic", "asian": "Asian American", "irish": "Irish immigrants",
+         "german": "German immigrants", "scand": "Scandinavian immigrants", "italian": "Italian immigrants",
+         "easteur": "Eastern European immigrants", "british": "British and Canadian immigrants",
+         "mexican": "Mexican immigrants", "immig": "Other immigrants", "catholic": "White Catholics", "jewish": "Jewish",
+         "lds": "Latter-day Saints", "lutheran": "Lutherans", "baptist": "White Baptists",
+         "methodist": "White Methodists", "oldline": "Presbyterians, Episcopalians, Congregationalists"}
+
+
+def black_votes(st, y):
+    return y >= 1868 and (st not in SOUTH or y <= 1888 or y >= 1966)
+
+
+LAM = 0.4     # ridge penalty on group effects, as a share of their average variance (shrinks toward the state's average)
+
+
+def fit(units, y, model, rng, boot=40, lam=None):
+    """units: list of (race id, fips, D, R). Returns {group: [est, lo, hi, share of all residents]}"""
+    lam = LAM if lam is None else lam
+    rows = []
+    for rid, f, d, r in units:
+        s = shares(f, y)
+        if s is None or d + r <= 0 or not s.get("_p"):
+            continue
+        pop = s.pop("_p")
+        x = dict(s)
+        if not black_votes(f[:2], y):
+            nb = max(1e-6, 1 - x.get("black", 0))
+            x = {k: (0 if k == "black" else v / nb) for k, v in x.items()}
+        if y < 1868:
+            for g in ORIG:
+                x.pop(g, None)
+        if "immig" in x and model == "origin":
+            x["immig"] = max(0, x["immig"] - sum(x.get(g, 0) for g in ORIG))
+        rows.append((rid, x, d / (d + r), d + r, pop))
+    if len(rows) < 50:
+        return {}
+    tot = sum(r[4] for r in rows)
+    gs = [g for g in MODELS[model] if sum(r[1].get(g, 0) * r[4] for r in rows) / tot > 0.003]
+    if y < 1868:
+        gs = [g for g in gs if g != "black"]
+    if not gs:
+        return {}
+    rid = np.array([r[0] for r in rows])
+    lp = np.log(np.array([r[4] for r in rows]))
+    lp = (lp - lp.mean()) / (lp.std() or 1)
+    C = np.column_stack([lp, lp ** 2])            # city-versus-countryside controls
+    G = np.array([[r[1].get(g, 0) for g in gs] for r in rows])
+    X = np.column_stack([G, C])
+    Y = np.array([r[2] for r in rows])
+    W = np.array([r[3] for r in rows])
+    P = np.array([r[4] for r in rows])
+    ng, races = len(gs), sorted(set(rid))
+    pos = {r: np.where(rid == r)[0] for r in races}
+
+    def one(sel):
+        idx = np.concatenate([pos[r] for r in sel])
+        grp = np.concatenate([np.full(len(pos[r]), k) for k, r in enumerate(sel)])
+        x, yv, w = X[idx], Y[idx], W[idx]
+        xd, yd = x.copy(), yv.copy()
+        stats = []
+        for k in range(len(sel)):
+            m = grp == k
+            ww = w[m] / w[m].sum()
+            mx, my = ww @ x[m], ww @ yv[m]
+            xd[m] -= mx
+            yd[m] -= my
+            stats.append((m, mx, my))
+        sw = np.sqrt(w)
+        A, b = xd * sw[:, None], yd * sw
+        M = A.T @ A
+        pen = np.zeros(X.shape[1])
+        pen[:ng] = lam * np.trace(M[:ng, :ng]) / ng
+        pen[ng:] = 1e-6 * np.trace(M[ng:, ng:])
+        beta = np.linalg.solve(M + np.diag(pen), A.T @ b)
+        out = np.zeros(ng)
+        for j in range(ng):
+            num_ = den = 0.0
+            for m, mx, my in stats:
+                gp = G[idx][m, j] * P[idx][m]
+                if gp.sum() <= 0:
+                    continue
+                cg = (C[idx][m] * gp[:, None]).sum(0) / gp.sum()       # the group's typical county in the state
+                alpha = my - mx @ beta
+                num_ += gp.sum() * (alpha + beta[j] + cg @ beta[ng:])
+                den += gp.sum()
+            out[j] = num_ / den if den else np.nan
+        return np.clip(out, 0.01, 0.99)
+
+    est = one(races)
+    if not boot:
+        return {g: [round(float(est[j]) * 100, 1)] for j, g in enumerate(gs)}
+    bs = []
+    for _ in range(boot):
+        try:
+            bs.append(one(list(rng.choice(races, len(races), replace=True))))
+        except np.linalg.LinAlgError:
+            pass
+    bs = np.array(bs)
+    lo, hi = np.nanpercentile(bs, 10, axis=0), np.nanpercentile(bs, 90, axis=0)
+    shr = [sum(r[1].get(g, 0) * r[4] for r in rows) / tot for g in gs]
+    return {g: [round(float(est[j]) * 100, 1), round(float(min(lo[j], est[j])) * 100, 1), round(float(max(hi[j], est[j])) * 100, 1), round(shr[j] * 100, 2)]
+            for j, g in enumerate(gs)}
+
+
+def main():
+    rng = np.random.default_rng(7)
+    res = {"groups": [{"k": k, "n": v, "m": "relig" if k in RG else "origin"} for k, v in LABEL.items()], "pres": {}, "sen": {}, "gov": {}}
+    pres = load_pres()
+    for y in sorted(pres):
+        if y < 1848:
+            continue
+        units = [(f[:2], f, d, r) for f, (d, r) in pres[y].items() if d + r > 0]
+        td, tr = sum(u[2] for u in units), sum(u[3] for u in units)
+        e = {"us": round(td / (td + tr) * 100, 1)}
+        for m in MODELS:
+            e.update(fit(units, y, m, rng))
+        res["pres"][y] = e
+        print("pres", y, e.get("us"), {k: v[0] for k, v in e.items() if k != "us" and k in ("black", "irish", "catholic", "jewish", "hisp", "german")}, flush=True)
+    for kind in ("sen", "gov"):
+        for y, races in sorted(load_office(kind).items()):
+            units = [(rid, f, d, r) for rid, cty in races for f, (d, r) in cty.items() if d + r > 0]
+            td, tr = sum(u[2] for u in units), sum(u[3] for u in units)
+            if not td:
+                continue
+            e = {"us": round(td / (td + tr) * 100, 1), "n": len(races)}
+            for m in MODELS:
+                e.update(fit(units, y, m, rng, boot=25))
+            res[kind][y] = e
+            print(kind, y, len(races), {k: v[0] for k, v in e.items() if k in ("black", "catholic", "jewish")}, flush=True)
+    json.dump(res, open(OUT, "w", encoding="utf8"), separators=(",", ":"))
+
+
+if __name__ == "__main__":
+    main()

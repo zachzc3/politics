@@ -1,6 +1,11 @@
-"""Detailed House district maps for 2012-2024 (113th-119th Congresses), so city districts hold up when zoomed in.
+"""Detailed House district maps for every Congress, so city districts hold up when zoomed in.
 
-Usage: python -I scripts/build_cd_detail.py <dl_cd500> <site> [cd119 ...]
+Usage: python -I scripts/build_cd_detail.py <dl_cd500> <site> [--lewis <GeoJson dir>] [cd119 cd22 ...]
+Rebuilds every data/cong/cd<n>.json that already exists (or only the ones named).
+1789-2010 (cd1..cd110): Lewis, DeVine, Pitcher & Martis (UCLA), github.com/JeffreyBLewis/congressional-district-boundaries,
+the GeoJson folder, picked per state as scripts/build_house_all_history.py (Congresses 1-94) and
+scripts/build_house_history.py (95-110) do, including the NY-33 reconstruction for the 98th-102nd Congresses.
+2012-2024 (cd113..cd119):
 <dl_cd500> holds the Census Bureau 1:500,000 cartographic boundary files (public domain):
   cb_2013_us_cd113_500k.zip  cb_2015_us_cd114_500k.zip  cb_2017_us_cd115_500k.zip  cb_2018_us_cd116_500k.zip
   cb_2022_us_cd118_500k.zip  cb_2024_us_cd119_500k.zip
@@ -21,12 +26,19 @@ import sys
 import tempfile
 import zipfile
 
+import re
+
 import shapefile
 import topojson as tp
-from shapely.geometry import shape
+from shapely.geometry import mapping, shape
+from shapely.ops import unary_union
 
 RAW, SITE = sys.argv[1], sys.argv[2]
-ONLY = set(sys.argv[3:])
+ARGS = sys.argv[3:]
+LEWIS = None
+if "--lewis" in ARGS:
+    i = ARGS.index("--lewis"); LEWIS = ARGS[i + 1]; ARGS = ARGS[:i] + ARGS[i + 2:]
+ONLY = set(ARGS)
 OUT = os.path.join(SITE, "data", "cong")
 FIPS = {"01": "AL", "02": "AK", "04": "AZ", "05": "AR", "06": "CA", "08": "CO", "09": "CT", "10": "DE", "11": "DC", "12": "FL",
         "13": "GA", "15": "HI", "16": "ID", "17": "IL", "18": "IN", "19": "IA", "20": "KS", "21": "KY", "22": "LA", "23": "ME",
@@ -57,6 +69,67 @@ def features(zipname, field, replace):
     if replace:
         for f in json.load(open(os.path.join(RAW, replace[1]), encoding="utf8"))["features"]:
             out.append(("%s-%d" % (replace[0], int(float(f["properties"]["district"]))), f["geometry"]))
+    return out
+
+
+STATES = {"Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR", "California": "CA", "Colorado": "CO",
+          "Connecticut": "CT", "Delaware": "DE", "Florida": "FL", "Georgia": "GA", "Hawaii": "HI", "Idaho": "ID", "Illinois": "IL",
+          "Indiana": "IN", "Iowa": "IA", "Kansas": "KS", "Kentucky": "KY", "Louisiana": "LA", "Maine": "ME", "Maryland": "MD",
+          "Massachusetts": "MA", "Michigan": "MI", "Minnesota": "MN", "Mississippi": "MS", "Missouri": "MO", "Montana": "MT",
+          "Nebraska": "NE", "Nevada": "NV", "New Hampshire": "NH", "New Jersey": "NJ", "New Mexico": "NM", "New York": "NY",
+          "North Carolina": "NC", "North Dakota": "ND", "Ohio": "OH", "Oklahoma": "OK", "Oregon": "OR", "Pennsylvania": "PA",
+          "Rhode Island": "RI", "South Carolina": "SC", "South Dakota": "SD", "Tennessee": "TN", "Texas": "TX", "Utah": "UT",
+          "Vermont": "VT", "Virginia": "VA", "Washington": "WA", "West Virginia": "WV", "Wisconsin": "WI", "Wyoming": "WY"}
+_GJ = {}
+
+
+def gj(fn):
+    if fn not in _GJ:
+        if len(_GJ) > 60:
+            _GJ.clear()
+        _GJ[fn] = json.load(open(fn, encoding="utf8"))
+    return _GJ[fn]
+
+
+def lewis_files(n):   # narrowest [start, end] file per state covering Congress n
+    best = {}
+    for fn in sorted(glob.glob(os.path.join(LEWIS, "*.geojson"))):
+        m = re.match(r"^(.+)_(\d{3})_to_(\d{3})\.geojson$", os.path.basename(fn))
+        if not m:
+            continue
+        st, c1, c2 = STATES.get(m.group(1)), int(m.group(2)), int(m.group(3))
+        if st and c1 <= n <= c2 and (st not in best or c2 - c1 < best[st][0]):
+            best[st] = (c2 - c1, fn)
+    return {st: fn for st, (_, fn) in sorted(best.items())}
+
+
+def lewis_features(n):
+    out = []
+    for st, fn in lewis_files(n).items():
+        fs = gj(fn)["features"]
+        raw = [f for f in fs if int(float(f["properties"].get("startcong", 0))) <= n <= int(float(f["properties"].get("endcong", 999)))]
+        if n <= 94 and not raw:
+            raw = fs
+        dn = [int(float(f["properties"].get("district", 0))) for f in raw]
+        numbered = any(d > 0 for d in dn)
+        seen, geoms = set(), []
+        for f, dk in zip(raw, dn):
+            if n <= 94 and (dk < 0 or (numbered and dk == 0)):
+                continue
+            if len(raw) == 1 and dk == 1:
+                dk = 0
+            if dk in seen or not f.get("geometry"):
+                continue
+            seen.add(dk)
+            g = shape(f["geometry"])
+            if not g.is_valid:
+                g = g.buffer(0)
+            out.append(("%s-%d" % (st, dk), mapping(g)))
+            geoms.append(g)
+        if st == "NY" and 98 <= n <= 102 and 33 not in seen:   # Lewis omits NY-33 (Buffalo) in the 98th-102nd
+            ny = unary_union([shape(f["geometry"]).buffer(0) for f in gj(os.path.join(LEWIS, "New York_103_to_105.geojson"))["features"]]).buffer(0)
+            diff = ny.difference(unary_union(geoms).buffer(0))
+            out.append(("NY-33", mapping(max(getattr(diff, "geoms", [diff]), key=lambda p: p.area))))
     return out
 
 
@@ -95,8 +168,17 @@ def arc_ids(arcs):
             yield a if a >= 0 else ~a
 
 
-def build(name, zipname, field, replace):
-    feats = features(zipname, field, replace)
+def trim(g):   # drop specks: islands and holes too small to see even zoomed in on a city
+    from shapely.geometry import MultiPolygon, Polygon
+    g = shape(g)
+    polys = list(getattr(g, "geoms", [g]))
+    big = max(p.area for p in polys)
+    keep = [Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area >= 4e-6]) for p in polys if p.area >= max(4e-6, big * 0.0005)] or [max(polys, key=lambda p: p.area)]
+    return mapping(MultiPolygon(keep) if len(keep) > 1 else keep[0])
+
+
+def build(name, feats):
+    feats = [(k, trim(g)) for k, g in feats]
     area = {}
     for k, g in feats:
         s = shape(g)
@@ -139,6 +221,18 @@ def build(name, zipname, field, replace):
     print(name, len(set(k for k, _ in feats)), "districts", sum(len(a) for a in enc), "points", os.path.getsize(p) // 1024, "KB", flush=True)
 
 
-for m in MAPS:
-    if not ONLY or m[0] in ONLY:
-        build(*m)
+existing = sorted((int(m.group(1)) for f in os.listdir(OUT) for m in [re.match(r"cd(\d+)\.json$", f)] if m))
+for n in existing:
+    name = "cd%d" % n
+    if ONLY and name not in ONLY:
+        continue
+    census = [m for m in MAPS if m[0] == name]
+    if census:
+        build(name, features(*census[0][1:]))
+    elif LEWIS:
+        old = {g["properties"]["k"] for g in json.load(open(os.path.join(OUT, name + ".json"), encoding="utf8"))["objects"]["d"]["geometries"]}
+        feats = lewis_features(n)
+        new = {k for k, _ in feats}
+        if new != old:
+            print(name, "districts differ from the old map: missing", sorted(old - new)[:8], "extra", sorted(new - old)[:8])
+        build(name, feats)

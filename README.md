@@ -226,7 +226,7 @@ python -I scripts/fill_exact_counties.py <dl>/politics_counties .   # upgrade ma
 python -I scripts/build_county_trends.py .   # data/cong/st/<sfips>.json: per-state Senate & Governor county histories for the county trend panel in congress.html
 python -I scripts/build_house_history.py <dl>/house .   # data/cong/cd95..cd117.json & house1976..house2020.json (435/435 districts across 1976-2024)
 python -I -X utf8 scripts/build_house_all_history.py <dl>/house_all .   # data/cong/cd1..cd94.json & house1788..house1974.json (Tamas 1840-1974 exact votes doi:10.7910/DVN/WAWZWZ, MEAE 1788-1825, Wikipedia & Voteview)
-python -I scripts/build_cd_detail.py <dl>/dl_cd500 .   # data/cong/cd113..cd119.json from the Census 1:500,000 district files (detail for city districts); after build_congress and build_house_history, which write coarser versions
+python -I scripts/build_cd_detail.py <dl>/dl_cd500 . --lewis <dl>/dl_lewis/GeoJson   # every data/cong/cd*.json at full detail (Lewis et al. GeoJson for 1789-2010, Census 1:500,000 for 2012-2024), borders simplified by the size of the districts beside them; after build_congress, build_house_history and build_house_all_history, which write coarser versions
 python -I scripts/build_dhist.py .   # data/cong/dh/<ST>.json: each district's results and shapes over time; after the house and cd files
 python -I scripts/build_power.py Party_divisions_of_United_States_Congresses.wiki List_of_justices_of_the_Supreme_Court_of_the_United_States.wiki Political_party_strength_in_U.S._states.wiki .   # data/power.json (wikitext via action=raw; presidents.json first)
 python -I -X utf8 scripts/build_ces.py <dl>/dl_ces/cumulative_2006-2025.dta .   # data/ces.json; before build_swing

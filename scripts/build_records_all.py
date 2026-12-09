@@ -1148,7 +1148,7 @@ state_person = collections.defaultdict(lambda: collections.defaultdict(lambda: {
 closest_races = []
 single_cands = []
 
-def add_entry(pid, disp, party, votes, total, won, year, office, state_po, race_label, is_unopp=False, is_pres_state=False):
+def add_entry(pid, disp, party, votes, total, won, year, office, state_po, race_label, is_unopp=False, is_pres_state=False, opp=""):
     if not pid or votes <= 0:
         return
     # Per-state vote credit
@@ -1169,6 +1169,7 @@ def add_entry(pid, disp, party, votes, total, won, year, office, state_po, race_
             "pv": 0, "tv": 0, "c_pv": 0, "c_tv": 0,
             "runs": 0, "wins": 0, "c_runs": 0,
             "offs": collections.Counter(), "yrs": [], "states": collections.Counter(),
+            "races": [],
         }
         persons[pid] = p
     # Prefer cleaner / fuller display name without middle initial clutter if famous, else longest clean name
@@ -1190,6 +1191,7 @@ def add_entry(pid, disp, party, votes, total, won, year, office, state_po, race_
     p["yrs"].append(year)
     if state_po in STATES:
         p["states"][state_po] += 1
+    p["races"].append([year, office, state_po, race_label, party, int(votes), int(total), 1 if won else 0, opp])
 
     single_cands.append({
         "n": p["n"], "pid": pid, "y": year, "o": office, "st": state_po, "rl": race_label,
@@ -1236,8 +1238,11 @@ for f in sorted(glob.glob(os.path.join(SITE, "data", "studio", "[0-9]*.json"))):
             continue
         pid, disp = canonicalize_person(raw_n, "US", y, "P", pnorm(c["p"]))
         won = (raw_n == win_name)
-        add_entry(pid, disp, pnorm(c["p"]), c["pv"], tpv, won, y, "P", "US", f"{y} President")
-        full_cands.append((disp, pnorm(c["p"]), c["pv"], won))
+        full_cands.append((disp, pnorm(c["p"]), c["pv"], won, pid))
+
+    for disp, cp, cv, won, pid in full_cands:
+        top_opp = next((x[0] for x in sorted(full_cands, key=lambda z: -z[2]) if x[4] != pid), "")
+        add_entry(pid, disp, cp, cv, tpv, won, y, "P", "US", f"{y} President", opp=top_opp)
 
     # Closest Presidential popular vote (1824+)
     if y >= 1824 and len(full_cands) >= 2 and tpv > 0:
@@ -1248,8 +1253,8 @@ for f in sorted(glob.glob(os.path.join(SITE, "data", "studio", "[0-9]*.json"))):
             gap_v = w[2] - ru[2]
             closest_races.append({
                 "y": y, "o": "P", "st": "US", "rl": f"{y} President",
-                "w": w[0], "wp": w[1], "wv": w[2],
-                "r": ru[0], "rp": ru[1], "rv": ru[2],
+                "w": w[0], "wp": w[1], "wv": w[2], "wpid": w[4],
+                "r": ru[0], "rp": ru[1], "rv": ru[2], "rpid": ru[4],
                 "t": tpv, "gv": gap_v, "gp": round(gap_v / tpv, 6),
             })
 
@@ -1307,20 +1312,23 @@ for off_code, fname, off_label in [("S", "senate.json", "Senate"), ("G", "gov.js
             win_c = sc[0]
             is_unopp = (len(sc) == 1) or (sc[1][2] == 0)
             rl = f"{y} {st} {off_label}{' (special)' if sp else ''}{' runoff' if fin['ro'] else ''}"
+            sc_pids = []
             for idx, (nm, pt, v) in enumerate(sc):
                 if v <= 0:
+                    sc_pids.append((None, nm))
                     continue
                 pid, disp = canonicalize_person(nm, st, y, off_code, pnorm(pt))
+                sc_pids.append((pid, disp))
+                top_opp = sc[1][0] if idx == 0 and len(sc) > 1 else (sc[0][0] if idx > 0 else "")
                 if pid:
-                    add_entry(pid, disp, pnorm(pt), int(v), int(tot), idx == 0, y, off_code, st, rl, is_unopp=is_unopp)
+                    add_entry(pid, disp, pnorm(pt), int(v), int(tot), idx == 0, y, off_code, st, rl, is_unopp=is_unopp, opp=top_opp)
             # Closest race (require >=2 candidates and non-trivial total votes)
             if len(sc) >= 2 and sc[1][2] > 0 and tot >= 1000:
                 gap_v = sc[0][2] - sc[1][2]
-                # Skip bogus Solid South primary entries only? No, keep real contested races!
                 closest_races.append({
                     "y": y, "o": off_code, "st": st, "rl": rl,
-                    "w": sc[0][0], "wp": pnorm(sc[0][1]), "wv": int(sc[0][2]),
-                    "r": sc[1][0], "rp": pnorm(sc[1][1]), "rv": int(sc[1][2]),
+                    "w": sc[0][0], "wp": pnorm(sc[0][1]), "wv": int(sc[0][2]), "wpid": sc_pids[0][0] or "",
+                    "r": sc[1][0], "rp": pnorm(sc[1][1]), "rv": int(sc[1][2]), "rpid": sc_pids[1][0] or "",
                     "t": int(tot), "gv": int(gap_v), "gp": round(gap_v / tot, 6),
                 })
 
@@ -1350,41 +1358,108 @@ for y in range(1788, 2025, 2):
         win_idx = v.get("win", 0)
         is_unopp = (n_seats > 1) or (len(cands) == 1) or (cands[0][2] / tot >= 0.95)
         rl = f"{y} {d_label} House"
+        c_pids = []
         for idx, (nm, pt, cv) in enumerate(cands):
             if cv <= 0:
+                c_pids.append(None)
                 continue
             pid, disp = canonicalize_person(nm, st, y, "H", pnorm(pt))
+            c_pids.append(pid)
             if pid:
                 is_w = (idx < n_seats) if n_seats > 1 else (idx == win_idx)
-                add_entry(pid, disp, pnorm(pt), int(cv), int(tot), is_w, y, "H", st, rl, is_unopp=is_unopp)
+                top_opp = cands[1][0] if idx == 0 and len(cands) > 1 else (cands[0][0] if idx > 0 else "")
+                top_opp = re.sub(r"\s*[#*]+\s*", " ", top_opp).strip()
+                add_entry(pid, disp, pnorm(pt), int(cv), int(tot), is_w, y, "H", st, rl, is_unopp=is_unopp, opp=top_opp)
         if n_seats == 1 and len(cands) >= 2 and tot >= 5000:
             w = cands[win_idx]
-            others = sorted([c for i, c in enumerate(cands) if i != win_idx], key=lambda x: -x[2])
-            if others and others[0][2] > 0:
-                ru = others[0]
+            others = sorted([(i, c) for i, c in enumerate(cands) if i != win_idx], key=lambda x: -x[1][2])
+            if others and others[0][1][2] > 0:
+                ru_i, ru = others[0]
                 gap_v = w[2] - ru[2]
                 if gap_v == 0 and y == 1944 and st == "MN" and dist_n == "6":
                     continue  # Known Tamas source typo (Knutson won MN-6 by >25k votes)
                 closest_races.append({
                     "y": y, "o": "H", "st": st, "rl": rl,
-                    "w": re.sub(r"\s*[#*]+\s*", " ", w[0]).strip(), "wp": pnorm(w[1]), "wv": int(w[2]),
-                    "r": re.sub(r"\s*[#*]+\s*", " ", ru[0]).strip(), "rp": pnorm(ru[1]), "rv": int(ru[2]),
+                    "w": re.sub(r"\s*[#*]+\s*", " ", w[0]).strip(), "wp": pnorm(w[1]), "wv": int(w[2]), "wpid": c_pids[win_idx] or "",
+                    "r": re.sub(r"\s*[#*]+\s*", " ", ru[0]).strip(), "rp": pnorm(ru[1]), "rv": int(ru[2]), "rpid": c_pids[ru_i] or "",
                     "t": int(tot), "gv": int(gap_v), "gp": round(gap_v / tot, 6),
                 })
 
 
+# ---------------- 5. STATEWIDE EXECUTIVE RACES (AG, SoS, Treasurer, Lt Gov, Auditor, etc.) ----------------
+SW_LABELS = {
+    "AG": "AG", "SOS": "SoS", "TR": "Treas", "LG": "Lt Gov", "AUD": "Auditor",
+    "AGC": "Ag Comm", "INS": "Ins Comm", "LAB": "Labor", "SUP": "Supt",
+}
+sw_path = os.path.join(SITE, "data", "statewide_races.json")
+sw_count = 0
+if os.path.exists(sw_path):
+    sw_data = json.load(open(sw_path, encoding="utf-8"))
+    for r in sw_data.get("races", []):
+        y, st, oc = r["y"], r["st"], r["o"]
+        cands = r.get("c", [])
+        if not cands:
+            continue
+        tot = r.get("t") or sum(x[2] for x in cands)
+        if tot <= 100:
+            continue
+        sc = sorted(cands, key=lambda x: -x[2])
+        is_unopp = (len(sc) == 1) or (sc[1][2] == 0) or (sc[0][2] / tot >= 0.95)
+        olbl = SW_LABELS.get(oc, oc)
+        rl = f"{y} {st} {olbl}{' (special)' if r.get('sp') else ''}"
+        sc_pids = []
+        for idx, (nm, pt, v) in enumerate(sc):
+            if v <= 0:
+                sc_pids.append(None)
+                continue
+            pid, disp = canonicalize_person(nm, st, y, oc, pnorm(pt))
+            sc_pids.append(pid)
+            top_opp = sc[1][0] if idx == 0 and len(sc) > 1 else (sc[0][0] if idx > 0 else "")
+            if pid:
+                add_entry(pid, disp, pnorm(pt), int(v), int(tot), idx == 0, y, oc, st, rl, is_unopp=is_unopp, opp=top_opp)
+        if len(sc) >= 2 and sc[1][2] > 0 and tot >= 1000:
+            gap_v = sc[0][2] - sc[1][2]
+            closest_races.append({
+                "y": y, "o": oc, "st": st, "rl": rl,
+                "w": sc[0][0], "wp": pnorm(sc[0][1]), "wv": int(sc[0][2]), "wpid": sc_pids[0] or "",
+                "r": sc[1][0], "rp": pnorm(sc[1][1]), "rv": int(sc[1][2]), "rpid": sc_pids[1] or "",
+                "t": int(tot), "gv": int(gap_v), "gp": round(gap_v / tot, 6),
+            })
+        sw_count += 1
+print(f"Loaded {sw_count:,} statewide executive races into build_records_all.py")
+
+
 # ---------------- Build Final Compact Output ----------------
+ALL_OFF_NAMES = {
+    "P": "Pres", "S": "Sen", "G": "Gov", "H": "House",
+    "AG": "AG", "SOS": "SoS", "LG": "Lt Gov", "TR": "Treas",
+    "AUD": "Auditor", "AGC": "Ag Comm", "INS": "Ins Comm", "LAB": "Labor", "SUP": "Supt",
+}
+ALL_OFF_ORDER = ("P", "S", "G", "H", "AG", "SOS", "LG", "TR", "AUD", "AGC", "INS", "LAB", "SUP")
+SW_CODES = {"AG", "SOS", "LG", "TR", "AUD", "AGC", "INS", "LAB", "SUP"}
+
+def career_ladder(races):
+    """Chronological distinct office progression, e.g. 'AG → Gov' or 'SoS → Gov → AG → Gov'."""
+    sr = sorted(races, key=lambda x: (x[0], 0 if x[1] in SW_CODES else 1))
+    seq = []
+    for r in sr:
+        lbl = ALL_OFF_NAMES.get(r[1], r[1])
+        if not seq or seq[-1] != lbl:
+            seq.append(lbl)
+    return " → ".join(seq)
+
 def summarize_person(p):
     pty = p["p_cnt"].most_common(1)[0][0] if p["p_cnt"] else "I"
     yrs = sorted(set(p["yrs"]))
     yr_str = f"{yrs[0]}–{yrs[-1]}" if len(yrs) > 1 else str(yrs[0])
-    # Office summary e.g. "Pres (3)" or "Sen (5), Gov (1)"
-    off_names = {"P": "Pres", "S": "Sen", "G": "Gov", "H": "House"}
-    off_parts = [f"{off_names[k]} ({p['offs'][k]})" for k in ("P", "S", "G", "H") if p["offs"][k]]
+    off_parts = [f"{ALL_OFF_NAMES[k]} ({p['offs'][k]})" for k in ALL_OFF_ORDER if p["offs"][k]]
     st_top = p["states"].most_common(1)[0][0] if p["states"] else "US"
     if p["offs"]["P"]:
         st_top = "US"
+    distinct_offs = len([k for k in ALL_OFF_ORDER if p["offs"][k]])
+    has_sw = 1 if any(p["offs"][k] for k in SW_CODES) else 0
     return {
+        "pid": p["id"],
         "n": p["n"],
         "p": pty,
         "st": st_top,
@@ -1398,6 +1473,9 @@ def summarize_person(p):
         "wins": p["wins"],
         "cruns": p["c_runs"],
         "hasP": 1 if p["offs"]["P"] else 0,
+        "hasSW": has_sw,
+        "doffs": distinct_offs,
+        "ladder": career_ladder(p["races"]),
         "offs": ", ".join(off_parts),
         "span": yr_str,
     }
@@ -1446,6 +1524,7 @@ for grp in [
     [x for x in closest_sorted if x["o"] == "S"][:50],
     [x for x in closest_sorted if x["o"] == "G"][:50],
     [x for x in closest_sorted if x["o"] == "H"][:50],
+    [x for x in closest_sorted if x["o"] in SW_CODES][:50],
 ]:
     for x in grp:
         k = (x["y"], x["o"], x["rl"])
@@ -1454,7 +1533,7 @@ for grp in [
             closest_keep.append(x)
 closest_keep.sort(key=lambda x: (abs(x["gp"]), abs(x["gv"])))
 
-# 6. Biggest single-election vote totals (top 40 per office)
+# 6. Biggest single-election vote totals (top 50 per office)
 single_sorted = sorted(single_cands, key=lambda x: -x["v"])
 single_keep = []
 seen_sg = set()
@@ -1463,17 +1542,29 @@ for grp in [
     [x for x in single_sorted if x["o"] == "S"][:50],
     [x for x in single_sorted if x["o"] == "G"][:50],
     [x for x in single_sorted if x["o"] == "H"][:50],
+    [x for x in single_sorted if x["o"] in SW_CODES][:50],
 ]:
     for x in grp:
         k = (x["y"], x["o"], x["rl"], x["n"])
         if k not in seen_sg:
             seen_sg.add(k)
-            single_keep.append({k2: v2 for k2, v2 in x.items() if k2 != "pid"})
+            single_keep.append(dict(x))
 single_keep.sort(key=lambda x: -x["v"])
+
+# 6b. Biggest Career Climbers (politicians who ran across 2+ distinct offices, prioritizing 3+ or statewide->higher!)
+climbers_pool = [x for x in all_p if x["doffs"] >= 2 and x["wins"] >= 1]
+climbers_top = sorted(climbers_pool, key=lambda x: (-x["doffs"], -x["hasSW"], -x["pv"]))[:80]
+climbers_sw = sorted([x for x in climbers_pool if x["hasSW"]], key=lambda x: (-x["doffs"], -x["pv"]))[:80]
+climbers_keep = []
+seen_cb = set()
+for x in climbers_top + climbers_sw:
+    if x["pid"] not in seen_cb:
+        seen_cb.add(x["pid"])
+        climbers_keep.append(x)
+climbers_keep.sort(key=lambda x: (-x["doffs"], -x["pv"]))
 
 # 7. Most popular person by total votes in EACH state (all 50 states + DC)
 state_top = []
-off_names = {"P": "Pres", "S": "Sen", "G": "Gov", "H": "House"}
 for st_po, st_name in sorted(STATES.items(), key=lambda kv: kv[1]):
     sp_map = state_person.get(st_po, {})
     def top_list(field):
@@ -1483,10 +1574,10 @@ for st_po, st_name in sorted(STATES.items(), key=lambda kv: kv[1]):
             p = persons.get(pid)
             nm = p["n"] if p else pid.split(":")[-1]
             pty = p["p_cnt"].most_common(1)[0][0] if p and p["p_cnt"] else "I"
-            offs = ", ".join(f"{off_names[k]} ({rec['offs'][k]})" for k in ("P", "S", "G", "H") if rec["offs"][k] and (field == "all_v" or k != "P"))
+            offs = ", ".join(f"{ALL_OFF_NAMES[k]} ({rec['offs'][k]})" for k in ALL_OFF_ORDER if rec["offs"][k] and (field == "all_v" or k != "P"))
             yrs = sorted(set(rec["yrs"]))
             span = f"{yrs[0]}–{yrs[-1]}" if len(yrs) > 1 else str(yrs[0])
-            out.append({"n": nm, "p": pty, "v": votes, "offs": offs, "span": span})
+            out.append({"pid": pid, "n": nm, "p": pty, "v": votes, "offs": offs, "span": span})
         return out
     state_top.append({
         "ab": st_po,
@@ -1502,11 +1593,51 @@ out_obj = {
     "most_lost": most_lost,
     "closest": closest_keep,
     "single": single_keep,
+    "climbers": climbers_keep,
     "state_top": state_top,
+    "sw_count": sw_count,
 }
 out_path = os.path.join(SITE, "data", "records_all.json")
 json.dump(out_obj, open(out_path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
 print(f"Wrote {out_path} ({os.path.getsize(out_path) / 1024:.1f} KB)")
+
+# 8. Build searchable Politician Career & Advancement Index (data/politicians.json)
+# Include every pid referenced in records_all.json PLUS every politician who ran in 2+ races,
+# won any statewide/federal executive/Senate/Governor race, or received >= 200,000 lifetime votes.
+ref_pids = set()
+for lst in (life_votes, life_pct, most_wins, most_lost, climbers_keep):
+    for x in lst: ref_pids.add(x["pid"])
+for x in single_keep:
+    if x.get("pid"): ref_pids.add(x["pid"])
+for x in closest_keep:
+    if x.get("wpid"): ref_pids.add(x["wpid"])
+    if x.get("rpid"): ref_pids.add(x["rpid"])
+for s in state_top:
+    for c in s["all"] + s["loc"]:
+        if c.get("pid"): ref_pids.add(c["pid"])
+
+pol_index = {}
+for pid, p in persons.items():
+    has_big_win = p["wins"] >= 1 and any(p["offs"][k] for k in {"P", "S", "G"} | SW_CODES)
+    distinct_offs = len([k for k in ALL_OFF_ORDER if p["offs"][k]])
+    if pid in ref_pids or has_big_win or distinct_offs >= 2 or (p["runs"] >= 2 and p["pv"] >= 100000) or p["pv"] >= 250000:
+        pty = p["p_cnt"].most_common(1)[0][0] if p["p_cnt"] else "I"
+        st_top = "US" if p["offs"]["P"] else (p["states"].most_common(1)[0][0] if p["states"] else "US")
+        races_sorted = sorted(p["races"], key=lambda r: (r[0], 0 if r[1] in SW_CODES else (1 if r[1] == "H" else 2)))
+        pol_index[pid] = {
+            "n": p["n"],
+            "p": pty,
+            "st": st_top,
+            "pv": p["pv"],
+            "tv": p["tv"],
+            "w": p["wins"],
+            "r": p["runs"],
+            "l": career_ladder(races_sorted),
+            "g": races_sorted,
+        }
+pol_path = os.path.join(SITE, "data", "politicians.json")
+json.dump(pol_index, open(pol_path, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
+print(f"Wrote {pol_path} ({len(pol_index):,} politicians, {os.path.getsize(pol_path) / 1024:.1f} KB)")
 
 print("\n=== TOP 15 LIFETIME VOTES (ALL OFFICES) ===")
 for i, x in enumerate(life_votes[:15], 1):

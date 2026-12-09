@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Winners &amp; Losers — U.S. election records</title>
-<meta name="description" content="Records across U.S. presidential, Senate, governor, and House elections: lifetime votes, lifetime vote share, closest elections, and the most popular candidate by total votes in every state.">
+<meta name="description" content="Records across U.S. presidential, Senate, governor, House, and statewide executive elections (Attorney General, Secretary of State, Treasurer, Lt. Governor, Auditor): lifetime votes, politician career timelines, closest elections, and state leaders.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
 <style>
 :root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
@@ -16,33 +16,41 @@ header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
 .sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
 .sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
 h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
-.sub{color:var(--muted);font-size:13px;max-width:900px}
-.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
+.sub{color:var(--muted);font-size:13px;max-width:940px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px 48px}
 h2.sec{font-size:17px;margin:22px 0 4px}
 .secnote{color:var(--muted);font-size:12.5px;margin-bottom:8px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
 .card h3{font-size:14px;margin:0}
 .card .ds{color:var(--muted);font-size:12px;margin:1px 0 6px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:2px 0 6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;margin:2px 0 6px;flex-wrap:wrap}
 .seg button{border:0;background:var(--panel);font:inherit;font-size:11.5px;padding:2px 9px;cursor:pointer;color:var(--muted)}
 .seg button.on{background:var(--ink);color:#fff}
-.modebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.modebar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .seg.big{margin:0}
 .seg.big button{font-size:13px;padding:5px 13px;font-weight:600}
+.polsearch{position:relative;min-width:260px;flex:0 1 320px}
+.polsearch input{width:100%;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:7px;padding:6px 10px;background:#fff}
+.polsugg{position:absolute;top:100%;left:0;right:0;margin-top:3px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 26px rgba(0,0,0,.13);z-index:40;max-height:320px;overflow-y:auto;display:none}
+.polsugg.open{display:block}
+.polsugg button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid #f1efea;background:none;padding:7px 10px;cursor:pointer;font:inherit;font-size:12.5px}
+.polsugg button:hover{background:#f5f4f0}
+.polsugg small{color:var(--muted);display:block;font-size:11px}
 .row{display:grid;grid-template-columns:22px 1fr 150px;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid #f1efea;font-size:13px}
 .row .rk{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
 .row .nm small{color:var(--muted);margin-left:5px}
 .row .val{position:relative;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;z-index:0}
 .row .val i{position:absolute;right:0;top:2px;bottom:2px;border-radius:3px;z-index:-1;opacity:.18}
-.tag{font-size:10px;border-radius:4px;padding:0 4px;margin-left:5px;font-weight:600;vertical-align:1px}
+.tag{font-size:10px;border-radius:4px;padding:0 4px;margin-left:5px;font-weight:600;vertical-align:1px;display:inline-block}
 .tag.w{background:#e3efe3;color:#2b6b2b}.tag.l{background:#f2e6e4;color:#8a3a30}.tag.p{background:#ece9f5;color:#5a4a90}
-.tag.oP{background:#fbf2dc;color:#8a6200}.tag.oS{background:#e8eff8;color:#174f97}.tag.oG{background:#f1eaf7;color:#5b2d8c}.tag.oH{background:#e7f3ec;color:#1e6b43}
+.tag.oP{background:#fbf2dc;color:#8a6200}.tag.oS{background:#e8eff8;color:#174f97}.tag.oG{background:#f1eaf7;color:#5b2d8c}.tag.oH{background:#e7f3ec;color:#1e6b43}.tag.oSW{background:#fcefe6;color:#9b4512}
 .more{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:4px 0 0;text-decoration:underline}
 .about{margin-top:18px;font-size:12.5px;color:#3d4048}
 .stcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
 .stctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 10px}
-.stctl input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:#fff;min-width:210px}
+.stctl input,.stctl select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:#fff}
+.stctl input{min-width:210px}
 .sttbl{width:100%;border-collapse:collapse;font-size:13px}
 .sttbl th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);padding:5px 6px;white-space:nowrap}
 .sttbl td{padding:6px 6px;border-bottom:1px solid #f1efea;vertical-align:top}
@@ -51,6 +59,26 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 .st-ru{font-size:12px;color:var(--muted);line-height:1.35}
 .barwrap{position:relative;display:inline-block;min-width:110px;text-align:right;padding:1px 4px;z-index:0}
 .barwrap i{position:absolute;right:0;top:1px;bottom:1px;border-radius:3px;z-index:-1;opacity:.18}
+.plink{cursor:pointer;text-decoration:none;border-bottom:1px dotted rgba(29,31,36,.32)}
+.plink:hover{color:var(--dem);border-bottom-color:var(--dem)}
+/* Politician Career Modal */
+.pmask{position:fixed;inset:0;background:rgba(15,18,24,.52);z-index:100;display:none;align-items:center;justify-content:center;padding:18px}
+.pmask.open{display:flex}
+.pmodal{background:var(--panel);border-radius:12px;max-width:860px;width:100%;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.28);overflow:hidden}
+.pmhead{padding:16px 20px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pmhead h2{margin:0;font-size:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pmclose{border:1px solid var(--line);background:var(--panel);border-radius:7px;width:32px;height:32px;font-size:18px;line-height:1;cursor:pointer;color:var(--muted);flex:none}
+.pmclose:hover{color:var(--ink);border-color:var(--ink)}
+.pmbody{padding:14px 20px 20px;overflow-y:auto}
+.pmstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
+.pmstat{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.pmstat small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em}
+.pmstat b{font-size:17px;font-variant-numeric:tabular-nums}
+.ladder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 14px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.lstep{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid var(--line)}
+.larr{color:var(--muted);font-weight:700;font-size:13px}
+.swscroll{max-height:520px;overflow-y:auto;border-top:1px solid var(--line)}
+@media(max-width:640px){.cards{grid-template-columns:1fr}.row{grid-template-columns:20px 1fr 115px}}
 </style>
 </head>
 <body>
@@ -61,21 +89,43 @@ h2.sec{font-size:17px;margin:22px 0 4px}
   <div class="modebar">
     <span class="seg big" id="mode">
       <button data-m="pres" class="on">Presidential only</button>
-      <button data-m="all">All elections (Pres · Sen · Gov · House)</button>
+      <button data-m="all">All elections (Pres · Sen · Gov · House · Statewide)</button>
     </span>
+    <div class="polsearch" id="polSearchBox" style="display:none">
+      <input type="search" id="polSearchInput" placeholder="Search any politician's career timeline…" autocomplete="off">
+      <div class="polsugg" id="polSugg"></div>
+    </div>
   </div>
 </header>
 <div class="wrap" id="main"></div>
+
+<div class="pmask" id="pmask" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <div class="pmodal">
+    <div class="pmhead">
+      <div><h2 id="pmTitle"></h2><div id="pmSub" style="color:var(--muted);font-size:12.5px;margin-top:2px"></div></div>
+      <button class="pmclose" id="pmClose" aria-label="Close">×</button>
+    </div>
+    <div class="pmbody" id="pmBody"></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261219k";
+const DV = "?v=20261220a";
 const fmt = d3.format(","), pct = d3.format(".1%"), pct2 = d3.format(".2%"), pct4 = x => (x * 100).toFixed(x < 0.001 ? 4 : x < 0.01 ? 3 : 2) + "%";
+const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PCOL = {Republican: "#d03f3a", Democratic: "#2f6db5", R: "#d03f3a", D: "#2f6db5", I: "#7b4fa6", L: "#b8860b", Whig: "#d08a1e", Federalist: "#7a5c99", "Democratic-Republican": "#2b8a7e", "National Republican": "#c06a3a"};
 const col = p => PCOL[p] || (/Democrat/.test(p || "") ? "#2f6db5" : /Republican/.test(p || "") ? "#d03f3a" : "#8d8a83");
-const ONAME = {P: "Pres", S: "Sen", G: "Gov", H: "House"};
+const ONAME = {P: "Pres", S: "Sen", G: "Gov", H: "House", AG: "AG", SOS: "SoS", LG: "Lt Gov", TR: "Treas", AUD: "Auditor", AGC: "Ag Comm", INS: "Ins Comm", LAB: "Labor", SUP: "Supt"};
+const SW_SET = new Set(["AG", "SOS", "LG", "TR", "AUD", "AGC", "INS", "LAB", "SUP"]);
 const main = d3.select("#main");
-function section(title, note, grid = true) { main.append("h2").attr("class", "sec").text(title); if (note) main.append("div").attr("class", "secnote").html(note); return grid ? main.append("div").attr("class", "cards") : main.append("div"); }
-// A ranked list: rows {label, sub, value, text, color, tags}; filters: [[name, fn]]
+
+function section(title, note, grid = true) {
+  main.append("h2").attr("class", "sec").text(title);
+  if (note) main.append("div").attr("class", "secnote").html(note);
+  return grid ? main.append("div").attr("class", "cards") : main.append("div");
+}
+
 function ranked(box, title, desc, rows, opt = {}) {
   const card = box.append("div").attr("class", "card");
   card.append("h3").text(title); if (desc) card.append("div").attr("class", "ds").html(desc);
@@ -95,16 +145,131 @@ function ranked(box, title, desc, rows, opt = {}) {
   more.on("click", () => { all = !all; draw(); });
   draw();
 }
+
 const WL = c => c.won ? '<span class="tag w">won</span>' : '<span class="tag l">lost</span>';
 const WLF = [["All", () => true], ["Winners", r => r.c.won], ["Losers", r => !r.c.won]];
-const OTAG = o => `<span class="tag o${o}">${ONAME[o] || o}</span>`;
+const OTAG = o => `<span class="tag ${SW_SET.has(o) ? "oSW" : "o" + o}">${ONAME[o] || o}</span>`;
+const plink = (name, pid) => `<span class="plink" data-pid="${esc(pid || "")}" title="View career timeline">${esc(name)}</span>`;
 
-let R_PRES = null, R_ALL = null, MODE = location.hash === "#all" ? "all" : "pres";
+let R_PRES = null, R_ALL = null, POL = null, POL_P = null, SW = null, SW_P = null;
+let MODE = location.hash === "#all" ? "all" : "pres";
+
+function loadPol() {
+  if (!POL_P) POL_P = d3.json("data/politicians.json" + DV).then(d => { POL = d; return d; });
+  return POL_P;
+}
+function loadSW() {
+  if (!SW_P) SW_P = d3.json("data/statewide_races.json" + DV).then(d => { SW = d; return d; });
+  return SW_P;
+}
+
+/* ---------- Politician Career & Advancement Modal ---------- */
+const pmask = document.getElementById("pmask");
+const pmTitle = document.getElementById("pmTitle");
+const pmSub = document.getElementById("pmSub");
+const pmBody = document.getElementById("pmBody");
+
+function closeModal() { pmask.classList.remove("open"); }
+document.getElementById("pmClose").onclick = closeModal;
+pmask.addEventListener("click", e => { if (e.target === pmask) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+async function openPolitician(pid, fallbackName) {
+  pmTitle.textContent = fallbackName || "Loading career…";
+  pmSub.textContent = "";
+  pmBody.innerHTML = '<div style="color:var(--muted);padding:12px 0">Loading career timeline…</div>';
+  pmask.classList.add("open");
+  const idx = await loadPol();
+  let p = idx[pid];
+  if (!p && fallbackName) {
+    const fl = fallbackName.toLowerCase();
+    const hit = Object.entries(idx).find(([, v]) => v.n.toLowerCase() === fl);
+    if (hit) p = hit[1];
+  }
+  if (!p) {
+    pmTitle.textContent = fallbackName || "Politician not found";
+    pmBody.innerHTML = '<div style="color:var(--muted)">No multi-race career timeline recorded for this candidate.</div>';
+    return;
+  }
+  const c = col(p.p);
+  pmTitle.innerHTML = `<span class="chip" style="background:${c};width:12px;height:12px;border-radius:3px"></span>${esc(p.n)} <span class="tag" style="background:${c};color:#fff;font-size:11px;padding:1px 6px">${esc(p.p)}</span>`;
+  const yrs = p.g.map(r => r[0]);
+  const span = yrs.length > 1 ? `${yrs[0]}–${yrs[yrs.length - 1]}` : (yrs[0] || "");
+  pmSub.textContent = `${p.st === "US" ? "National / Multi-office" : p.st} · Active in tracked elections: ${span}`;
+
+  const avgSh = p.tv > 0 ? p.pv / p.tv : 0;
+  const steps = (p.l || "").split(" → ").filter(Boolean);
+  const ladderHtml = steps.length
+    ? `<div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px">Career progression (${steps.length} stage${steps.length > 1 ? "s" : ""})</div>
+       <div class="ladder">${steps.map((s, i) => `${i ? '<span class="larr">→</span>' : ''}<span class="lstep">${esc(s)}</span>`).join("")}</div>`
+    : "";
+
+  const rowsHtml = p.g.map(r => {
+    const [y, o, st, rl, pty, v, t, won, opp] = r;
+    const sh = t > 0 ? v / t : 0;
+    return `<tr>
+      <td><b>${y}</b></td>
+      <td>${OTAG(o)}</td>
+      <td><b>${esc(rl)}</b></td>
+      <td>${won ? '<span class="tag w">won</span>' : '<span class="tag l">lost</span>'}</td>
+      <td class="n">${fmt(v)}</td>
+      <td class="n"><span class="barwrap" style="min-width:74px"><i style="width:${Math.min(100, sh * 100)}%;background:${col(pty)}"></i>${t > 0 ? pct(sh) : "—"}</span></td>
+      <td style="color:var(--muted);font-size:12px">${opp ? esc(opp) : "Unopposed / N/A"}</td>
+    </tr>`;
+  }).join("");
+
+  pmBody.innerHTML = `
+    <div class="pmstats">
+      <div class="pmstat"><small>Lifetime Votes</small><b>${fmt(p.pv)}</b></div>
+      <div class="pmstat"><small>Record (W–L)</small><b>${p.w}–${p.r - p.w}</b></div>
+      <div class="pmstat"><small>Career Vote Share</small><b>${avgSh ? pct(avgSh) : "—"}</b></div>
+      <div class="pmstat"><small>Tracked Races</small><b>${p.r}</b></div>
+    </div>
+    ${ladderHtml}
+    <table class="sttbl">
+      <thead><tr><th>Year</th><th>Office</th><th>Election</th><th>Result</th><th style="text-align:right">Votes</th><th style="text-align:right">Share</th><th>Top Opponent</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
+}
+
+// Delegate clicks on any .plink anywhere on the page
+document.addEventListener("click", e => {
+  const el = e.target.closest(".plink");
+  if (!el) return;
+  openPolitician(el.dataset.pid, el.textContent);
+});
+
+// Politician Search autocomplete in header
+const psInput = document.getElementById("polSearchInput");
+const psSugg = document.getElementById("polSugg");
+let psList = null;
+psInput.addEventListener("focus", () => {
+  loadPol().then(d => {
+    if (!psList) psList = Object.entries(d).map(([pid, v]) => ({pid, n: v.n, nl: v.n.toLowerCase(), p: v.p, st: v.st, pv: v.pv, l: v.l})).sort((a, b) => b.pv - a.pv);
+  });
+});
+psInput.addEventListener("input", () => {
+  const q = psInput.value.trim().toLowerCase();
+  if (!q || !psList) { psSugg.classList.remove("open"); return; }
+  const hits = psList.filter(x => x.nl.includes(q)).slice(0, 14);
+  if (!hits.length) { psSugg.classList.remove("open"); return; }
+  psSugg.innerHTML = hits.map(x => `<button data-pid="${esc(x.pid)}"><span><span class="chip" style="background:${col(x.p)}"></span><b>${esc(x.n)}</b> (${esc(x.p)}, ${esc(x.st)})<small>${esc(x.l)}</small></span><span style="font-variant-numeric:tabular-nums;color:var(--muted)">${fmt(x.pv)}</span></button>`).join("");
+  psSugg.classList.add("open");
+});
+psSugg.addEventListener("click", e => {
+  const b = e.target.closest("button[data-pid]");
+  if (!b) return;
+  psSugg.classList.remove("open");
+  psInput.value = "";
+  openPolitician(b.dataset.pid);
+});
+document.addEventListener("click", e => { if (!e.target.closest("#polSearchBox")) psSugg.classList.remove("open"); });
 
 function renderPres(R) {
   main.html("");
+  document.getElementById("polSearchBox").style.display = "none";
   d3.select("#sub").text("Records from every presidential election, 1788–2024: the biggest vote totals and landslides, the closest losses, and the states that pick winners, cast the most votes and produce presidents.");
-  const C = R.c, row = (c, value, text) => ({c, label: c.n, sub: `${c.y} · ${c.p || "—"}`, value, text, color: col(c.p), tags: WL(c)});
+  const C = R.c, row = (c, value, text) => ({c, label: esc(c.n), sub: `${c.y} · ${c.p || "—"}`, value, text, color: col(c.p), tags: WL(c)});
   let box = section("Candidates", "Each candidacy in one election. Popular-vote shares count from 1824, when most states first chose electors by popular vote; before then few states held a popular vote.");
   ranked(box, "Most popular votes", "", C.filter(c => c.pv).sort((a, b) => b.pv - a.pv).map(c => row(c, c.pv, fmt(c.pv))), {filters: WLF});
   ranked(box, "Highest share of the popular vote", "Share of all votes cast for president, 1824 on.", C.filter(c => c.sh && c.y >= 1824).sort((a, b) => b.sh - a.sh).map(c => row(c, c.sh, pct(c.sh))), {filters: WLF});
@@ -118,14 +283,14 @@ function renderPres(R) {
   ranked(box, "Closest popular votes", "Winner's popular-vote margin over the runner-up, as a share of all votes (negative: the winner got fewer votes).", close.sort((a, b) => Math.abs(a.gap) - Math.abs(b.gap)).map(x => ({...row(x.c, x.gap, (x.gap >= 0 ? "+" : "−") + pct2(Math.abs(x.gap))), sub: `${x.c.y} · over ${x.r.n}`})));
 
   box = section("Careers", "Every run for president added up (popular votes from candidacies with a full count).");
-  const K = R.careers, krow = (k, value, text) => ({label: k.n, sub: `${k.runs} run${k.runs > 1 ? "s" : ""}: ${k.yrs.join(", ")}`, value, text, color: k.pres ? "#5a4a90" : "#8d8a83", tags: k.pres ? '<span class="tag p">president</span>' : ""});
+  const K = R.careers, krow = (k, value, text) => ({label: esc(k.n), sub: `${k.runs} run${k.runs > 1 ? "s" : ""}: ${k.yrs.join(", ")}`, value, text, color: k.pres ? "#5a4a90" : "#8d8a83", tags: k.pres ? '<span class="tag p">president</span>' : ""});
   ranked(box, "Most popular votes, all runs", "", K.filter(k => k.pv).sort((a, b) => b.pv - a.pv).map(k => krow(k, k.pv, fmt(k.pv))));
   ranked(box, "Most electoral votes, all runs", "", K.slice().sort((a, b) => b.ev - a.ev).map(k => krow(k, k.ev, fmt(k.ev))));
   ranked(box, "Most votes without ever being president", "", K.filter(k => !k.pres && k.pv).sort((a, b) => b.pv - a.pv).map(k => krow(k, k.pv, fmt(k.pv))));
   ranked(box, "Most runs", "As a major candidate or one who won electoral votes.", K.slice().sort((a, b) => b.runs - a.runs || b.wins - a.wins).map(k => ({...krow(k, k.runs, `${k.runs} (won ${k.wins})`)})));
 
   box = section("States", "Every election each state took part in (states only from the year they first voted; D.C. from 1964). Maine's and Nebraska's statewide winner is counted.");
-  const S = R.states, srow = (s, value, text, sub) => ({label: s.n, sub, value, text, color: "#22365e"});
+  const S = R.states, srow = (s, value, text, sub) => ({label: esc(s.n), sub, value, text, color: "#22365e"});
   ranked(box, "Picked the winner most often", "Share of elections in which the state voted for the candidate who became president.", S.slice().sort((a, b) => b.won / b.el - a.won / a.el || b.el - a.el).map(s => srow(s, s.won / s.el, pct(s.won / s.el), `${s.won} of ${s.el} · last missed ${s.miss.length ? s.miss[s.miss.length - 1] : "never"}`)));
   ranked(box, "Picked the winner most times", "", S.slice().sort((a, b) => b.won - a.won).map(s => srow(s, s.won, s.won, `of ${s.el} elections`)));
   ranked(box, "Longest current streak picking the winner", "", S.filter(s => s.streak).sort((a, b) => b.streak - a.streak).map(s => srow(s, s.streak, s.streak, `longest ever ${s.lstreak}`)));
@@ -140,20 +305,32 @@ function renderPres(R) {
 
 function renderAll(A) {
   main.html("");
-  d3.select("#sub").text("Combined records across every tracked U.S. election: President (1788–2024), U.S. Senate (1914–2024), Governor (1914–2025), and U.S. House (1788–1824 & 1840–2024 exact-vote districts).");
+  document.getElementById("polSearchBox").style.display = "block";
+  loadPol(); // warm politician career index in background
+  d3.select("#sub").text(`Combined records across President (1788–2024), U.S. Senate (1914–2024), Governor (1914–2025), U.S. House (1788–2024 exact-vote districts), and ${fmt(A.sw_count || 0)} statewide executive races (Attorney General, Secretary of State, Lt. Governor, Treasurer, Auditor, and Commissioners). Click any politician to view how they advanced across offices.`);
 
   // 1. Lifetime Careers
-  let box = section("Lifetime careers", "Every tracked candidacy added up per person across President, Senate, Governor, and House (final round used where a runoff occurred).");
+  let box = section("Lifetime careers", "Every tracked candidacy added up per person across President, Senate, Governor, House, and Statewide executive offices. <b>Click any politician's name</b> to inspect their full career advancement timeline.");
   const lvRows = A.life_votes.map(x => ({
-    x, label: x.n, sub: `${x.offs}${x.st !== "US" ? " · " + x.st : ""} (${x.span})`,
+    x, label: plink(x.n, x.pid), sub: `${x.offs}${x.st !== "US" ? " · " + x.st : ""} (${x.span})`,
     value: x.pv, text: fmt(x.pv), color: col(x.p),
-    tags: x.hasP ? '<span class="tag oP">Pres</span>' : ""
+    tags: (x.hasP ? '<span class="tag oP">Pres</span>' : "") + (x.hasSW ? '<span class="tag oSW">Statewide</span>' : "")
   }));
   ranked(box, "Most votes lifetime", "Total votes received across all offices in a career.", lvRows, {
-    filters: [["All candidates", () => true], ["Non-presidential only", r => !r.x.hasP]]
+    filters: [["All candidates", () => true], ["Non-presidential only", r => !r.x.hasP], ["Includes Statewide office", r => !!r.x.hasSW]]
   });
 
-  // Lifetime % card: dynamically pick contested share (csh) vs all-races share (sh) based on filter
+  // Career Climbers card!
+  const cbRows = (A.climbers || []).map(x => ({
+    x, label: plink(x.n, x.pid), sub: `${x.ladder}${x.st !== "US" ? " · " + x.st : ""} (${x.span})`,
+    value: x.pv, text: `${x.doffs} offices · ${fmt(x.pv)}`, color: col(x.p),
+    tags: x.hasP ? '<span class="tag oP">Pres</span>' : (x.hasSW ? '<span class="tag oSW">Statewide</span>' : "")
+  }));
+  ranked(box, "Biggest career climbers", "Politicians who advanced across the most distinct offices. Click any name to see every rung on their ladder.", cbRows, {
+    filters: [["All climbers", () => true], ["Incl. Statewide (AG/SoS/LG/Treas)", r => !!r.x.hasSW], ["Reached President", r => !!r.x.hasP]]
+  });
+
+  // Lifetime % card
   const lpCard = box.append("div").attr("class", "card");
   lpCard.append("h3").text("Highest lifetime vote %");
   lpCard.append("div").attr("class", "ds").text("Career aggregate vote share (sum of votes received ÷ sum of total votes cast across races). Contested filters drop unopposed (>95%) races.");
@@ -170,52 +347,52 @@ function renderAll(A) {
     const [, pred, valFn, subFn] = lpFilters[lpFilt];
     const base = A.life_pct.filter(pred).sort((a, b) => valFn(b) - valFn(a));
     const rs = base.slice(0, lpAll ? 60 : 10);
-    lpList.html(rs.map((x, i) => `<div class="row"><span class="rk">${i + 1}</span><span class="nm">${x.n}<small>${subFn(x)}</small></span><span class="val"><i style="width:${valFn(x) * 100}%;background:${col(x.p)}"></i>${pct(valFn(x))}</span></div>`).join(""));
+    lpList.html(rs.map((x, i) => `<div class="row"><span class="rk">${i + 1}</span><span class="nm">${plink(x.n, x.pid)}<small>${subFn(x)}</small></span><span class="val"><i style="width:${valFn(x) * 100}%;background:${col(x.p)}"></i>${pct(valFn(x))}</span></div>`).join(""));
     lpMore.style("display", base.length > 10 ? null : "none").text(lpAll ? "Show fewer" : `Show more (${Math.min(60, base.length)})`);
   }
   lpMore.on("click", () => { lpAll = !lpAll; drawLP(); });
   drawLP();
 
   ranked(box, "Most career election wins", "Tracked general-election wins across all offices.", A.most_wins.map(x => ({
-    x, label: x.n, sub: `${x.offs}${x.st !== "US" ? " · " + x.st : ""} (${x.span})`,
+    x, label: plink(x.n, x.pid), sub: `${x.offs}${x.st !== "US" ? " · " + x.st : ""} (${x.span})`,
     value: x.wins, text: `${x.wins} of ${x.runs}`, color: col(x.p)
   })), {
-    filters: [["All", () => true], ["Senate & Gov", r => /(Sen|Gov)/.test(r.x.offs)], ["House", r => /House/.test(r.x.offs)]]
+    filters: [["All", () => true], ["Senate & Gov", r => /(Sen|Gov)/.test(r.x.offs)], ["Statewide", r => !!r.x.hasSW], ["House", r => /House/.test(r.x.offs)]]
   });
 
-  ranked(box, "Most lifetime votes without a win", "Candidates who never won any tracked federal or governor election.", A.most_lost.map(x => ({
-    x, label: x.n, sub: `${x.offs}${x.st !== "US" ? " · " + x.st : ""} (${x.span})`,
+  ranked(box, "Most lifetime votes without a win", "Candidates who never won any tracked federal, governor, or statewide election.", A.most_lost.map(x => ({
+    x, label: plink(x.n, x.pid), sub: `${x.offs}${x.st !== "US" ? " · " + x.st : ""} (${x.span})`,
     value: x.pv, text: fmt(x.pv), color: col(x.p)
   })), {
     filters: [["All", () => true], ["Non-presidential", r => !r.x.hasP]]
   });
 
   // 2. Closest & Biggest Single Elections
-  box = section("Closest & biggest single elections", "Winner's margin over runner-up as a share of all votes cast (closest elections require at least 5,000 total votes on House / 1,000 on statewide races).");
+  box = section("Closest & biggest single elections", "Winner's margin over runner-up as a share of all votes cast across President, Senate, Governor, House, and Statewide executive offices.");
   const clRows = A.closest.map(x => {
     const absG = Math.abs(x.gp);
     const sign = x.gp >= 0 ? "+" : "−";
     return {
-      x, label: `${x.rl}`,
-      sub: `${x.w} (${x.wp}) over ${x.r} (${x.rp}) · ${sign}${fmt(Math.abs(x.gv))} votes`,
+      x, label: `${esc(x.rl)}`,
+      sub: `${plink(x.w, x.wpid)} (${x.wp}) over ${plink(x.r, x.rpid)} (${x.rp}) · ${sign}${fmt(Math.abs(x.gv))} votes`,
       value: absG, bar: Math.max(0.05, 1 - Math.min(1, absG / 0.01)),
       text: `${sign}${pct4(absG)}`, color: col(x.wp), tags: OTAG(x.o)
     };
   });
   ranked(box, "Closest elections by %", "Sorted from razor-thin margins upward (negative on President = electoral winner lost popular vote).", clRows, {
-    filters: [["All", () => true], ["President", r => r.x.o === "P"], ["Senate", r => r.x.o === "S"], ["Governor", r => r.x.o === "G"], ["House", r => r.x.o === "H"]]
+    filters: [["All", () => true], ["President", r => r.x.o === "P"], ["Senate", r => r.x.o === "S"], ["Governor", r => r.x.o === "G"], ["Statewide", r => SW_SET.has(r.x.o)], ["House", r => r.x.o === "H"]]
   });
 
   const sgRows = A.single.map(x => ({
-    x, label: x.n, sub: `${x.rl}`,
+    x, label: plink(x.n, x.pid), sub: `${esc(x.rl)}`,
     value: x.v, text: fmt(x.v), color: col(x.p), tags: OTAG(x.o) + WL(x)
   }));
   ranked(box, "Most votes in a single election", "Single-race vote totals across all offices.", sgRows, {
-    filters: [["All", () => true], ["Senate", r => r.x.o === "S"], ["Governor", r => r.x.o === "G"], ["House", r => r.x.o === "H"]]
+    filters: [["All", () => true], ["Senate", r => r.x.o === "S"], ["Governor", r => r.x.o === "G"], ["Statewide", r => SW_SET.has(r.x.o)], ["House", r => r.x.o === "H"]]
   });
 
   // 3. Most Popular Person in Every State (All 50 States + D.C.)
-  const stWrap = section("Most popular person in every state", "Adding up all votes cast for each candidate inside that state across Governor (1914–2025), Senate (1914–2024), House (1788–1824 & 1840–2024), and President (1788–2024). Toggle off President to see each state's homegrown all-time vote leader.", false);
+  const stWrap = section("Most popular person in every state", "Adding up all votes cast for each candidate inside that state across Governor, Senate, House, Statewide executive offices (AG, SoS, Lt. Gov, Treasurer, Auditor, etc.), and President. Click any name for their career timeline.", false);
   const stCard = stWrap.append("div").attr("class", "stcard");
   const ctl = stCard.append("div").attr("class", "stctl");
   let stMode = "all", stSort = "az", stQ = "";
@@ -243,10 +420,10 @@ function renderAll(A) {
     stTbl.html(`<tr><th>State</th><th>#1 Most Popular Person</th><th>Offices in state</th><th style="text-align:right">Total votes</th><th>#2 &amp; #3 in state</th></tr>`
       + rows.map(s => {
         const top = s.list[0];
-        const ru = s.list.slice(1, 3).map((c, idx) => `#${idx + 2} <b>${c.n}</b> (${c.p}) ${fmt(c.v)}`).join(" · ");
+        const ru = s.list.slice(1, 3).map((c, idx) => `#${idx + 2} <b>${plink(c.n, c.pid)}</b> (${c.p}) ${fmt(c.v)}`).join(" · ");
         return `<tr>
           <td><b>${s.n}</b></td>
-          <td><span class="chip" style="background:${col(top.p)}"></span><b>${top.n}</b> <small style="color:var(--muted)">(${top.p})</small></td>
+          <td><span class="chip" style="background:${col(top.p)}"></span><b>${plink(top.n, top.pid)}</b> <small style="color:var(--muted)">(${top.p})</small></td>
           <td style="color:var(--muted);font-size:12px">${top.offs} · ${top.span}</td>
           <td class="n"><span class="barwrap"><i style="width:${top.v / mx * 100}%;background:${col(top.p)}"></i>${fmt(top.v)}</span></td>
           <td class="st-ru">${ru || "—"}</td>
@@ -255,7 +432,64 @@ function renderAll(A) {
   }
   drawStates();
 
-  main.append("div").attr("class", "about").html(`Sources &amp; method: combines this site's presidential data (1788–2024), U.S. Senate data (1914–2024), governor data (1914–2025), and exact-vote U.S. House data (1788–1824 MEAE, 1840–1974 Tamas / Clerk of the House &amp; Dubin, 1976–2024 MEDSL &amp; FEC). Candidates who ran across multiple offices are linked by normalized name and state/era disambiguation (keeping fathers and sons such as George H. W. / George W. Bush, Franklin D. Roosevelt Sr. / Jr., John Dingell Sr. / Jr., Albert Gore Sr. / Jr., Pat / Jerry Brown, and Bob Casey Sr. / Jr. separate). Where an election went to a runoff, only the final round counts toward lifetime vote totals. Unopposed and multi-member races are excluded from vote-weighted contested shares.`);
+  // 4. Statewide Executive Races Directory (AG, SoS, Lt. Gov, Treasurer, Auditor, Commissioners)
+  const swWrap = section("Statewide executive races", `Browse certified vote totals for ${fmt(A.sw_count || 0)} down-ballot statewide races (Attorney General, Secretary of State, Lieutenant Governor, Treasurer, Auditor/Comptroller, and Commissioners). Click any candidate to view their full career timeline.`, false);
+  const swCard = swWrap.append("div").attr("class", "stcard");
+  swCard.html('<div class="secnote">Loading statewide races…</div>');
+
+  loadSW().then(swData => {
+    swCard.html("");
+    let swOff = "ALL", swSt = "ALL", swQ = "", swLimit = 80;
+    const swCtl = swCard.append("div").attr("class", "stctl");
+    const offOpts = [["ALL", "All statewide"], ["AG", "Attorney General"], ["SOS", "Secretary of State"], ["LG", "Lt. Governor"], ["TR", "Treasurer"], ["AUD", "Auditor / Comptroller"], ["OTHER", "Comm. & Supt"]];
+    const oSeg = swCtl.append("span").attr("class", "seg");
+    oSeg.selectAll("button").data(offOpts).join("button").classed("on", d => d[0] === swOff).text(d => d[1])
+      .on("click", function (e, d) { swOff = d[0]; swLimit = 80; oSeg.selectAll("button").classed("on", x => x[0] === swOff); drawSW(); });
+    const sts = [...new Set(swData.races.map(r => r.st))].sort();
+    const stSel = swCtl.append("select").on("change", function () { swSt = this.value; swLimit = 80; drawSW(); });
+    stSel.html('<option value="ALL">All states</option>' + sts.map(s => `<option value="${s}">${s}</option>`).join(""));
+    swCtl.append("input").attr("type", "search").attr("placeholder", "Search candidate or year…").on("input", function () {
+      swQ = this.value.trim().toLowerCase(); swLimit = 80; drawSW();
+    });
+    const swInfo = swCard.append("div").attr("class", "secnote");
+    const swBox = swCard.append("div").attr("class", "swscroll");
+    const swTbl = swBox.append("table").attr("class", "sttbl");
+    const swMore = swCard.append("button").attr("class", "more");
+
+    const sortedRaces = swData.races.slice().sort((a, b) => b.y - a.y || a.st.localeCompare(b.st) || a.o.localeCompare(b.o));
+    const OTHER_SW = new Set(["AGC", "INS", "LAB", "SUP"]);
+
+    function drawSW() {
+      let rs = sortedRaces;
+      if (swOff === "OTHER") rs = rs.filter(r => OTHER_SW.has(r.o));
+      else if (swOff !== "ALL") rs = rs.filter(r => r.o === swOff);
+      if (swSt !== "ALL") rs = rs.filter(r => r.st === swSt);
+      if (swQ) rs = rs.filter(r => String(r.y).includes(swQ) || r.st.toLowerCase() === swQ || r.c.some(c => c[0].toLowerCase().includes(swQ)));
+      swInfo.text(`Showing ${Math.min(swLimit, rs.length).toLocaleString()} of ${rs.length.toLocaleString()} races`);
+      const show = rs.slice(0, swLimit);
+      swTbl.html(`<thead><tr><th>Year</th><th>State</th><th>Office</th><th>Winner</th><th style="text-align:right">Winner Votes</th><th>Runner-Up</th><th style="text-align:right">Margin</th><th style="text-align:right">Total Votes</th></tr></thead><tbody>`
+        + show.map(r => {
+          const w = r.c[0], ru = r.c[1];
+          const wp = r.t ? w[2] / r.t : 0;
+          const margin = ru ? (w[2] - ru[2]) / r.t : 1;
+          return `<tr>
+            <td><b>${r.y}</b></td>
+            <td><b>${r.st}</b></td>
+            <td>${OTAG(r.o)}</td>
+            <td><span class="chip" style="background:${col(w[1])}"></span><b>${plink(w[0], "")}</b> <small style="color:var(--muted)">(${w[1]})</small></td>
+            <td class="n">${fmt(w[2])} <small style="color:var(--muted);font-weight:400">(${pct(wp)})</small></td>
+            <td style="color:var(--muted)">${ru ? `${plink(ru[0], "")} (${ru[1]}) · ${fmt(ru[2])}` : "Unopposed"}</td>
+            <td class="n">${ru ? "+" + pct(margin) : "Unopp."}</td>
+            <td class="n">${fmt(r.t)}</td>
+          </tr>`;
+        }).join("") + `</tbody>`);
+      swMore.style("display", rs.length > swLimit ? null : "none").text(`Show more (${Math.min(rs.length, swLimit + 100)} of ${rs.length})`);
+    }
+    swMore.on("click", () => { swLimit += 100; drawSW(); });
+    drawSW();
+  });
+
+  main.append("div").attr("class", "about").html(`Sources &amp; method: combines this site's presidential data (1788–2024), U.S. Senate data (1914–2024), governor data (1914–2025), exact-vote U.S. House data (1788–1824 MEAE, 1840–1974 Tamas / Clerk of the House &amp; Dubin, 1976–2024 MEDSL &amp; FEC), and certified statewide executive general-election returns parsed from Wikipedia's U.S. state constitutional officer archives (Attorney General, Secretary of State, Lieutenant Governor, State Treasurer, Auditor/Comptroller, and Commissioners). Candidates who ran across multiple offices are linked by normalized name and state/era disambiguation. Where an election went to a runoff, only the final round counts toward lifetime vote totals.`);
 }
 
 async function drawMode() {

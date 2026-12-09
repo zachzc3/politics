@@ -1,6 +1,6 @@
 """American Shifts: how groups voted, estimated from county results and county populations (ecological inference).
 
-Usage: python -I scripts/build_shifts.py <nhgis_csv_dir> <relig_cty.json> <site>
+Usage: python -I scripts/build_shifts.py <nhgis_csv_dir> <relig_cty.json> <site> [<nhgis_origin_csv_dir>]
 <nhgis_csv_dir>: an IPUMS NHGIS extract (CSV, county level) holding these source tables
   1830 NT13 Race; 1840 NT25 Race/Slave Status; 1850 NT6 Race/Slave Status, NT40 Nativity; 1860 NT6 Race and Slave
   Status, NT8 Nativity by Race; 1870 NT4 Race, NT8 Place of Birth; 1880 NT4 Race, NT51 Place of Birth; 1890 NT6
@@ -9,6 +9,12 @@ Usage: python -I scripts/build_shifts.py <nhgis_csv_dir> <relig_cty.json> <site>
   Country of Birth; 1920 NT5 Race/Nativity by Sex, NT32; 1930 NT5, NT28; 1940 NT6, NT17; 1950 NT6, NT26; 1960 NT3
   Foreign Stock by Nation of Origin, NT13 Sex by Race
   and the nominal time series A00 Total Population (1790-2020), B18 Race, A35 Hispanic origin, AT5 Nativity (1970-2020).
+<nhgis_origin_csv_dir>: a second NHGIS extract (CSV, county) with the origin tables: 1910 NT44 Native-born White of
+  Foreign Parentage by Country of Birth of Parents; 1970 Count 4Pb NT22 Nativity by Country of Origin (foreign stock);
+  1980 STF 4Pa NTPA15 Ancestry; 1990 STF 3 NP33 and NP34 (first and second ancestry); 2000 SF 3a NPCT018B (ancestries
+  tallied); ACS 5-year B04006 People Reporting Ancestry for 2008-2012, 2012-2016, 2016-2020 and 2020-2024.
+  Origin is then: born abroad, by country (1870-1950); plus the US-born children of immigrants (1910, 1960, 1970);
+  self-reported ancestry, first and second answers (1980 on).
 <relig_cty.json>: output of scripts/build_relig_cty.py (ARDA church-membership censuses, 1906-2020).
 Writes <site>/data/shifts.json.
 
@@ -33,20 +39,32 @@ import sys
 import numpy as np
 
 NH, RELIG, SITE = sys.argv[1:4]
+NH2 = sys.argv[4] if len(sys.argv) > 4 else None
 OUT = os.path.join(SITE, "data", "shifts.json")
 SOUTH = {"01", "05", "12", "13", "22", "28", "37", "45", "47", "48", "51"}
 ABBR = {}
 
 # ---------- census shares ----------
-ORIG = {
-    "irish": r"ireland|irish",
-    "german": r"german|^prussia|bavaria|baden|hesse|wurtemberg|luxem",
-    "scand": r"norway|sweden|denmark|finland",
-    "italian": r"italy",
-    "easteur": r"poland|russia|u\.s\.s\.r|austria|hungary|bohemia|czech|lithuania|latvia|yugoslavia|rumania|romania|serbia|montenegro|bulgaria",
-    "british": r"england|scotland|wales|united kingdom|great britain|canada \(english\)|canada \(other\)|canada - other|newfoundland|^canada$|canada and newfoundland",
-    "mexican": r"mexico",
-}
+# origin groups, first match wins (so "Poland (Russian)" is Polish and "Scotch-Irish" is British)
+ORIG_RX = [
+    ("british", r"scotch-irish|scotchirish|england|english|scotland|scottish|scotch|wales|welsh|united kingdom|great britain|british|cornish|manx|canada \(english\)|canada \(other\)|canada - other|newfoundland|^canada$|canada and newfoundland"),
+    ("german", r"german|^prussia|bavaria|baden|hesse|wurtemberg|luxem"),
+    ("polish", r"poland|polish"),
+    ("irish", r"ireland|irish|eire"),
+    ("scand", r"norw|swed|denmark|danish|finland|finnish|scandinavian|iceland"),
+    ("italian", r"ital|sicil"),
+    ("easteur", r"russia|u\.s\.s\.r|austria|hungar|bohemia|czech|slovak|lithuania|latvia|yugoslav|rumania|romania|serbia|montenegro|bulgaria|ukrain|croatia|sloven|rusyn|carpatho|slavic"),
+    ("mexican", r"mexic"),
+]
+ORIG = {g: rx for g, rx in ORIG_RX}
+
+
+def orig_of(name):
+    n = name.lower().strip()
+    for g, rx in ORIG_RX:
+        if re.search(rx, n):
+            return g
+    return None
 
 
 def codebook(path):
@@ -104,17 +122,17 @@ for path in sorted(glob.glob(os.path.join(NH, "*_ds*_county.csv"))):
             elif t == "place of birth" and l.startswith("foreign-born"):
                 d["fb"] += x
                 o = l.split(":", 1)[1].strip()
-                for g, rx in ORIG.items():
-                    if re.search(rx, o):
-                        d["fbo"][g] = d["fbo"].get(g, 0) + x
+                g = orig_of(o)
+                if g:
+                    d["fbo"][g] = d["fbo"].get(g, 0) + x
             elif "country of birth" in t or "nation of origin" in t:
                 if y == 1960 and "not reported" in l:
                     continue
                 if y in (1930, 1950, 1960) or y == 1910:
                     pass
-                for g, rx in ORIG.items():
-                    if re.search(rx, l):
-                        d["fbo"][g] = d["fbo"].get(g, 0) + x
+                g = orig_of(l)
+                if g:
+                    d["fbo"][g] = d["fbo"].get(g, 0) + x
                 if y == 1960:
                     d["fb"] += x
             elif t == "white population by nativity" and l.startswith("foreign"):
@@ -148,7 +166,7 @@ for y in YEARS:
         if not p or p < 50:
             continue
         s = {"black": min(1, d["black"] / p)}
-        if y >= 1850 and d["fb"] is not None and (d["fb"] or y < 1970):
+        if 1850 <= y <= 1960 and d["fb"] is not None:
             s["immig"] = min(1, d["fb"] / p)
         if y >= 1870 and y <= 1960:
             for g in ORIG:
@@ -157,15 +175,6 @@ for y in YEARS:
             s["hisp"] = min(1, d["hisp"] / p)
         s["_p"] = p
         out[f] = s
-# 1960 counts foreign stock (immigrants and their children): put it on the foreign-born scale of 1950
-if 1950 in SH and 1960 in SH:
-    for g in list(ORIG) + ["immig"]:
-        a = sum(v.get(g, 0) * v["_p"] for v in SH[1950].values())
-        b = sum(v.get(g, 0) * v["_p"] for v in SH[1960].values())
-        if a and b:
-            for v in SH[1960].values():
-                if g in v:
-                    v[g] *= a / b * 0.8  # foreign-born kept shrinking in the 1950s
 # AT5 lacks 2010 and 2020 county nativity: carry the 2000 share
 for y in (2010, 2020):
     for f, v in SH.get(y, {}).items():
@@ -178,6 +187,89 @@ for p in glob.glob(os.path.join(SITE, "data", "cty", "[0-9][0-9].json")):
             r = v.get("r")
             if r and i < len(r) and r[i] and r[i][0] and f in SH.get(y, {}):
                 SH[y][f]["asian"] = (r[i][5] + r[i][6]) / r[i][0]
+# ---------- origin: birthplace, parents' birthplace, ancestry ----------
+OSH = {y: {f: {g: v[g] for g in ORIG if g in v} for f, v in SH[y].items()} for y in YEARS if 1870 <= y <= 1960}
+ACSY = {"20125": 2010, "20165": 2014, "20205": 2018, "20245": 2022}
+
+
+def load_origin(d):
+    counts = {}
+    for path in sorted(glob.glob(os.path.join(d, "*_county.csv"))):
+        tag = re.search(r"_ds(\d+)_(\d+)_county\.csv$", path)
+        ds, yk = tag.group(1), tag.group(2)
+        y = ACSY.get(yk, int(yk[:4]))
+        if ds == "107":          # 1980 STF 3 has single ancestries only; STF 4Pa (ds110) has the multiple ones too
+            continue
+        cb = codebook(path.replace(".csv", "_codebook.txt"))
+        use = {}
+        for k, (t, lab) in cb.items():
+            tl, l = t.lower(), lab
+            if y >= 2010 and not re.match(r"^[A-Z0-9]{3,4}E\d{3}$", k):
+                continue                                   # ACS margins of error
+            if y == 1990 and not re.match(r"(first|second) ancestry", l.lower()):
+                continue
+            if y == 2000 and "tallied" not in tl:
+                continue
+            l = re.sub(r"\s*\([0-9, -]+\)$", "", l)          # 1990 ancestry codes
+            if y == 1980:
+                if l.startswith("Ancestry not specified"):
+                    continue
+                part = l.split(":")[-1].replace("Scotch-Irish", "ScotchIrish").replace("Scotch (or Scottish)", "Scotch")
+                gs = {orig_of(x) for x in part.split("-")} - {None}
+                if gs:
+                    use[k] = gs
+                continue
+            l = l.split(">>")[-1].split(":")[-1]
+            g = orig_of(l)
+            if g:
+                use[k] = {g}
+        tot = None
+        if y >= 2010:
+            tot = next((k for k, (t, lab) in cb.items() if lab == "Total" and re.match(r"^[A-Z0-9]{3,4}E001$", k)), None)
+        for r in csv.DictReader(open(path, encoding="latin-1")):
+            st, co = r["STATEA"][:2], r["COUNTYA"][:3]
+            if not (st.isdigit() and co.isdigit()):
+                continue
+            c = counts.setdefault(y, {}).setdefault(st + co, {})
+            for k, gs in use.items():
+                x = num(r.get(k))
+                for g in gs:
+                    c[g] = c.get(g, 0) + x
+            if tot:
+                c["_tot"] = num(r.get(tot))
+    return counts
+
+
+if NH2:
+    for y, cty in load_origin(NH2).items():
+        if y == 1910:            # add the US-born children of immigrants to the 1910 immigrants
+            for f, c in cty.items():
+                if f in OSH[1910] and f in SH[1910]:
+                    p = SH[1910][f]["_p"]
+                    for g, x in c.items():
+                        if g in ORIG:
+                            OSH[1910][f][g] = OSH[1910][f].get(g, 0) + x / p
+            continue
+        out = OSH.setdefault(y, {})
+        for f, c in cty.items():
+            p = c.get("_tot") or (CENSUS.get(y, {}).get(f, {}).get("tot"))
+            if not p:
+                near = min(YEARS, key=lambda t: abs(t - y))
+                p = SH[near].get(f, {}).get("_p")
+            if p:
+                out[f] = {g: min(1, x / p) for g, x in c.items() if g in ORIG and g != "mexican"}
+    # 1980 lists only some combinations of several ancestries, so it undercounts: scale each group to its 1990 share
+    if 1980 in OSH and 1990 in OSH:
+        def nat(y, g):
+            P = {f: SH[y if y in SH else 1990].get(f, {}).get("_p", 0) for f in OSH[y]}
+            return sum(v.get(g, 0) * P[f] for f, v in OSH[y].items()) / (sum(P.values()) or 1)
+        for g in ORIG:
+            a, b = nat(1980, g), nat(1990, g)
+            if a and b:
+                for v in OSH[1980].values():
+                    if g in v:
+                        v[g] = min(1, v[g] * b / a)
+OYEARS = sorted(OSH)
 REL = {int(y): v for y, v in json.load(open(RELIG, encoding="utf8")).items()}
 RG = ["catholic", "jewish", "lds", "lutheran", "baptist", "methodist", "oldline"]
 RY = sorted(REL)
@@ -211,9 +303,12 @@ RSH = {y: {f: {g: v[i + 1] / v[0] if v[0] else 0 for i, g in enumerate(RG)} for 
 
 
 def shares(f, y):
-    c = interp(SH, YEARS, f, y, ["_p", "black", "immig", "hisp", "asian"] + list(ORIG))
+    c = interp(SH, YEARS, f, y, ["_p", "black", "immig", "hisp", "asian"])
     if c is None:
         return None
+    o = interp(OSH, OYEARS, f, y, list(ORIG)) if y >= 1868 else None
+    if o:
+        c.update(o)
     if y >= 1902:
         r = interp(RSH, RY, f, max(y, 1906), RG)
         if r:
@@ -273,13 +368,13 @@ def load_office(kind):
 
 
 MODELS = {
-    "origin": ["black", "hisp", "asian", "irish", "german", "scand", "italian", "easteur", "british", "mexican", "immig"],
+    "origin": ["black", "hisp", "asian", "irish", "german", "italian", "polish", "scand", "easteur", "british", "mexican", "immig"],
     "relig": RG + ["black", "hisp"],
 }
-LABEL = {"black": "Black", "hisp": "Hispanic", "asian": "Asian American", "irish": "Irish immigrants",
-         "german": "German immigrants", "scand": "Scandinavian immigrants", "italian": "Italian immigrants",
-         "easteur": "Eastern European immigrants", "british": "British and Canadian immigrants",
-         "mexican": "Mexican immigrants", "immig": "Other immigrants", "catholic": "White Catholics", "jewish": "Jewish",
+LABEL = {"black": "Black", "hisp": "Hispanic", "asian": "Asian American", "irish": "Irish Americans",
+         "german": "German Americans", "italian": "Italian Americans", "polish": "Polish Americans",
+         "scand": "Scandinavian Americans", "easteur": "Eastern European Americans",
+         "british": "British-origin Americans", "mexican": "Mexican immigrants", "immig": "Other immigrants", "catholic": "White Catholics", "jewish": "Jewish",
          "lds": "Latter-day Saints", "lutheran": "Lutherans", "baptist": "White Baptists",
          "methodist": "White Methodists", "oldline": "Presbyterians, Episcopalians, Congregationalists"}
 

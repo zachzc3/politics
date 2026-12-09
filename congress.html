@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Senate, House &amp; governor elections — results by state, county and district</title>
-<meta name="description" content="U.S. Senate and governor elections by state and county since 1914, and U.S. House elections by district from 1976 to 2024.">
+<meta name="description" content="U.S. Senate and governor elections by state and county since 1914, and every U.S. House election in American history (1788–2024) with historical district maps.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
 <style>
 :root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--ind:#7b4fa6;--radius:10px}
@@ -95,7 +95,7 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
 <header class="top">
   <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a class="on" href="congress.html">Senate &amp; House</a></nav>
   <h1>Senate, House and governor elections</h1>
-  <div class="sub">Every Senate and governor race since 1914 by state and county, plus every U.S. House district from 1976 to 2024 with historical district maps. Hover for votes; click a state to zoom into its counties, then click any county for trends and comparisons.</div>
+  <div class="sub">Every Senate and governor race since 1914 by state and county, plus every U.S. House election in American history (1788–2024, 1st–119th Congresses) with historical district maps. Hover for votes; click a state to zoom in.</div>
 </header>
 <div class="wrap">
   <div class="card" id="sen">
@@ -128,24 +128,32 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
     <h2>House of Representatives</h2>
     <div class="ctl"><label>Year</label><select id="hy"></select>
       <span class="seg"><button id="hprev" title="Previous election">◀</button><button id="hnext" title="Next election">▶</button></span>
-      <span class="seg" id="hquick"><button data-y="1976">1976</button><button data-y="1994">1994</button><button data-y="2008">2008</button><button data-y="2010">2010</button><button data-y="2018">2018</button><button data-y="2020">2020</button><button data-y="2024" class="on">2024</button></span></div>
+      <span class="seg" id="hquick"><button data-y="1788">1788</button><button data-y="1800">1800</button><button data-y="1840">1840</button><button data-y="1860">1860</button><button data-y="1896">1896</button><button data-y="1932">1932</button><button data-y="1964">1964</button><button data-y="1994">1994</button><button data-y="2024" class="on">2024</button></span></div>
     <div class="grid">
       <div><div class="mapbox"><svg class="map" id="hmap" viewBox="0 0 975 610"></svg><button class="back" id="hback">← Whole country</button></div>
         <div class="legend" id="hleg"></div><div class="note" id="hnote"></div></div>
       <div><div id="hsum"></div><div class="tbl"><table id="htab"></table></div></div>
     </div>
   </div>
-  <div class="about">Sources: Carlos Algara and Sharif Amlani, "Partisanship &amp; Nationalization in American Elections: Evidence from Presidential, Senatorial, &amp; Gubernatorial Elections in the U.S. Counties, 1872–2020" (Harvard Dataverse, doi:10.7910/DVN/DGUMFI, CC0 1.0) for exact county-level Senate and governor vote counts from 1914 to 2020 wherever MEDSL or Wikipedia lacked a verified county table (historical merged or renamed counties are rolled into today's counties, and double-counted Baltimore/St. Louis city totals in early Maryland and Missouri files are reconciled against certified statewide totals). Wikipedia's page for each race ("<i>year</i> United States Senate election in <i>state</i>", "<i>year</i> <i>state</i> gubernatorial election"; CC BY-SA 4.0): the infobox for statewide totals (all governor races, and Senate races before 1976) and the "By county" / "By parish" table for county results, including 2020–2025 races and races omitted from or incomplete in Algara &amp; Amlani. Also MIT Election Data and Science Lab (MEDSL), CC0: "U.S. Senate statewide 1976–2024" (doi:10.7910/DVN/PEJ5QU) for statewide Senate results (with known source typos fixed for 1978 Wyoming, 1978–1992 Louisiana, and 2006 West Virginia); "U.S. House 1976–2018" (github.com/MEDSL/constituency-returns, CC0 1.0) for House district returns from 1976 through 2016 (with fusion lines summed by candidate and court-ordered 1996 and 2006 Texas open elections included); precinct returns for 2018 (github.com/MEDSL/2018-elections-official), 2022 (Senate doi:10.7910/DVN/IAD3XR, House doi:10.7910/DVN/EOKNGW, and 2022 Massachusetts Governor from MEDSL/2022-elections-official) and 2024 (doi:10.7910/DVN/NYTPDU), added up by county and by district (Connecticut's 2022 Senate race is missing from the statewide file and is added up from the county file). 2020 U.S. House returns come from the Federal Election Commission's official <i>Federal Elections 2020</i> report (public domain). District maps: Lewis, DeVine, Pitcher &amp; Martis (UCLA, github.com/JeffreyBLewis/congressional-district-boundaries) for the 95th–112th Congresses (1976–2010) and North Carolina's 117th Congress redraw (2020), plus U.S. Census Bureau cartographic boundary files (public domain) for the 113th–119th Congresses (2012–2024). Where a state does not print vote counts for unopposed House races or MEDSL's 2018/2022/2024 precinct files are incomplete, those districts show percentages only and are left out of the popular-vote totals. A few party labels the source files get wrong on nonpartisan, fusion, or top-two ballots were corrected (for example Lisa Murkowski, Cynthia Lummis, Ronnie Musgrove, Dan Osborn, Bernie Sanders, Tom Tancredo 2002, Joe Courtney 2020). Ranked-choice races (Maine since 2018, Alaska since 2022) show the first round; Maine's 2nd district in 2018 was won by Jared Golden in the instant runoff. North Carolina's 9th district in 2018 was never certified and was rerun in 2019; it is shown with the November count. County maps: Alaska reports by state house district, not borough, and Connecticut's old counties were replaced by planning regions in 2022. For the small remaining share of older Senate races without an exact county table, Wikimedia Commons and the site owner's county maps provide vote-share bands. Counties with no figures are shaded with the statewide result.</div>
+  <div class="about">Sources: Carlos Algara and Sharif Amlani, "Partisanship &amp; Nationalization in American Elections: Evidence from Presidential, Senatorial, &amp; Gubernatorial Elections in the U.S. Counties, 1872–2020" (Harvard Dataverse, doi:10.7910/DVN/DGUMFI, CC0 1.0) for exact county-level Senate and governor vote counts from 1914 to 2020 wherever MEDSL or Wikipedia lacked a verified county table (historical merged or renamed counties are rolled into today's counties, and double-counted Baltimore/St. Louis city totals in early Maryland and Missouri files are reconciled against certified statewide totals). Wikipedia's page for each race ("<i>year</i> United States Senate election in <i>state</i>", "<i>year</i> <i>state</i> gubernatorial election", and "<i>year</i> United States House of Representatives elections", 1788–1974; CC BY-SA 4.0): infoboxes and district tables (drawing on Michael Dubin's <i>United States Congressional Elections, 1788–1997</i> and the Clerk of the House's biennial <i>Election Statistics</i>). Early American House vote counts (1788–1825) are enriched with Mapping Early American Elections / <i>A New Nation Votes</i> (RRCHNM, github.com/mapping-elections/elections-data, CC BY 4.0), and districts left blank in early Wikipedia summary tables (mainly 1834–1852) are backfilled with official winning members and parties from Voteview (UCLA, voteview.com). Also MIT Election Data and Science Lab (MEDSL), CC0: "U.S. Senate statewide 1976–2024" (doi:10.7910/DVN/PEJ5QU) for statewide Senate results; "U.S. House 1976–2018" (github.com/MEDSL/constituency-returns, CC0 1.0) for House district returns from 1976 through 2016 (with fusion lines summed by candidate and court-ordered 1996 and 2006 Texas open elections included); precinct returns for 2018 (github.com/MEDSL/2018-elections-official), 2022 (Senate doi:10.7910/DVN/IAD3XR, House doi:10.7910/DVN/EOKNGW, and 2022 Massachusetts Governor from MEDSL/2022-elections-official) and 2024 (doi:10.7910/DVN/NYTPDU), added up by county and by district. 2020 U.S. House returns come from the Federal Election Commission's official <i>Federal Elections 2020</i> report (public domain). District maps: Lewis, DeVine, Pitcher &amp; Martis (UCLA, github.com/JeffreyBLewis/congressional-district-boundaries) for the 1st–112th Congresses (1789–2010) and North Carolina's 117th Congress redraw (2020), plus U.S. Census Bureau cartographic boundary files (public domain) for the 113th–119th Congresses (2012–2024). County maps: Alaska reports by state house district, not borough, and Connecticut's old counties were replaced by planning regions in 2022. For the small remaining share of older Senate races without an exact county table, Wikimedia Commons and the site owner's county maps provide vote-share bands.</div>
 </div>
 <div id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261219i";
+const DV = "?v=20261219j";
 const PO = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FIPS = Object.fromEntries(Object.entries(PO).map(([f, p]) => [p, f]));
-const PN = {D: "Democratic", R: "Republican", I: "Independent / other", L: "Libertarian"};
-const PCOL = {D: "#174f97", R: "#b3201c", I: "#5b2d8c", L: "#a37b00"}, PMID = {D: "#2f6db5", R: "#d03f3a", I: "#7b4fa6", L: "#c79a00"};
+const PN = {D: "Democratic", R: "Republican", F: "Federalist", DR: "Dem-Republican", W: "Whig", O: "Opposition / American", P: "Populist / Progressive", U: "Unionist", I: "Independent / other", L: "Libertarian"};
+const partyLabel = (p, y) => {
+  if (p === "F" && y <= 1792) return "Pro-Administration";
+  if (p === "DR" && y <= 1792) return "Anti-Administration";
+  if (p === "W" && y <= 1832) return "National Republican";
+  if (p === "D" && y <= 1834) return "Jacksonian";
+  return PN[p] || p;
+};
+const PCOL = {D: "#174f97", R: "#b3201c", F: "#583c78", DR: "#1b695f", W: "#a6690c", O: "#99531d", P: "#2f6e2f", U: "#784e23", I: "#5b2d8c", L: "#a37b00"};
+const PMID = {D: "#2f6db5", R: "#d03f3a", F: "#7a5c99", DR: "#2b8a7e", W: "#d08a1e", O: "#c0763a", P: "#4a8f4a", U: "#9a6a3a", I: "#7b4fa6", L: "#c79a00"};
 const ALT_HUE = ["#1a8a7d", "#b88412", "#8b5ea8", "#c2612c"];
 const candHue = (r, i, mid) => { const p = r.c[i][1], prior = r.c.slice(0, i).filter(x => x[1] === p).length; return prior ? ALT_HUE[(prior - 1) % ALT_HUE.length] : ((mid ? PMID : PCOL)[p] || (mid ? PMID.I : PCOL.I)); };
 const NEUT = "#f4f1ec", NONE = "#e7e4de";
@@ -644,9 +652,10 @@ async function drawRaces(P) {
 }
 
 // ---------------- House ----------------
-const HYRS = d3.range(2024, 1974, -2);
+const HYRS = d3.range(2024, 1786, -2);
 let HY = 2024, HZ;
 const dname = k => { const [s, n] = k.split("-"); return `${SNAME[FIPS[s]] || s} ${+n ? ord(+n) : s === "DC" ? "delegate" : "at-large"}`; };
+const hLegend = (ps, y) => `<span>Margin:</span>${ps.map(p => `<span><span class="grad" style="background:linear-gradient(90deg,${d3.range(0, 1.001, 0.1).map(t => col(p, t * 0.6)).join(",")})"></span> ${partyLabel(p, y)}</span>`).join("")}<span><i style="background:${NONE}"></i>No district / territory</span>`;
 async function drawHouse() {
   const y = HY;
   d3.select("#hy").property("value", y);
@@ -656,32 +665,87 @@ async function drawHouse() {
   if (!H[y]) H[y] = await d3.json(`data/cong/house${y}.json` + DV);
   const d = H[y].d, cdn = H[y].cd;
   if (!CD[cdn]) { const t = await d3.json(`data/cong/${cdn}.json` + DV); CD[cdn] = topojson.feature(t, t.objects.d).features.map(rewind); }
-  const win = v => v.c[v.win || 0], tot = v => d3.sum(v.c, c => c[2]) + v.o;
-  const mar = v => { if (v.c.length < 2) return 1; const s = v.c.map(c => c[2]).sort((a, b) => b - a), w = win(v)[2]; return (w - (w === s[0] ? s[1] : s[0])) / tot(v); };
+  const winIdx = v => v.n > 1 ? d3.range(Math.min(v.n, v.c.length)) : [v.win || 0];
+  const win = v => v.c[v.win || 0], tot = v => d3.sum(v.c, c => c[2]) + (v.o || 0);
+  const distParty = v => {
+    if (v.n > 1) {
+      const counts = d3.rollup(winIdx(v), a => a.length, i => v.c[i][1]);
+      return [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    }
+    return win(v)[1];
+  };
+  const mar = v => {
+    if (v.w === 2) return 0.25;
+    if (v.n > 1) {
+      const counts = d3.rollup(winIdx(v), a => a.length, i => v.c[i][1]);
+      const vals = [...counts.values()].sort((a, b) => b - a);
+      return vals.length < 2 ? 0.5 : Math.max(0.06, (vals[0] - vals[1]) / v.n);
+    }
+    if (v.c.length < 2) return 1;
+    const s = v.c.map(c => c[2]).sort((a, b) => b - a), w = win(v)[2], t = tot(v);
+    return t ? (w - (w === s[0] ? s[1] : s[0])) / t : 0.25;
+  };
   const g = HZ.g; g.selectAll("*").remove();
   g.append("g").selectAll("path").data(CD[cdn]).join("path").attr("class", "cd").attr("d", path)
-    .attr("fill", f => { const v = d[f.properties.k]; return v ? col(win(v)[1], Math.abs(mar(v))) : NONE; })
+    .attr("fill", f => { const v = d[f.properties.k]; return v ? col(distParty(v), Math.abs(mar(v))) : NONE; })
     .on("mousemove", (e, f) => { const k = f.properties.k, v = d[k]; if (!v) return showTip(e, `<div class="t">${dname(k)}</div><div class="m">No result</div>`);
-      const t = tot(v);
-      showTip(e, `<div class="t">${dname(k)} district · ${y}</div>` + v.c.map((c, i) => `<div class="r"><span><span class="chip" style="background:${PMID[c[1]]}"></span>${c[0]} (${c[1]})${i === (v.win || 0) ? " ✓" : ""}</span><b>${v.w ? c[2].toFixed(1) + "%" : fmt(c[2]) + " · " + pct(c[2] / t)}</b></div>`).join("")
-        + (v.o && !v.w ? `<div class="r"><span>Others</span><span>${fmt(v.o)}</span></div>` : "") + (v.c.length === 1 ? `<div class="m">Unopposed${v.w ? " (no vote count printed by state)" : ""}</div>` : "")
-        + (v.w && v.c.length > 1 ? `<div class="m">Percentages from Wikipedia: not in MEDSL's precinct files${v.win ? ". Won in the ranked-choice runoff" : ""}</div>` : "") + (k.startsWith("DC") ? `<div class="m">Non-voting delegate; not counted in the seat totals</div>` : "")); })
+      const t = tot(v), wi = new Set(winIdx(v));
+      const multNote = v.n > 1 ? `<div class="m">Multi-member district (${v.n} seats elected)</div>` : "";
+      const srcNote = v.w === 2 ? `<div class="m">Winner &amp; party from Voteview / Biographical Directory (vote shares not tabulated)</div>`
+        : v.c.length === 1 ? `<div class="m">Unopposed${v.w ? " (no vote count printed by state)" : ""}</div>`
+        : v.w === 1 ? `<div class="m">Percentages from Wikipedia${y >= 1976 ? ": not in MEDSL's precinct files" : " (Dubin / Clerk of the House)"}${v.win ? ". Won in the ranked-choice runoff" : ""}</div>` : "";
+      showTip(e, `<div class="t">${dname(k)} district · ${y}</div>` + multNote + v.c.map((c, i) => `<div class="r"><span><span class="chip" style="background:${PMID[c[1]] || PMID.I}"></span>${c[0]} (${c[1]})${wi.has(i) ? " ✓" : ""}</span><b>${v.w === 2 ? (wi.has(i) ? "Elected" : "") : v.w ? c[2].toFixed(1) + "%" : fmt(c[2]) + " · " + pct(c[2] / t)}</b></div>`).join("")
+        + (v.o && !v.w ? `<div class="r"><span>Others</span><span>${fmt(v.o)}</span></div>` : "") + srcNote
+        + (k.startsWith("DC") ? `<div class="m">Non-voting delegate; not counted in the seat totals</div>` : "")); })
     .on("mouseleave", hideTip).on("click", (e, f) => { const s = FIPS[f.properties.k.split("-")[0]]; HZ.to(HZ.st === s ? null : s); });
   g.append("path").attr("class", "smesh").attr("d", path(topojson.mesh(GEO, GEO.objects.states, (a, b) => a !== b)));
-  d3.select("#hleg").html(legend());
-  // seats and votes
+  // seats and votes (counting every seat in multi-member districts)
   const ks = Object.keys(d).filter(k => !k.startsWith("DC"));
-  const seats = d3.rollup(ks, v => v.length, k => win(d[k])[1]);
-  const votes = {D: 0, R: 0, O: 0}; let nw = 0;
-  for (const k of ks) { const v = d[k]; if (v.w) { nw++; continue; } for (const c of v.c) votes[c[1] === "D" || c[1] === "R" ? c[1] : "O"] += c[2]; votes.O += v.o; }
-  const VT = votes.D + votes.R + votes.O, segs = ["D", "I", "R"].filter(p => seats.get(p));
-  d3.select("#hsum").html(`<div class="sum">${segs.map(p => `<span><span class="big ${p}">${seats.get(p)}</span> ${PN[p].split(" ")[0]}</span>`).join("")}<span style="color:var(--muted)">of ${ks.length} seats · 218 for a majority</span></div>
-    <div class="bar">${segs.map(p => `<div style="width:${seats.get(p) / ks.length * 100}%;background:${PMID[p]}"></div>`).join("")}</div>
-    <div class="note" style="margin:-4px 0 8px">Votes cast: <span class="pD">D ${pct(votes.D / VT)}</span> · <span class="pR">R ${pct(votes.R / VT)}</span> · other ${pct(votes.O / VT)} (${fmt(VT)} votes in ${ks.length - nw} districts; unopposed seats, where many states print no votes, pull these shares around)</div>`);
-  const by = d3.groups(ks, k => k.split("-")[0]).map(([s, kk]) => { const t = {D: 0, R: 0, n: kk.length, vD: 0, vR: 0, vT: 0};
-    for (const k of kk) { const v = d[k], p = win(v)[1]; t[p] = (t[p] || 0) + 1; if (!v.w) for (const c of v.c) { if (c[1] === "D") t.vD += c[2]; if (c[1] === "R") t.vR += c[2]; t.vT += c[2]; } if (!v.w) t.vT += v.o; }
-    return {s, nm: SNAME[FIPS[s]] || s, ...t}; }).sort((a, b) => b.n - a.n || d3.ascending(a.nm, b.nm));
-  d3.select("#htab").html(`<tr><th>State</th><th style="text-align:right">Seats</th><th style="text-align:right">D</th><th style="text-align:right">R</th><th style="text-align:right">D votes</th><th style="text-align:right">R votes</th></tr>` + by.map(o => `<tr class="row" data-s="${o.s}"><td>${o.nm}</td><td class="n">${o.n}</td><td class="n pD">${o.D || ""}</td><td class="n pR">${o.R || ""}</td><td class="n">${o.vT ? pct(o.vD / o.vT) : "—"}</td><td class="n">${o.vT ? pct(o.vR / o.vT) : "—"}</td></tr>`).join(""));
+  const seats = new Map();
+  let totalSeats = 0, exactDists = 0, VT = 0;
+  const pVotes = new Map();
+  for (const k of ks) {
+    const v = d[k];
+    for (const i of winIdx(v)) {
+      const p = v.c[i][1];
+      seats.set(p, (seats.get(p) || 0) + 1);
+      totalSeats++;
+    }
+    if (!v.w) {
+      exactDists++;
+      for (const c of v.c) { pVotes.set(c[1], (pVotes.get(c[1]) || 0) + c[2]); VT += c[2]; }
+      if (v.o) { pVotes.set("I", (pVotes.get("I") || 0) + v.o); VT += v.o; }
+    }
+  }
+  const segs = [...seats.keys()].sort((a, b) => seats.get(b) - seats.get(a));
+  d3.select("#hleg").html(hLegend(segs.slice(0, 5), y));
+  const maj = Math.floor(totalSeats / 2) + 1;
+  const voteLine = VT > 0
+    ? `<div class="note" style="margin:-4px 0 8px">Votes cast: ${segs.slice(0, 2).map(p => `<span style="color:${PMID[p] || PMID.I};font-weight:650">${p} ${pct((pVotes.get(p) || 0) / VT)}</span>`).join(" · ")} (${fmt(VT)} votes in ${exactDists} districts with certified counts)</div>`
+    : `<div class="note" style="margin:-4px 0 8px">District shares from Wikipedia (Dubin / Clerk of the House); click any state or district to zoom in.</div>`;
+  d3.select("#hsum").html(`<div class="sum">${segs.map(p => `<span><span class="big" style="color:${PMID[p] || PMID.I}">${seats.get(p)}</span> ${partyLabel(p, y)}</span>`).join("")}<span style="color:var(--muted)">of ${totalSeats} seats · ${maj} for a majority</span></div>
+    <div class="bar">${segs.map(p => `<div style="width:${seats.get(p) / totalSeats * 100}%;background:${PMID[p] || PMID.I}"></div>`).join("")}</div>` + voteLine);
+  const p1 = segs[0] || "D", p2 = segs[1] || (p1 === "D" ? "R" : "D");
+  const hasOther = segs.length > 2;
+  const by = d3.groups(ks, k => k.split("-")[0]).map(([s, kk]) => {
+    const t = {n: 0, p1: 0, p2: 0, po: 0, v1: 0, v2: 0, vT: 0};
+    for (const k of kk) {
+      const v = d[k];
+      for (const i of winIdx(v)) {
+        const p = v.c[i][1];
+        t.n++;
+        if (p === p1) t.p1++; else if (p === p2) t.p2++; else t.po++;
+      }
+      if (!v.w) {
+        for (const c of v.c) { if (c[1] === p1) t.v1 += c[2]; if (c[1] === p2) t.v2 += c[2]; t.vT += c[2]; }
+        t.vT += v.o || 0;
+      }
+    }
+    return {s, nm: SNAME[FIPS[s]] || s, ...t};
+  }).sort((a, b) => b.n - a.n || d3.ascending(a.nm, b.nm));
+  const showV = VT > 0;
+  d3.select("#htab").html(`<tr><th>State</th><th style="text-align:right">Seats</th><th style="text-align:right">${p1}</th><th style="text-align:right">${p2}</th>${hasOther ? '<th style="text-align:right">Oth</th>' : ""}${showV ? `<th style="text-align:right">${p1} %</th><th style="text-align:right">${p2} %</th>` : ""}</tr>`
+    + by.map(o => `<tr class="row" data-s="${o.s}"><td>${o.nm}</td><td class="n">${o.n}</td><td class="n" style="color:${PMID[p1] || PMID.I};font-weight:650">${o.p1 || ""}</td><td class="n" style="color:${PMID[p2] || PMID.I};font-weight:650">${o.p2 || ""}</td>${hasOther ? `<td class="n" style="color:#6b6f78">${o.po || ""}</td>` : ""}${showV ? `<td class="n">${o.vT ? pct(o.v1 / o.vT) : "—"}</td><td class="n">${o.vT ? pct(o.v2 / o.vT) : "—"}</td>` : ""}</tr>`).join(""));
   d3.selectAll("#htab tr.row").on("click", function () { HZ.to(FIPS[this.dataset.s]); });
   const cnum = (y - 1788) / 2 + 1;
   d3.select("#hnote").html(`Each district is colored by its winner, shaded by the winning margin. District lines are the ones used in ${y} (${ord(cnum)} Congress map). Click a district or state row to zoom to its state.`);

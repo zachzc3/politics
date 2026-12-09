@@ -64,13 +64,16 @@ Live page: https://zachzc3.github.io/politics/
   elections, runoffs), by county with exact vote counts for nearly every race since 1914 (MEDSL precinct files for
   2018, 2022 and 2024 Senate and 2022 MA governor, Algara & Amlani's Harvard Dataverse county returns for 1914–2020
   Senate and governors, and Wikipedia's "By county" / "By parish" tables for the rest, with SVG map bands retained only
-  for the remaining unparsed historical Senate races), and every U.S. House district from 1976 to 2024 (25 elections,
-  95th–119th Congresses) with historical congressional district maps and seats/votes by state; clicking a state zooms in
-  and switches to county mode, and clicking any county opens a trend and comparison panel (shift vs. last race and same
-  Senate seat, ticket split vs. President and Governor/Senate, relative lean vs. state, an interactive multi-series
-  1912–2025 margin chart, and a jumpable race table). Built by `scripts/build_congress.py`, `scripts/build_racewiki.py`
-  (parser in `scripts/racewiki.py`), `scripts/fill_exact_counties.py`, `scripts/build_county_trends.py`, and
-  `scripts/build_house_history.py`.
+  for the remaining unparsed historical Senate races), and every U.S. House election in American history from 1788 to
+  2024 (119 elections, 1st–119th Congresses) with historical congressional district maps, historical party colors
+  (Federalist/Pro-Administration, Democratic-Republican/Anti-Administration, Whig/National Republican, Democratic,
+  Republican, Opposition, Populist/Progressive, Unionist), multi-member at-large districts, and seats/votes by state;
+  clicking a state zooms in and switches to county mode, and clicking any county opens a trend and comparison panel
+  (shift vs. last race and same Senate seat, ticket split vs. President and Governor/Senate, relative lean vs. state,
+  an interactive multi-series 1912–2025 margin chart, and a jumpable race table). Built by `scripts/build_congress.py`,
+  `scripts/build_racewiki.py` (parser in `scripts/racewiki.py`), `scripts/fill_exact_counties.py`,
+  `scripts/fill_missing_senate.py`, `scripts/build_county_trends.py`, `scripts/build_house_history.py`, and
+  `scripts/build_house_all_history.py`.
 - **Make Your Own** (`studio.html`, built from the site owner's Electoral Map Studio): pick any election from 1788 to
   2024 and start from its real map, with that year's states and territories, electoral votes and House seats. Click
   states to cycle their winner (Safe, Likely, Lean or Tilt), add up to six parties, move electoral votes between
@@ -220,6 +223,7 @@ python -I -X utf8 scripts/fill_missing_senate.py <hunt_dir> <algara_senate.Rdata
 python -I scripts/fill_exact_counties.py <dl>/politics_counties .   # upgrade map-band & missing Senate/Governor counties (1914-2025) to exact vote counts from Algara-Amlani (doi:10.7910/DVN/DGUMFI), enhanced Wikipedia tables, and MEDSL 2022 MA
 python -I scripts/build_county_trends.py .   # data/cong/st/<sfips>.json: per-state Senate & Governor county histories for the county trend panel in congress.html
 python -I scripts/build_house_history.py <dl>/house .   # data/cong/cd95..cd117.json & house1976..house2020.json (435/435 districts across 1976-2024)
+python -I -X utf8 scripts/build_house_all_history.py <dl>/house_all .   # data/cong/cd1..cd94.json & house1788..house1974.json (all 1st-94th Congresses, 1788-1974)
 python -I scripts/build_power.py Party_divisions_of_United_States_Congresses.wiki List_of_justices_of_the_Supreme_Court_of_the_United_States.wiki Political_party_strength_in_U.S._states.wiki .   # data/power.json (wikitext via action=raw; presidents.json first)
 python -I -X utf8 scripts/build_ces.py <dl>/dl_ces/cumulative_2006-2025.dta .   # data/ces.json; before build_swing
 python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json

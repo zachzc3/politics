@@ -141,13 +141,16 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261219g";
+const DV = "?v=20261219i";
 const PO = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FIPS = Object.fromEntries(Object.entries(PO).map(([f, p]) => [p, f]));
 const PN = {D: "Democratic", R: "Republican", I: "Independent / other", L: "Libertarian"};
 const PCOL = {D: "#174f97", R: "#b3201c", I: "#5b2d8c", L: "#a37b00"}, PMID = {D: "#2f6db5", R: "#d03f3a", I: "#7b4fa6", L: "#c79a00"};
+const ALT_HUE = ["#1a8a7d", "#b88412", "#8b5ea8", "#c2612c"];
+const candHue = (r, i, mid) => { const p = r.c[i][1], prior = r.c.slice(0, i).filter(x => x[1] === p).length; return prior ? ALT_HUE[(prior - 1) % ALT_HUE.length] : ((mid ? PMID : PCOL)[p] || (mid ? PMID.I : PCOL.I)); };
 const NEUT = "#f4f1ec", NONE = "#e7e4de";
-const col = (p, m) => { if (m == null || isNaN(m)) return NONE; const k = Math.pow(Math.min(1, Math.abs(m) / 0.6), 0.75); return d3.interpolateLab(NEUT, PCOL[p] || PCOL.I)(0.14 + 0.86 * k); };
+const colHex = (hex, m) => { if (m == null || isNaN(m)) return NONE; const k = Math.pow(Math.min(1, Math.abs(m) / 0.6), 0.75); return d3.interpolateLab(NEUT, hex)(0.14 + 0.86 * k); };
+const col = (p, m) => colHex(PCOL[p] || PCOL.I, m);
 const fmt = d3.format(","), pct = x => (x * 100).toFixed(1) + "%";
 const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
 const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), path = d3.geoPath(proj);
@@ -597,15 +600,15 @@ async function drawRaces(P) {
     g.append("g").selectAll("path").data(CTYF).join("path").attr("class", "cty").attr("d", path)
       .attr("fill", f => { const s = PO[f.properties.i.slice(0, 2)], r = cr[s], v = r && r.cty[f.properties.i]; if (!R[s]) return NONE;
         if (!v) return d3.interpolateLab(sColor(s), "#ffffff")(0.45);
-        if (r.m) return col(r.c[v[0]][1], v[1] == null ? 0.02 : Math.max(0.02, (v[1] + v[2]) / 100 - 1));   // share band -> rough two-way margin
-        const t = d3.sum(v); if (!t) return NONE; const i = d3.maxIndex(v.slice(0, -1)), sv = v.slice(0, -1).slice().sort((a, b) => b - a); return col(r.c[i][1], (sv[0] - (sv[1] || 0)) / t); })
+        if (r.m) return colHex(candHue(r, v[0], false), v[1] == null ? 0.02 : Math.max(0.02, (v[1] + v[2]) / 100 - 1));   // share band -> rough two-way margin
+        const t = d3.sum(v); if (!t) return NONE; const i = d3.maxIndex(v.slice(0, -1)), sv = v.slice(0, -1).slice().sort((a, b) => b - a); return colHex(candHue(r, i, false), (sv[0] - (sv[1] || 0)) / t); })
       .on("mousemove", (e, f) => { const s = PO[f.properties.i.slice(0, 2)], x = R[s], r = cr[s], v = r && r.cty[f.properties.i];
         if (!x) return showTip(e, `<div class="t">${f.properties.n}, ${s}</div><div class="m">No ${P.noun} race in ${s} in ${y}</div>`);
         if (!v) return showTip(e, senRaceHtml(x.r, raceLabel(s, x.r, y)) + `<div class="m">${f.properties.n}: ${s === "AK" ? "Alaska reports by state house district, not borough" : s === "CT" && y < 2024 ? "Connecticut's old counties don't match today's planning regions" : "no county figures in the source for this race"}; shaded with the statewide result.</div>`);
         if (r.m) { const c = r.c[v[0]], band = v[1] == null ? (v[2] != null ? ` with under ${v[2]}%` : "") : v[1] === v[2] ? ` with about ${v[1]}%` : v[2] >= 100 ? ` with over ${v[1]}%` : ` with ${v[1]}–${v[2]}%`;
-          return showTip(e, `<div class="t">${f.properties.n}, ${s} · ${y}${r.sp ? " special" : ""}${r.ro ? " runoff" : ""}</div><div class="r"><span><span class="chip" style="background:${PMID[c[1]]}"></span>${c[0]} (${c[1]})</span><b>carried it${band}</b></div><div class="m">${r.u ? "From the site's own county maps" : "From the county results map on Wikipedia"}: who carried each county and the band of the vote share, no vote counts. Statewide: ${raceWinner(x.r)[0]} won by ${pct(margin(x.r.c, x.r.t))}</div>`); }
+          return showTip(e, `<div class="t">${f.properties.n}, ${s} · ${y}${r.sp ? " special" : ""}${r.ro ? " runoff" : ""}</div><div class="r"><span><span class="chip" style="background:${candHue(r, v[0], true)}"></span>${c[0]} (${c[1]})</span><b>carried it${band}</b></div><div class="m">${r.u ? "From the site's own county maps" : "From the county results map on Wikipedia"}: who carried each county and the band of the vote share, no vote counts. Statewide: ${raceWinner(x.r)[0]} won by ${pct(margin(x.r.c, x.r.t))}</div>`); }
         const t = d3.sum(v);
-        showTip(e, `<div class="t">${f.properties.n}, ${s} · ${y}${r.sp ? " special" : ""}${r.ro ? " runoff" : ""}</div>` + r.c.map((c, i) => `<div class="r"><span><span class="chip" style="background:${PMID[c[1]]}"></span>${c[0]} (${c[1]})</span><b>${fmt(v[i])} · ${pct(v[i] / t)}</b></div>`).join("") + (v[v.length - 1] ? `<div class="r"><span>Others</span><span>${fmt(v[v.length - 1])}</span></div>` : "") + `<div class="m">Statewide: ${raceWinner(x.r)[0]} won by ${pct(margin(x.r.c, x.r.t))}${r.a ? " · county figures from Algara & Amlani (Harvard Dataverse)" : r.w ? " · county figures from Wikipedia" : ""}</div>`); })
+        showTip(e, `<div class="t">${f.properties.n}, ${s} · ${y}${r.sp ? " special" : ""}${r.ro ? " runoff" : ""}</div>` + r.c.map((c, i) => `<div class="r"><span><span class="chip" style="background:${candHue(r, i, true)}"></span>${c[0]} (${c[1]})</span><b>${fmt(v[i])} · ${pct(v[i] / t)}</b></div>`).join("") + (v[v.length - 1] ? `<div class="r"><span>Others</span><span>${fmt(v[v.length - 1])}</span></div>` : "") + `<div class="m">Statewide: ${raceWinner(x.r)[0]} won by ${pct(margin(x.r.c, x.r.t))}${r.a ? " · county figures from Algara & Amlani (Harvard Dataverse)" : r.w ? " · county figures from Wikipedia" : ""}</div>`); })
       .on("mouseleave", hideTip).on("click", (e, f) => {
         const cf = f.properties.i, sf = cf.slice(0, 2);
         if (SZ.st !== sf) { SZ.to(sf); }

@@ -216,6 +216,7 @@ python -I scripts/build_records_all.py .   # data/records_all.json (all-election
 python -I scripts/build_pres_extra.py <wiki dir> .   # religion, schools, offices and the vice presidents into data/presidents.json
 python -I scripts/build_congress.py <dl>/dl_sen <dl>/dl_medsl <dl>/dl_cd <dl>/dl_hwiki .   # data/cong/: Senate by state and county, House by district, district shapes
 python -I -X utf8 scripts/build_racewiki.py <dl>/dl_racewiki . <dl>/dl_cousub/national_cousub2020.txt <dl>/dl_racemaps <dl>/Senate   # then: Senate before 1976, governors, Wikipedia county tables and maps, the owner's Senate maps
+python -I -X utf8 scripts/fill_missing_senate.py <hunt_dir> <algara_senate.Rdata> .   # fix 7 statewide Senate entries, add 4 Algara exact-vote races & 38 Wikimedia Commons SVG county maps
 python -I scripts/fill_exact_counties.py <dl>/politics_counties .   # upgrade map-band & missing Senate/Governor counties (1914-2025) to exact vote counts from Algara-Amlani (doi:10.7910/DVN/DGUMFI), enhanced Wikipedia tables, and MEDSL 2022 MA
 python -I scripts/build_county_trends.py .   # data/cong/st/<sfips>.json: per-state Senate & Governor county histories for the county trend panel in congress.html
 python -I scripts/build_house_history.py <dl>/house .   # data/cong/cd95..cd117.json & house1976..house2020.json (435/435 districts across 1976-2024)

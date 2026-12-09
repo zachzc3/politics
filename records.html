@@ -68,7 +68,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 <div class="wrap" id="main"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261219h";
+const DV = "?v=20261219i";
 const fmt = d3.format(","), pct = d3.format(".1%"), pct2 = d3.format(".2%"), pct4 = x => (x * 100).toFixed(x < 0.001 ? 4 : x < 0.01 ? 3 : 2) + "%";
 const PCOL = {Republican: "#d03f3a", Democratic: "#2f6db5", R: "#d03f3a", D: "#2f6db5", I: "#7b4fa6", L: "#b8860b", Whig: "#d08a1e", Federalist: "#7a5c99", "Democratic-Republican": "#2b8a7e", "National Republican": "#c06a3a"};
 const col = p => PCOL[p] || (/Democrat/.test(p || "") ? "#2f6db5" : /Republican/.test(p || "") ? "#d03f3a" : "#8d8a83");

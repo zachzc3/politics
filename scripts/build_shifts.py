@@ -1,6 +1,6 @@
 """American Shifts: how groups voted, estimated from county results and county populations (ecological inference).
 
-Usage: python -I scripts/build_shifts.py <nhgis_csv_dir> <relig_cty.json> <site> [<nhgis_origin_csv_dir>]
+Usage: python -I scripts/build_shifts.py <nhgis_csv_dir> <relig_cty.json> <site> [<nhgis_origin_csv_dir> [<nhgis_ts_csv_dir>]]
 <nhgis_csv_dir>: an IPUMS NHGIS extract (CSV, county level) holding these source tables
   1830 NT13 Race; 1840 NT25 Race/Slave Status; 1850 NT6 Race/Slave Status, NT40 Nativity; 1860 NT6 Race and Slave
   Status, NT8 Nativity by Race; 1870 NT4 Race, NT8 Place of Birth; 1880 NT4 Race, NT51 Place of Birth; 1890 NT6
@@ -16,6 +16,9 @@ Usage: python -I scripts/build_shifts.py <nhgis_csv_dir> <relig_cty.json> <site>
   Origin is then: immigrants and their US-born children (counted in 1910, 1960 and 1970; for 1870-1950 the
   immigrants by country, scaled by each county's 1910 ratio of children to immigrants, moving to the national 1960
   ratio); self-reported ancestry, first and second answers (1980 on).
+<nhgis_ts_csv_dir>: a third NHGIS extract (CSV, county, time series): AT5 Persons by Nativity and A36 Persons by
+  Hispanic or Latino Origin [6], for 1970-2000 and the ACS 5-year periods 2008-2012, 2012-2016, 2016-2020, 2020-2024.
+  It gives all immigrants (born abroad) after 1960 and Mexican origin from 1980.
 <relig_cty.json>: output of scripts/build_relig_cty.py (ARDA church-membership censuses, 1906-2020).
 Writes <site>/data/shifts.json.
 
@@ -41,6 +44,7 @@ import numpy as np
 
 NH, RELIG, SITE = sys.argv[1:4]
 NH2 = sys.argv[4] if len(sys.argv) > 4 else None
+NH3 = sys.argv[5] if len(sys.argv) > 5 else None
 OUT = os.path.join(SITE, "data", "shifts.json")
 SOUTH = {"01", "05", "12", "13", "22", "28", "37", "45", "47", "48", "51"}
 ABBR = {}
@@ -178,11 +182,12 @@ for y in YEARS:
             s["hisp"] = min(1, d["hisp"] / p)
         s["_p"] = p
         out[f] = s
-# AT5 lacks 2010 and 2020 county nativity: carry the 2000 share
-for y in (2010, 2020):
-    for f, v in SH.get(y, {}).items():
-        if "immig" not in v and f in SH.get(2000, {}):
-            v["immig"] = SH[2000][f].get("immig", 0)
+# all immigrants (born abroad), 1850 on: census counts to 2000 (time series AT5 from 1970), then the ACS
+NSH = {y: {f: {"fbs": v["immig"]} for f, v in SH[y].items() if "immig" in v} for y in YEARS if 1850 <= y <= 1950}
+# (1960 counted immigrants only together with their children: interpolate 1950-1970)
+for y in (1970, 1980, 1990, 2000):
+    NSH[y] = {f: {"fbs": min(1, d["fb"] / (d.get("tot") or d["pop"]))} for f, d in CENSUS.get(y, {}).items()
+              if d.get("fb") is not None and (d.get("tot") or d["pop"])}
 
 for p in glob.glob(os.path.join(SITE, "data", "cty", "[0-9][0-9].json")):
     for f, v in json.load(open(p, encoding="utf8")).items():
@@ -261,7 +266,7 @@ if NH2:
                 near = min(YEARS, key=lambda t: abs(t - y))
                 p = SH[near].get(f, {}).get("_p")
             if p:
-                out[f] = {g: min(1, x / p) for g, x in c.items() if g in ORIG and g != "mexican"}
+                out[f] = {g: min(1, x / p) for g, x in c.items() if g in ORIG and (g != "mexican" or y == 1970)}
     # 1980 lists only some combinations of several ancestries, so it undercounts: scale each group to its 1990 share
     if 1980 in OSH and 1990 in OSH:
         def nat(y, g):
@@ -310,6 +315,22 @@ if NH2:
         tfb, tst = sum(a.get(g, 0) for g in SG), sum(b.get(g, 0) for g in SG)
         if "immig" in sh:
             sh["immig"] = min(1, max(sh["immig"] * (tst / tfb if tfb else 1.8), tst))
+if NH3:
+    # Mexican origin (1980 on) replaces Mexican-born; immigrants after 2000 from the ACS
+    ts = {"1980": 1980, "1990": 1990, "2000": 2000, "125": 2010, "165": 2014, "205": 2018, "245": 2022}
+    for r in csv.DictReader(open(glob.glob(os.path.join(NH3, "*_ts_nominal_county.csv"))[0], encoding="latin-1")):
+        st, co = (r.get("STATEFP") or "")[:2], (r.get("COUNTYFP") or "")[:3]
+        if not (st.isdigit() and co.isdigit()):
+            continue
+        f = st + co
+        for k, y in ts.items():
+            p = num(r.get(f"A36AA{k}")) + num(r.get(f"A36AB{k}"))
+            if p:
+                OSH.setdefault(y, {}).setdefault(f, {})["mexican"] = min(1, num(r.get(f"A36AC{k}")) / p)
+            p = num(r.get(f"AT5AA{k}")) + num(r.get(f"AT5AB{k}"))
+            if p:
+                NSH.setdefault(y, {})[f] = {"fbs": min(1, num(r.get(f"AT5AB{k}")) / p)}
+NYEARS = sorted(NSH)
 OYEARS = sorted(OSH)
 REL = {int(y): v for y, v in json.load(open(RELIG, encoding="utf8")).items()}
 RG = ["catholic", "jewish", "lds", "lutheran", "baptist", "methodist", "oldline"]
@@ -347,6 +368,9 @@ def shares(f, y):
     c = interp(SH, YEARS, f, y, ["_p", "black", "immig", "hisp", "asian"])
     if c is None:
         return None
+    n = interp(NSH, NYEARS, f, y, ["fbs"])
+    if n:
+        c.update(n)
     o = interp(OSH, OYEARS, f, y, list(ORIG)) if y >= 1868 else None
     if o:
         c.update(o)
@@ -409,13 +433,15 @@ def load_office(kind):
 
 
 MODELS = {
-    "origin": ["black", "hisp", "asian", "irish", "german", "italian", "polish", "scand", "easteur", "british", "mexican", "immig"],
+    "origin": ["black", "hisp", "hispo", "asian", "irish", "german", "italian", "polish", "scand", "easteur", "british", "mexican",
+               "immig"],
+    "nativity": ["black", "fbs"],
     "relig": RG + ["black", "hisp"],
 }
 LABEL = {"black": "Black", "hisp": "Hispanic", "asian": "Asian American", "irish": "Irish Americans",
          "german": "German Americans", "italian": "Italian Americans", "polish": "Polish Americans",
          "scand": "Scandinavian Americans", "easteur": "Eastern European Americans",
-         "british": "British-origin Americans", "mexican": "Mexican immigrants", "immig": "Other immigrants", "catholic": "White Catholics", "jewish": "Jewish",
+         "british": "British-origin Americans", "mexican": "Mexican Americans", "immig": "Other immigrants", "fbs": "All immigrants", "catholic": "White Catholics", "cathall": "All Catholics", "jewish": "Jewish",
          "lds": "Latter-day Saints", "lutheran": "Lutherans", "baptist": "White Baptists",
          "methodist": "White Methodists", "oldline": "Presbyterians, Episcopalians, Congregationalists"}
 
@@ -445,6 +471,8 @@ def fit(units, y, model, rng, boot=40, lam=None):
         if y < 1868:
             for g in ORIG:
                 x.pop(g, None)
+        if model == "origin" and "mexican" in x and "hisp" in x:   # Mexican Americans are Hispanic: split the Hispanic share
+            x["hispo"] = max(0, x.pop("hisp") - x["mexican"])
         if "immig" in x and model == "origin":
             x["immig"] = max(0, x["immig"] - sum(x.get(g, 0) for g in ORIG))
         rows.append((rid, x, d / (d + r), d + r, pop))
@@ -505,8 +533,6 @@ def fit(units, y, model, rng, boot=40, lam=None):
         return np.clip(out, 0.01, 0.99)
 
     est = one(races)
-    if not boot:
-        return {g: [round(float(est[j]) * 100, 1)] for j, g in enumerate(gs)}
     bs = []
     for _ in range(boot):
         try:
@@ -514,14 +540,106 @@ def fit(units, y, model, rng, boot=40, lam=None):
         except np.linalg.LinAlgError:
             pass
     bs = np.array(bs)
-    lo, hi = np.nanpercentile(bs, 10, axis=0), np.nanpercentile(bs, 90, axis=0)
-    return {g: [round(float(est[j]) * 100, 1), round(float(min(lo[j], est[j])) * 100, 1), round(float(max(hi[j], est[j])) * 100, 1), round(shr[j] * 100, 2)]
-            for j, g in enumerate(gs)}
+    lo, hi = (np.nanpercentile(bs, 10, axis=0), np.nanpercentile(bs, 90, axis=0)) if len(bs) else (est, est)
+    out = {g: [round(float(est[j]) * 100, 1), round(float(min(lo[j], est[j])) * 100, 1), round(float(max(hi[j], est[j])) * 100, 1), round(shr[j] * 100, 2)]
+           for j, g in enumerate(gs)}
+    if "hispo" in out:      # all Hispanic residents: Mexican and other, weighted by their numbers
+        parts = [out.pop("hispo")] + ([out["mexican"]] if "mexican" in out else [])
+        w = sum(p_[3] for p_ in parts)
+        out["hisp"] = [round(sum(p_[i] * p_[3] for p_ in parts) / w, 1) for i in range(3)] + [round(w, 2)]
+    return out
+
+
+# ---------- national polls: the county method is matched to them where they exist ----------
+# (Democratic %, Republican %) for president, as published.
+# Black, Hispanic, Asian: exit polls via Roper Center "How Groups Voted" (CBS News 1976; CBS News/New York Times 1980-88;
+#   VRS 1992; VNS 1996-2000; Edison/Mitofsky and Edison for the National Election Pool 2004-16; CBS News 2020-24).
+# Jewish: Jewish Virtual Library, "U.S. Presidential Elections: Jewish Voting Record" (compiled polls and estimates).
+# White Catholic: 2008 and 2012 exit polls via Pew "How the Faithful Voted" (Republican share printed; Democratic taken
+#   as the rest less one point); 2016 exit poll via Pew; 2020 Pew validated voters; 2024 NBC News exit poll.
+# All Catholics: 2012 and 2016 exit polls via Pew; 2020 Pew validated voters; 2024 NBC News exit poll.
+POLLS = {
+    "black": {1976: (83, 17), 1980: (83, 14), 1984: (91, 9), 1988: (89, 11), 1992: (83, 10), 1996: (84, 12), 2000: (90, 9),
+              2004: (88, 11), 2008: (95, 4), 2012: (93, 6), 2016: (89, 8), 2020: (87, 12), 2024: (86, 13)},
+    "hisp": {1976: (82, 18), 1980: (56, 37), 1984: (66, 34), 1988: (70, 30), 1992: (61, 25), 1996: (73, 21), 2000: (62, 35),
+             2004: (53, 44), 2008: (67, 31), 2012: (71, 27), 2016: (66, 28), 2020: (65, 32), 2024: (51, 46)},
+    "asian": {1992: (31, 55), 1996: (44, 48), 2000: (55, 41), 2004: (56, 43), 2008: (62, 35), 2012: (73, 26), 2016: (65, 27),
+              2020: (61, 34), 2024: (55, 40)},
+    "jewish": {1916: (55, 45), 1920: (19, 43), 1924: (51, 27), 1928: (72, 28), 1932: (82, 18), 1936: (85, 15), 1940: (90, 10),
+               1944: (90, 10), 1948: (75, 10), 1952: (64, 36), 1956: (60, 40), 1960: (82, 18), 1964: (90, 10), 1968: (81, 17),
+               1972: (65, 35), 1976: (71, 27), 1980: (45, 39), 1984: (57, 31), 1988: (64, 35), 1992: (80, 11), 1996: (78, 16),
+               2000: (79, 19), 2004: (76, 24), 2008: (78, 22), 2012: (69, 30), 2016: (71, 24), 2020: (68, 30), 2024: (66, 32)},
+    "catholic": {2008: (47, 52), 2012: (40, 59), 2016: (37, 60), 2020: (42, 57), 2024: (35, 63)},
+    "cathall": {2012: (50, 48), 2016: (45, 52), 2020: (50, 49), 2024: (39, 59)},
+}
+FADE = 24     # years before a group's first poll over which the correction fades out
+# Hispanic share of Catholic voters, for "All Catholics" (white Catholics plus Hispanic Catholics); about a quarter by
+# 2016-2024 (exit polls: all Catholics 45, white 37, Hispanic 67 in 2016)
+HCATH = [(1968, 0.03), (1980, 0.06), (1992, 0.10), (2000, 0.13), (2008, 0.17), (2016, 0.22), (2024, 0.24)]
+
+
+def lgt(p):
+    p = min(0.995, max(0.005, p))
+    return np.log(p / (1 - p))
+
+
+def expit(z):
+    return 1 / (1 + np.exp(-z))
+
+
+def anchor(res, k, also=()):
+    """Shift group k (log-odds) so the presidential estimates meet the polls; the same shift by year for Senate and
+    governor. Poll years match exactly; between polls the shift is interpolated, after the last it is held, and before the
+    first it fades out."""
+    pts = []
+    for y, (d, r) in sorted(POLLS[k].items()):
+        e = (res["pres"].get(y) or res["pres"].get(str(y)) or {}).get(k)
+        if e:
+            pts.append((y, lgt(d / (d + r)) - lgt(e[0] / 100)))
+    if not pts:
+        return
+    ys = [y for y, _ in pts]
+    b = [b_ for _, b_ in pts]
+    sm = b
+
+    def shift(y):
+        if y <= ys[0]:
+            return sm[0] * max(0.0, 1 - (ys[0] - y) / FADE)
+        if y >= ys[-1]:
+            return sm[-1]
+        return float(np.interp(y, ys, sm))
+    for kind in ("pres", "sen", "gov"):
+        for y, e in res[kind].items():
+            for kk in (k,) + tuple(also):
+                g = e.get(kk)
+                if not g:
+                    continue
+                z = shift(int(y))
+                g[:3] = [round(float(np.clip(expit(lgt(v / 100) + z) * 100, 1, 99)), 1) for v in g[:3]]
+    res.setdefault("polls", {})[k] = {y: round(d / (d + r) * 100, 1) for y, (d, r) in POLLS[k].items()}
+
+
+def all_catholics(res):
+    for kind in ("pres", "sen", "gov"):
+        for y, e in res[kind].items():
+            c, hp = e.get("catholic"), e.get("hisp")
+            if not c:
+                continue
+            h = float(np.interp(int(y), *zip(*HCATH))) if hp and int(y) >= HCATH[0][0] else 0.0
+            e["cathall"] = [round(c[i] * (1 - h) + (hp[i] * h if h else 0), 1) for i in range(3)] + [c[3]]
+
+
+def calibrate(res):
+    for k in ("black", "asian", "jewish", "catholic"):
+        anchor(res, k)
+    anchor(res, "hisp", also=("mexican",))     # Mexican Americans get the Hispanic correction
+    all_catholics(res)
+    anchor(res, "cathall")
 
 
 def main():
     rng = np.random.default_rng(7)
-    res = {"groups": [{"k": k, "n": v, "m": "relig" if k in RG else "origin"} for k, v in LABEL.items()], "pres": {}, "sen": {}, "gov": {}}
+    res = {"groups": [{"k": k, "n": v, "m": "relig" if k in RG or k == "cathall" else "origin"} for k, v in LABEL.items()], "pres": {}, "sen": {}, "gov": {}}
     pres = load_pres()
     for y in sorted(pres):
         if y < 1848:
@@ -544,6 +662,7 @@ def main():
                 e.update(fit(units, y, m, rng, boot=25))
             res[kind][y] = e
             print(kind, y, len(races), {k: v[0] for k, v in e.items() if k in ("black", "catholic", "jewish")}, flush=True)
+    calibrate(res)
     json.dump(res, open(OUT, "w", encoding="utf8"), separators=(",", ":"))
 
 

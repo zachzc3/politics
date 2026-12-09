@@ -451,7 +451,7 @@ LABEL = {"black": "Black", "hisp": "Hispanic", "asian": "Asian American", "irish
          "lds": "Latter-day Saints", "lutheran": "Lutherans", "baptist": "White Baptists",
          "methodist": "White Methodists", "oldline": "Presbyterians, Episcopalians, Congregationalists",
          "pente": "Pentecostals", "orthodox": "Orthodox Christians", "muslim": "Muslims", "nocong": "In no congregation",
-         "cuban": "Cuban Americans", "prican": "Puerto Ricans", "domin": "Dominican Americans", "centam": "Central Americans",
+         "cuban": "Cuban Americans", "prican": "Puerto Ricans", "domin": "Dominican Americans", "centam": "Central Americans", "soam": "South Americans",
          "married": "Married voters", "unmarried": "Unmarried voters", "lgbt": "LGBT voters", "wevang": "White evangelicals"}
 POLLONLY = ["married", "unmarried", "lgbt", "wevang"]
 
@@ -711,12 +711,16 @@ def offices(res, raw):
 # Mexican Americans: UnidosUS 2026 national poll of Latino voters (House vote intention: Mexican 58-21, Puerto Rican
 # 50-32, Cuban 36-55, Central American 57-24, South American 49-31); Cubans also from the Florida exit polls via Pew
 # Research Center (2012: Cuban 49-47, other Latinos 66-34; 2016: Cuban 41-54, other Latinos 71-26).
-HGAP = {"prican": -0.57, "other": -0.35}
+# UnidosUS 2024 American Electorate Voter Poll of Latino voters (presidential vote margins: Mexican Harris +27, Puerto
+# Rican +30, Cuban Trump +9) is folded in too: the Puerto Rican gap is the average of 2024 (+0.07) and 2026 (-0.57), and
+# 2024 is a point on the Cuban gap.
+HGAP = {"prican": -0.25, "other": -0.35}
 # Dominican and Central American voters, from 1980 (both groups were small before): UnidosUS 2024 American Electorate
 # Voter Poll of Latino voters (margins: Mexican Harris +27, Dominican +19, Central American +40) and, for Central
-# Americans, the 2026 poll above; the two Central American gaps (+0.29 and -0.15) are averaged.
-HGAP2 = {"domin": -0.17, "centam": 0.07}
-CUBGAP = [(2012, -0.62), (2016, -1.28), (2026, -1.44)]   # before 2012 the 2016 gap (Cubans long Republican)
+# Americans, the 2026 poll above; the two Central American gaps (+0.29 and -0.15) are averaged. South Americans: 2024
+# Harris +14 (gap -0.27) and 2026 49-31 (gap -0.56), averaged.
+HGAP2 = {"domin": -0.17, "centam": 0.07, "soam": -0.42}
+CUBGAP = [(2012, -0.62), (2016, -1.28), (2024, -0.73), (2026, -1.44)]   # before 2012 the 2016 gap (Cubans long Republican)
 
 
 def poll_only(res):

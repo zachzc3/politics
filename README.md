@@ -78,7 +78,7 @@ Live page: https://zachzc3.github.io/politics/
   `scripts/build_house_all_history.py`.
 - **American Shifts** (`shifts.html`): how groups voted for president (1848–2024), Senate and governor (1914–2024):
   Black, Hispanic and Asian American voters; Irish, German, Italian, Polish, Scandinavian, Eastern European and
-  British-origin Americans (immigrants and their US-born children to 1970, self-reported ancestry from 1980), Mexican Americans, Puerto Ricans, Cuban Americans, Dominican and Central Americans and all immigrants; white and all Catholics, Jews, Lutherans, white
+  British-origin Americans (immigrants and their US-born children to 1970, self-reported ancestry from 1980), Mexican Americans, Puerto Ricans, Cuban Americans, Dominican, Central and South Americans and all immigrants; white and all Catholics, Jews, Lutherans, white
   Baptists and Methodists, the old mainline churches, Latter-day Saints, Pentecostals, Orthodox Christians, Muslims and
   people in no congregation (1904 on); and, from the exit polls alone, married, unmarried, LGBT and white evangelical voters. One small chart per group with the country for reference, a "relative to
   the country" switch, and a table of the biggest shifts between any two elections. The numbers are ecological

@@ -223,7 +223,7 @@ python -I -X utf8 scripts/fill_missing_senate.py <hunt_dir> <algara_senate.Rdata
 python -I scripts/fill_exact_counties.py <dl>/politics_counties .   # upgrade map-band & missing Senate/Governor counties (1914-2025) to exact vote counts from Algara-Amlani (doi:10.7910/DVN/DGUMFI), enhanced Wikipedia tables, and MEDSL 2022 MA
 python -I scripts/build_county_trends.py .   # data/cong/st/<sfips>.json: per-state Senate & Governor county histories for the county trend panel in congress.html
 python -I scripts/build_house_history.py <dl>/house .   # data/cong/cd95..cd117.json & house1976..house2020.json (435/435 districts across 1976-2024)
-python -I -X utf8 scripts/build_house_all_history.py <dl>/house_all .   # data/cong/cd1..cd94.json & house1788..house1974.json (all 1st-94th Congresses, 1788-1974)
+python -I -X utf8 scripts/build_house_all_history.py <dl>/house_all .   # data/cong/cd1..cd94.json & house1788..house1974.json (Tamas 1840-1974 exact votes doi:10.7910/DVN/WAWZWZ, MEAE 1788-1825, Wikipedia & Voteview)
 python -I scripts/build_power.py Party_divisions_of_United_States_Congresses.wiki List_of_justices_of_the_Supreme_Court_of_the_United_States.wiki Political_party_strength_in_U.S._states.wiki .   # data/power.json (wikitext via action=raw; presidents.json first)
 python -I -X utf8 scripts/build_ces.py <dl>/dl_ces/cumulative_2006-2025.dta .   # data/ces.json; before build_swing
 python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json

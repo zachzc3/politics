@@ -6,13 +6,17 @@ in American history (1788-2024).
 Sources:
   1. Lewis, DeVine, Pitcher & Martis (UCLA), congressional-district-boundaries (Congresses 1-94 GeoJSON)
      -> Deduplicated TopoJSON maps cd001.json .. cd094.json in data/cong/
-  2. Wikipedia U.S. House of Representatives election pages (1788-89 through 1974, CC BY-SA 4.0)
-     -> District-by-district candidates, historical parties, winners, and vote percentages
+  2. Bernard Tamas (Valdosta State Univ.), US House Election Results 1840-1974 (Harvard Dataverse
+     doi:10.7910/DVN/WAWZWZ, CC0 1.0; from Clerk of the House 1920-1974 and Michael Dubin 1840-1918)
+     -> Primary source of actual certified district-level vote totals for 1840-1974 (68 elections)
   3. Mapping Early American Elections / A New Nation Votes (1788-1825, CC BY 4.0)
      -> Enriches early American districts (Congresses 1-19) with exact certified vote counts where matched
-  4. Voteview HSall_members.csv (UCLA, Congresses 1-94)
-     -> Backfills any districts left empty in Wikipedia summary tables (primarily 1834-1852 stubs) with
-        exact winning Representative name & historical party so 100% of mapped districts are populated.
+  4. Wikipedia U.S. House of Representatives election pages (1788-89 through 1974, CC BY-SA 4.0)
+     -> District-by-district candidates, historical parties, and vote percentages for 1788-1838 and any
+        districts not in Tamas
+  5. Voteview HSall_members.csv (UCLA, Congresses 1-94)
+     -> Backfills any remaining empty districts (primarily 1832-1838 Wikipedia stubs) with exact winning
+        Representative name & historical party so ~100% of mapped districts are populated.
 
 Usage:
   python scripts/build_house_all_history.py <raw_dir> <site_dir> [--skip-maps]
@@ -324,6 +328,37 @@ with open(RAW / "meae_congressional-candidate-totals.csv", encoding="utf-8", err
 
 print(f"Loaded Voteview (Cong 1-94) and MEAE ({sum(len(v) for v in MEAE.values())} early exact-vote districts).", flush=True)
 
+# ---------------- 4b. Load Tamas US House Election Results 1840-1974 (exact vote counts) ----------------
+TAMAS_FILE = RAW / "dv_1840_1974" / "US House Election Results 1840-1974.txt"
+TAMAS = collections.defaultdict(lambda: collections.defaultdict(list))  # year -> (st, dk) -> [(seats, name, party, votes)]
+if TAMAS_FILE.exists():
+    with open(TAMAS_FILE, encoding="utf-8", errors="replace") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            y = int(r["year"])
+            st = STATES.get((r["state"] or "").strip())
+            if not st or st == "DC":
+                continue
+            d_int = int(r["district"])
+            dk = 0 if d_int == 99 else d_int
+            seats = int(r["seats"] or 1)
+            nm = re.sub(r"\s+", " ", (r["candidate"] or "").strip())
+            if not nm:
+                continue
+            # Check primary party, then party2..party6 if primary is minor/fusion/blank
+            p_raw = (r["party"] or "").strip()
+            pc = map_party(p_raw, y)
+            if pc == "I":
+                for pk in ("party2", "party3", "party4"):
+                    alt = (r.get(pk) or "").strip()
+                    if alt:
+                        apc = map_party(alt, y)
+                        if apc != "I":
+                            pc = apc
+                            break
+            vt = int(r["vote"] or 0)
+            TAMAS[y][(st, dk)].append([seats, nm, pc, vt])
+    print(f"Loaded Tamas 1840-1974 exact votes ({sum(len(v) for v in TAMAS.values()):,} districts across {len(TAMAS)} elections).", flush=True)
+
 
 # ---------------- 5. Parse All 94 Wikipedia House Election Pages (1788-1974) ----------------
 def clean_wiki(s):
@@ -491,7 +526,7 @@ def surname(n):
 
 
 print("\n=== 3. Building house1788.json .. house1974.json ===", flush=True)
-tot_wiki, tot_meae, tot_vv, tot_seats_all = 0, 0, 0, 0
+tot_tamas, tot_wiki, tot_meae, tot_vv, tot_seats_all = 0, 0, 0, 0, 0
 for y in range(1788, 1976, 2):
     cnum = (y - 1788) // 2 + 1
     cdname = CONG_TO_CD[cnum]
@@ -500,23 +535,19 @@ for y in range(1788, 1976, 2):
     wiki_d = parse_wiki_year(y)
     vv_d = VV[cnum]
     meae_d = MEAE[cnum] if cnum <= 19 else {}
+    tamas_d = TAMAS.get(y, {})
 
     d_out = {}
-    # Collect all (st, dk) from Wikipedia + mapped Lewis polygons + Voteview at-large overlays
-    all_keys = set(wiki_d.keys())
-    for vk in valid_keys:
-        s, n_s = vk.split("-")
-        all_keys.add((s, int(n_s)))
-    # Also include at-large overlay seats (e.g. CT-0, IL-0, OH-0, TX-0) present in Wiki or Voteview
-    for (s, dk) in vv_d:
-        if dk == 0 and any(k.startswith(s + "-") for k in valid_keys):
-            all_keys.add((s, 0))
 
     # Normalize (st, 1) -> (st, 0) when state is pure at-large on the map
     def norm_pair(st, dk):
         if st in atl_states and dk == 1 and f"{st}-1" not in valid_keys:
             return (st, 0)
         return (st, dk)
+
+    norm_tamas = collections.defaultdict(list)
+    for (st, dk), rows in tamas_d.items():
+        norm_tamas[norm_pair(st, dk)].extend(rows)
 
     norm_wiki = collections.defaultdict(list)
     for (st, dk), rlist in wiki_d.items():
@@ -534,20 +565,51 @@ for y in range(1788, 1976, 2):
     for vk in valid_keys:
         s, n_s = vk.split("-")
         target_pairs.add((s, int(n_s)))
-    # Add at-large overlay seats from Wikipedia when a state has both numbered + at-large seats
-    for (s, dk) in norm_wiki:
-        if dk == 0 and any(k.startswith(s + "-") for k in valid_keys):
-            target_pairs.add((s, 0))
+    # Add at-large overlay seats (e.g., CT-0, IL-0, OH-0, TX-0) when a state has both numbered + at-large seats
+    for src_map in (norm_tamas, norm_wiki):
+        for (s, dk) in src_map:
+            if dk == 0 and any(k.startswith(s + "-") for k in valid_keys):
+                target_pairs.add((s, 0))
 
-    yr_wiki, yr_meae, yr_vv = 0, 0, 0
+    yr_tamas, yr_wiki, yr_meae, yr_vv = 0, 0, 0, 0
     for st, dk in sorted(target_pairs):
         k = f"{st}-{dk}"
+        t_rows = norm_tamas.get((st, dk), [])
         w_rows = norm_wiki.get((st, dk), [])
         m_cands = norm_meae.get((st, dk), [])
         v_mems = norm_vv.get((st, dk), [])
 
-        # Merge multiple rows for same key (e.g. Seat A + Seat B in at-large multi-member state)
-        if w_rows:
+        if t_rows:
+            # Merge any rare duplicate candidate rows (fusion) within same district
+            n_seats = max(r[0] for r in t_rows)
+            merged_t = []
+            seen_t = {}
+            for _, nm, pc, vt in t_rows:
+                nk = re.sub(r"[^a-z]", "", nm.lower())
+                if nk in seen_t:
+                    merged_t[seen_t[nk]][2] += vt
+                else:
+                    seen_t[nk] = len(merged_t)
+                    merged_t.append([nm, pc, vt])
+            merged_t.sort(key=lambda x: -x[2])
+            # Unopposed races with unprinted counts are coded as vote <= 1 in Tamas (e.g. 1920 GA)
+            if len(merged_t) == 1 and merged_t[0][2] <= 1:
+                rec = {"c": [[merged_t[0][0], merged_t[0][1], 100.0]], "o": 0, "w": 1}
+                if n_seats > 1:
+                    rec["n"] = n_seats
+                d_out[k] = rec
+            else:
+                # Filter out 0-vote noise rows if real vote rows exist
+                real_t = [x for x in merged_t if x[2] > 0] or merged_t
+                keep_n = max(n_seats + 3, 5)
+                keep = real_t[:keep_n]
+                oth = sum(x[2] for x in real_t[keep_n:])
+                rec = {"c": keep, "o": oth}
+                if n_seats > 1:
+                    rec["n"] = min(n_seats, len(keep))
+                d_out[k] = rec
+            yr_tamas += 1
+        elif w_rows:
             merged = []
             seen_nm = {}
             for row in w_rows:
@@ -620,11 +682,12 @@ for y in range(1788, 1976, 2):
     out_p = OUT / f"house{y}.json"
     out_p.write_text(json.dumps({"cd": cdname, "d": d_out}, separators=(",", ":")), encoding="utf-8")
     yr_seats = sum(v.get("n", 1) for v in d_out.values())
+    tot_tamas += yr_tamas
     tot_wiki += yr_wiki
     tot_meae += yr_meae
     tot_vv += yr_vv
     tot_seats_all += yr_seats
-    if y in (1788, 1790, 1800, 1824, 1836, 1846, 1860, 1876, 1890, 1900, 1912, 1920, 1932, 1948, 1960, 1974):
-        print(f"  {y} (Cong {cnum:2d}, {cdname:4s}): dists={len(d_out):3d}/{len(valid_keys):3d} seats={yr_seats:3d} (wiki={yr_wiki}, meae={yr_meae}, vv={yr_vv})", flush=True)
+    if y in (1788, 1790, 1800, 1824, 1836, 1840, 1846, 1860, 1876, 1890, 1900, 1912, 1920, 1932, 1948, 1960, 1974):
+        print(f"  {y} (Cong {cnum:2d}, {cdname:4s}): dists={len(d_out):3d}/{len(valid_keys):3d} seats={yr_seats:3d} (tamas_exact={yr_tamas}, wiki={yr_wiki}, meae={yr_meae}, vv={yr_vv})", flush=True)
 
-print(f"\nDONE 1788-1974! Total seats={tot_seats_all:,} | dists: wiki={tot_wiki:,}, meae_exact={tot_meae:,}, voteview_fill={tot_vv:,}", flush=True)
+print(f"\nDONE 1788-1974! Total seats={tot_seats_all:,} | dists: tamas_exact={tot_tamas:,}, meae_exact={tot_meae:,}, wiki={tot_wiki:,}, voteview_fill={tot_vv:,}", flush=True)

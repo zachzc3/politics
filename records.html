@@ -68,7 +68,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 <div class="wrap" id="main"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261219i";
+const DV = "?v=20261219k";
 const fmt = d3.format(","), pct = d3.format(".1%"), pct2 = d3.format(".2%"), pct4 = x => (x * 100).toFixed(x < 0.001 ? 4 : x < 0.01 ? 3 : 2) + "%";
 const PCOL = {Republican: "#d03f3a", Democratic: "#2f6db5", R: "#d03f3a", D: "#2f6db5", I: "#7b4fa6", L: "#b8860b", Whig: "#d08a1e", Federalist: "#7a5c99", "Democratic-Republican": "#2b8a7e", "National Republican": "#c06a3a"};
 const col = p => PCOL[p] || (/Democrat/.test(p || "") ? "#2f6db5" : /Republican/.test(p || "") ? "#d03f3a" : "#8d8a83");
@@ -140,7 +140,7 @@ function renderPres(R) {
 
 function renderAll(A) {
   main.html("");
-  d3.select("#sub").text("Combined records across every tracked U.S. election: President (1788–2024), U.S. Senate (1914–2024), Governor (1914–2025), and U.S. House (1976–2024).");
+  d3.select("#sub").text("Combined records across every tracked U.S. election: President (1788–2024), U.S. Senate (1914–2024), Governor (1914–2025), and U.S. House (1788–1824 & 1840–2024 exact-vote districts).");
 
   // 1. Lifetime Careers
   let box = section("Lifetime careers", "Every tracked candidacy added up per person across President, Senate, Governor, and House (final round used where a runoff occurred).");
@@ -191,7 +191,7 @@ function renderAll(A) {
   });
 
   // 2. Closest & Biggest Single Elections
-  box = section("Closest & biggest single elections", "Winner's margin over runner-up as a share of all votes cast (closest elections require at least 1,000 total votes; House 1976–2024).");
+  box = section("Closest & biggest single elections", "Winner's margin over runner-up as a share of all votes cast (closest elections require at least 5,000 total votes on House / 1,000 on statewide races).");
   const clRows = A.closest.map(x => {
     const absG = Math.abs(x.gp);
     const sign = x.gp >= 0 ? "+" : "−";
@@ -215,7 +215,7 @@ function renderAll(A) {
   });
 
   // 3. Most Popular Person in Every State (All 50 States + D.C.)
-  const stWrap = section("Most popular person in every state", "Adding up all votes cast for each candidate inside that state across Governor (1914–2025), Senate (1914–2024), House (1976–2024), and President (1788–2024). Toggle off President to see each state's homegrown all-time vote leader.", false);
+  const stWrap = section("Most popular person in every state", "Adding up all votes cast for each candidate inside that state across Governor (1914–2025), Senate (1914–2024), House (1788–1824 & 1840–2024), and President (1788–2024). Toggle off President to see each state's homegrown all-time vote leader.", false);
   const stCard = stWrap.append("div").attr("class", "stcard");
   const ctl = stCard.append("div").attr("class", "stctl");
   let stMode = "all", stSort = "az", stQ = "";
@@ -255,7 +255,7 @@ function renderAll(A) {
   }
   drawStates();
 
-  main.append("div").attr("class", "about").html(`Sources &amp; method: combines this site's presidential data (1788–2024), U.S. Senate data (1914–2024), governor data (1914–2025), and U.S. House data (1976–2024). Candidates who ran across multiple offices are linked by normalized name and state/era disambiguation (keeping fathers and sons such as George H. W. / George W. Bush, Franklin D. Roosevelt Sr. / Jr., Albert Gore Sr. / Jr., Pat / Jerry Brown, and Bob Casey Sr. / Jr. separate). Where an election went to a runoff, only the final round counts toward lifetime vote totals. Unopposed races without printed vote counts are excluded from vote-weighted shares.`);
+  main.append("div").attr("class", "about").html(`Sources &amp; method: combines this site's presidential data (1788–2024), U.S. Senate data (1914–2024), governor data (1914–2025), and exact-vote U.S. House data (1788–1824 MEAE, 1840–1974 Tamas / Clerk of the House &amp; Dubin, 1976–2024 MEDSL &amp; FEC). Candidates who ran across multiple offices are linked by normalized name and state/era disambiguation (keeping fathers and sons such as George H. W. / George W. Bush, Franklin D. Roosevelt Sr. / Jr., John Dingell Sr. / Jr., Albert Gore Sr. / Jr., Pat / Jerry Brown, and Bob Casey Sr. / Jr. separate). Where an election went to a runoff, only the final round counts toward lifetime vote totals. Unopposed and multi-member races are excluded from vote-weighted contested shares.`);
 }
 
 async function drawMode() {

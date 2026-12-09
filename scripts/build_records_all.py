@@ -1091,8 +1091,36 @@ def canonicalize_person(raw_name, state_po, year, office, party):
             ok_nat = False
         if nat_name == "Joe Lieberman" and office != "P" and state_po != "CT":
             ok_nat = False
+        if nat_name == "Adlai Stevenson II" and year < 1940:
+            ok_nat = False
+        if nat_name == "John F. Kennedy" and (year < 1946 or year > 1962 or (office != "P" and state_po != "MA")):
+            ok_nat = False
         if ok_nat:
             return f"NAT:{nat_name}", nat_name
+
+    # Father/son and cross-era state-scoped splits
+    if state_po == "MI" and first == "john" and last == "dingell":
+        return ("ST:MI:John Dingell Sr.", "John Dingell Sr.") if year <= 1954 else ("ST:MI:John Dingell Jr.", "John Dingell Jr.")
+    if state_po == "IL" and first == "richard" and last == "yates":
+        return ("ST:IL:Richard Yates Sr.", "Richard Yates Sr.") if year <= 1870 else ("ST:IL:Richard Yates Jr.", "Richard Yates Jr.")
+    if state_po == "MA" and first == "leverett" and last == "saltonstall":
+        return ("ST:MA:Leverett Saltonstall I", "Leverett Saltonstall I") if year <= 1860 else ("ST:MA:Leverett Saltonstall", "Leverett Saltonstall")
+    if state_po == "CA" and first == "george" and last == "miller":
+        return ("ST:CA:George P. Miller", "George P. Miller") if year <= 1972 else ("ST:CA:George Miller", "George Miller")
+    if state_po == "NC" and first == "walter" and last == "jones":
+        return ("ST:NC:Walter B. Jones Sr.", "Walter B. Jones Sr.") if year <= 1992 else ("ST:NC:Walter B. Jones Jr.", "Walter B. Jones Jr.")
+    if state_po == "NY" and first == "hamilton" and last == "fish":
+        return ("ST:NY:Hamilton Fish III", "Hamilton Fish III") if year <= 1950 else ("ST:NY:Hamilton Fish IV", "Hamilton Fish IV")
+    if state_po == "IL" and first == "william" and last == "springer":
+        return ("ST:IL:William M. Springer", "William M. Springer") if year <= 1900 else ("ST:IL:William L. Springer", "William L. Springer")
+    if state_po == "MS" and first == "john" and last == "williams":
+        return ("ST:MS:John Sharp Williams", "John Sharp Williams") if year <= 1930 else ("ST:MS:John Bell Williams", "John Bell Williams")
+    if state_po == "NY" and first == "james" and last == "wadsworth":
+        return ("ST:NY:James W. Wadsworth Sr.", "James W. Wadsworth Sr.") if year <= 1908 else ("ST:NY:James W. Wadsworth Jr.", "James W. Wadsworth Jr.")
+    if state_po == "TX" and first == "martin" and last == "dies":
+        return ("ST:TX:Martin Dies Sr.", "Martin Dies Sr.") if year <= 1920 else ("ST:TX:Martin Dies Jr.", "Martin Dies Jr.")
+    if state_po == "IL" and first == "adlai" and last == "stevenson" and year <= 1900:
+        return ("ST:IL:Adlai Stevenson I", "Adlai Stevenson I")
 
     # Presidential candidate without multi-state override
     if office == "P":
@@ -1297,8 +1325,8 @@ for off_code, fname, off_label in [("S", "senate.json", "Senate"), ("G", "gov.js
                 })
 
 
-# ---------------- 4. HOUSE OF REPRESENTATIVES (1976-2024) ----------------
-for y in range(1976, 2025, 2):
+# ---------------- 4. HOUSE OF REPRESENTATIVES (1788-2024 exact-vote districts) ----------------
+for y in range(1788, 2025, 2):
     hp = os.path.join(SITE, "data", "cong", f"house{y}.json")
     if not os.path.exists(hp):
         continue
@@ -1312,27 +1340,31 @@ for y in range(1976, 2025, 2):
         cands = v.get("c", [])
         if not cands:
             continue
-        # Skip percentage-only rows (v.get("w") == 1) for vote totals & closest-by-votes
+        # Skip percentage-only rows (v.get("w") >= 1) for vote totals & closest-by-votes
         if v.get("w"):
             continue
         tot = sum(x[2] for x in cands) + v.get("o", 0)
         if tot <= 1:
             continue
+        n_seats = v.get("n", 1)
         win_idx = v.get("win", 0)
-        is_unopp = (len(cands) == 1) or (cands[0][2] / tot >= 0.95)
+        is_unopp = (n_seats > 1) or (len(cands) == 1) or (cands[0][2] / tot >= 0.95)
         rl = f"{y} {d_label} House"
         for idx, (nm, pt, cv) in enumerate(cands):
             if cv <= 0:
                 continue
             pid, disp = canonicalize_person(nm, st, y, "H", pnorm(pt))
             if pid:
-                add_entry(pid, disp, pnorm(pt), int(cv), int(tot), idx == win_idx, y, "H", st, rl, is_unopp=is_unopp)
-        if len(cands) >= 2 and tot >= 5000:
+                is_w = (idx < n_seats) if n_seats > 1 else (idx == win_idx)
+                add_entry(pid, disp, pnorm(pt), int(cv), int(tot), is_w, y, "H", st, rl, is_unopp=is_unopp)
+        if n_seats == 1 and len(cands) >= 2 and tot >= 5000:
             w = cands[win_idx]
             others = sorted([c for i, c in enumerate(cands) if i != win_idx], key=lambda x: -x[2])
             if others and others[0][2] > 0:
                 ru = others[0]
                 gap_v = w[2] - ru[2]
+                if gap_v == 0 and y == 1944 and st == "MN" and dist_n == "6":
+                    continue  # Known Tamas source typo (Knutson won MN-6 by >25k votes)
                 closest_races.append({
                     "y": y, "o": "H", "st": st, "rl": rl,
                     "w": re.sub(r"\s*[#*]+\s*", " ", w[0]).strip(), "wp": pnorm(w[1]), "wv": int(w[2]),

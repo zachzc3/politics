@@ -65,7 +65,9 @@ Live page: https://zachzc3.github.io/politics/
   2018, 2022 and 2024 Senate and 2022 MA governor, Algara & Amlani's Harvard Dataverse county returns for 1914–2020
   Senate and governors, and Wikipedia's "By county" / "By parish" tables for the rest, with SVG map bands retained only
   for the remaining unparsed historical Senate races), and every U.S. House election in American history from 1788 to
-  2024 (119 elections, 1st–119th Congresses) with historical congressional district maps, historical party colors
+  2024 (119 elections, 1st–119th Congresses) with historical congressional district maps (drag to pan, zoom with
+  Ctrl+scroll, pinch or +/−, or jump to one of 23 big cities; click a district for its winning margin in every election,
+  its shape on every map, and the state's district numbers that no longer exist), historical party colors
   (Federalist/Pro-Administration, Democratic-Republican/Anti-Administration, Whig/National Republican, Democratic,
   Republican, Opposition, Populist/Progressive, Unionist), multi-member at-large districts, and seats/votes by state;
   clicking a state zooms in and switches to county mode, and clicking any county opens a trend and comparison panel
@@ -224,6 +226,7 @@ python -I scripts/fill_exact_counties.py <dl>/politics_counties .   # upgrade ma
 python -I scripts/build_county_trends.py .   # data/cong/st/<sfips>.json: per-state Senate & Governor county histories for the county trend panel in congress.html
 python -I scripts/build_house_history.py <dl>/house .   # data/cong/cd95..cd117.json & house1976..house2020.json (435/435 districts across 1976-2024)
 python -I -X utf8 scripts/build_house_all_history.py <dl>/house_all .   # data/cong/cd1..cd94.json & house1788..house1974.json (Tamas 1840-1974 exact votes doi:10.7910/DVN/WAWZWZ, MEAE 1788-1825, Wikipedia & Voteview)
+python -I scripts/build_dhist.py .   # data/cong/dh/<ST>.json: each district's results and shapes over time; after the house and cd files
 python -I scripts/build_power.py Party_divisions_of_United_States_Congresses.wiki List_of_justices_of_the_Supreme_Court_of_the_United_States.wiki Political_party_strength_in_U.S._states.wiki .   # data/power.json (wikitext via action=raw; presidents.json first)
 python -I -X utf8 scripts/build_ces.py <dl>/dl_ces/cumulative_2006-2025.dta .   # data/ces.json; before build_swing
 python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json

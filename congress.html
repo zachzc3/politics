@@ -37,6 +37,19 @@ svg.map path.cty{stroke:#fff;stroke-width:.25;cursor:pointer}
 svg.map path.cd{stroke:#fff;stroke-width:.5;cursor:pointer}
 svg.map path.smesh{fill:none;stroke:#fff;stroke-width:1.4;pointer-events:none}
 svg.map path.hl{fill:none;stroke:#1d1f24;stroke-width:1.6;pointer-events:none}
+.zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:3px}
+.zb button{font:inherit;font-size:15px;line-height:1;width:26px;height:26px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--ink)}
+.zhint{font-size:11.5px;color:var(--muted)}
+#hdist{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#hdist .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+#hdist .hd b{font-size:16px} #hdist .hd .x{margin-left:auto;font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 9px;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:3px;margin:8px 0}
+.chips button{font:inherit;font-size:11.5px;min-width:28px;padding:1px 5px;border:1px solid var(--line);background:#fff;border-radius:5px;cursor:pointer;font-variant-numeric:tabular-nums}
+.chips button.gone{color:#9a9ca3;text-decoration:line-through;background:#f6f5f2} .chips button.on{background:var(--ink);color:#fff;text-decoration:none}
+.shapes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.shapes .th{width:150px;cursor:pointer;font-size:11.5px;color:#3d4048;text-align:center;border:1px solid transparent;border-radius:7px;padding:2px}
+.shapes .th.on{border-color:var(--ink)} .shapes .th svg{width:150px;height:118px;display:block;background:#fbfaf8;border-radius:6px}
+#dhbar{width:100%;height:auto;display:block}
 .back{position:absolute;left:8px;top:8px;display:none;font:inherit;font-size:12px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 9px;cursor:pointer}
 .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin:6px 0 2px}
 .legend .grad{width:120px;height:9px;border-radius:5px;display:inline-block;vertical-align:-1px}
@@ -128,12 +141,15 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
     <h2>House of Representatives</h2>
     <div class="ctl"><label>Year</label><select id="hy"></select>
       <span class="seg"><button id="hprev" title="Previous election">◀</button><button id="hnext" title="Next election">▶</button></span>
-      <span class="seg" id="hquick"><button data-y="1788">1788</button><button data-y="1800">1800</button><button data-y="1840">1840</button><button data-y="1860">1860</button><button data-y="1896">1896</button><button data-y="1932">1932</button><button data-y="1964">1964</button><button data-y="1994">1994</button><button data-y="2024" class="on">2024</button></span></div>
+      <span class="seg" id="hquick"><button data-y="1788">1788</button><button data-y="1800">1800</button><button data-y="1840">1840</button><button data-y="1860">1860</button><button data-y="1896">1896</button><button data-y="1932">1932</button><button data-y="1964">1964</button><button data-y="1994">1994</button><button data-y="2024" class="on">2024</button></span>
+      <label>Zoom to</label><select id="hcity"><option value="">a city…</option></select>
+      <span class="zhint">Drag to pan · Ctrl+scroll or pinch to zoom · click a district for its history</span></div>
     <div class="grid">
-      <div><div class="mapbox"><svg class="map" id="hmap" viewBox="0 0 975 610"></svg><button class="back" id="hback">← Whole country</button></div>
+      <div><div class="mapbox"><svg class="map" id="hmap" viewBox="0 0 975 610"></svg><button class="back" id="hback">← Whole country</button><div class="zb"><button id="hzin" title="Zoom in">+</button><button id="hzout" title="Zoom out">−</button></div></div>
         <div class="legend" id="hleg"></div><div class="note" id="hnote"></div></div>
       <div><div id="hsum"></div><div class="tbl"><table id="htab"></table></div></div>
     </div>
+    <div id="hdist" hidden></div>
   </div>
   <div class="about">Sources: Carlos Algara and Sharif Amlani, "Partisanship &amp; Nationalization in American Elections: Evidence from Presidential, Senatorial, &amp; Gubernatorial Elections in the U.S. Counties, 1872–2020" (Harvard Dataverse, doi:10.7910/DVN/DGUMFI, CC0 1.0) for exact county-level Senate and governor vote counts from 1914 to 2020 wherever MEDSL or Wikipedia lacked a verified county table. Bernard Tamas (Valdosta State University), "US House Election Results 1840–1974" (Harvard Dataverse, doi:10.7910/DVN/WAWZWZ, CC0 1.0; compiled from the Clerk of the House's biennial <i>Election Statistics</i> for 1920–1974 and Michael Dubin's <i>United States Congressional Elections, 1788–1997</i> for 1840–1918) for actual district-level U.S. House vote totals across 1840–1974. Mapping Early American Elections / <i>A New Nation Votes</i> (RRCHNM, github.com/mapping-elections/elections-data, CC BY 4.0) for early American House vote counts (1788–1825). Wikipedia (CC BY-SA 4.0) for pre-1840 House district shares, Senate/governor infoboxes, and remaining county tables; Voteview (UCLA, voteview.com) for 1832–1838 districts missing from Wikipedia summary tables. MIT Election Data and Science Lab (MEDSL, CC0) for 1976–2024 U.S. House and Senate returns (plus FEC <i>Federal Elections 2020</i> for 2020 House). District maps: Lewis, DeVine, Pitcher &amp; Martis (UCLA, github.com/JeffreyBLewis/congressional-district-boundaries) for the 1st–112th Congresses (1789–2010) and North Carolina's 117th Congress redraw (2020), plus U.S. Census Bureau cartographic boundary files (public domain) for the 113th–119th Congresses (2012–2024). County maps: Alaska reports by state house district, not borough, and Connecticut's old counties were replaced by planning regions in 2022.</div>
 </div>
@@ -141,7 +157,7 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261219l";
+const DV = "?v=20261219m";
 const PO = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FIPS = Object.fromEntries(Object.entries(PO).map(([f, p]) => [p, f]));
 const PN = {D: "Democratic", R: "Republican", F: "Federalist", DR: "Dem-Republican", W: "Whig", O: "Opposition / American", P: "Populist / Progressive", U: "Unionist", I: "Independent / other", L: "Libertarian"};
@@ -194,14 +210,22 @@ const legend = () => `<span>Margin:</span>${["D", "R", "I"].map(p => `<span><spa
 let GEO, STF, SNAME = {}, CTYF, SEN, H = {}, CD = {};
 
 // zoomable map: a <g> that zooms to a state on click
-function zoomer(svgSel, backSel, onBack) {
-  const svg = d3.select(svgSel), g = svg.append("g"), z = {g, st: null};
+function zoomer(svgSel, backSel, onBack, free) {   // free: drag to pan, ctrl+wheel / pinch / buttons to zoom
+  const svg = d3.select(svgSel), g = svg.append("g"), z = {g, st: null, k: 1};
+  let zm = null;
+  if (free) {
+    zm = d3.zoom().scaleExtent([1, 80]).translateExtent([[-60, -60], [1035, 670]])
+      .filter(e => e.type === "wheel" ? e.ctrlKey || e.metaKey : !e.button)
+      .on("zoom", e => { g.attr("transform", e.transform); z.k = e.transform.k; d3.select(backSel).style("display", e.transform.k > 1.01 ? "block" : "none"); });
+    svg.call(zm).on("dblclick.zoom", null);
+    z.by = f => svg.transition().duration(350).call(zm.scaleBy, f);
+  }
+  const go = t => free ? svg.transition().duration(650).call(zm.transform, t) : g.transition().duration(600).attr("transform", t.toString());
+  z.box = ([[x0, y0], [x1, y1]], cap) => { const s = Math.min(cap || 8, 0.9 / Math.max((x1 - x0) / 975, (y1 - y0) / 610));
+    go(d3.zoomIdentity.translate(487.5 - s * (x0 + x1) / 2, 305 - s * (y0 + y1) / 2).scale(s)); };
   z.to = (fips) => {
-    z.st = fips; d3.select(backSel).style("display", fips ? "block" : "none");
-    let t = d3.zoomIdentity;
-    if (fips) { const f = STF.find(f => f.id === fips), [[x0, y0], [x1, y1]] = path.bounds(f), s = Math.min(8, 0.9 / Math.max((x1 - x0) / 975, (y1 - y0) / 610));
-      t = d3.zoomIdentity.translate(487.5 - s * (x0 + x1) / 2, 305 - s * (y0 + y1) / 2).scale(s); }
-    g.transition().duration(600).attr("transform", t.toString());
+    z.st = fips; if (!free) d3.select(backSel).style("display", fips ? "block" : "none");
+    if (fips) z.box(path.bounds(STF.find(f => f.id === fips))); else go(d3.zoomIdentity);
   };
   d3.select(backSel).on("click", () => onBack ? onBack() : z.to(null));
   return z;
@@ -719,8 +743,10 @@ async function drawHouse() {
       showTip(e, `<div class="t">${dname(k)} district · ${y}</div>` + multNote + v.c.map((c, i) => `<div class="r"><span><span class="chip" style="background:${PMID[c[1]] || PMID.I}"></span>${c[0]} (${c[1]})${wi.has(i) ? " ✓" : ""}</span><b>${v.w === 2 ? (wi.has(i) ? "Elected" : "") : v.w ? c[2].toFixed(1) + "%" : fmt(c[2]) + " · " + pct(c[2] / t)}</b></div>`).join("")
         + (v.o && !v.w ? `<div class="r"><span>Others</span><span>${fmt(v.o)}</span></div>` : "") + srcNote
         + (k.startsWith("DC") ? `<div class="m">Non-voting delegate; not counted in the seat totals</div>` : "")); })
-    .on("mouseleave", hideTip).on("click", (e, f) => { const s = FIPS[f.properties.k.split("-")[0]]; HZ.to(HZ.st === s ? null : s); });
+    .on("mouseleave", hideTip).on("click", (e, f) => { const k = f.properties.k, s = FIPS[k.split("-")[0]]; if (HZ.k < 1.5) HZ.to(s); showDist(k); });
   g.append("path").attr("class", "smesh").attr("d", path(topojson.mesh(GEO, GEO.objects.states, (a, b) => a !== b)));
+  if (SELK) g.append("g").selectAll("path").data(CD[cdn].filter(f => f.properties.k === SELK)).join("path").attr("class", "hl").attr("d", path);
+  if (SELK || SELST) markDistYear();
   // seats and votes (counting every seat in multi-member districts)
   const ks = Object.keys(d).filter(k => !k.startsWith("DC"));
   const seats = new Map();
@@ -768,9 +794,108 @@ async function drawHouse() {
   const showV = VT > 0;
   d3.select("#htab").html(`<tr><th>State</th><th style="text-align:right">Seats</th><th style="text-align:right">${p1}</th><th style="text-align:right">${p2}</th>${hasOther ? '<th style="text-align:right">Oth</th>' : ""}${showV ? `<th style="text-align:right">${p1} %</th><th style="text-align:right">${p2} %</th>` : ""}</tr>`
     + by.map(o => `<tr class="row" data-s="${o.s}"><td>${o.nm}</td><td class="n">${o.n}</td><td class="n" style="color:${PMID[p1] || PMID.I};font-weight:650">${o.p1 || ""}</td><td class="n" style="color:${PMID[p2] || PMID.I};font-weight:650">${o.p2 || ""}</td>${hasOther ? `<td class="n" style="color:#6b6f78">${o.po || ""}</td>` : ""}${showV ? `<td class="n">${o.vT ? pct(o.v1 / o.vT) : "—"}</td><td class="n">${o.vT ? pct(o.v2 / o.vT) : "—"}</td>` : ""}</tr>`).join(""));
-  d3.selectAll("#htab tr.row").on("click", function () { HZ.to(FIPS[this.dataset.s]); });
+  d3.selectAll("#htab tr.row").on("click", function () { HZ.to(FIPS[this.dataset.s]); showDist(null, this.dataset.s); });
   const cnum = (y - 1788) / 2 + 1;
   d3.select("#hnote").html(`Each district is colored by its winner, shaded by the winning margin. District lines are the ones used in ${y} (${ord(cnum)} Congress map). Click a district or state row to zoom to its state.`);
+}
+
+// ---------------- Zoom to a city; one district through the years ----------------
+const CITIES = [["New York City", [-74.27, 40.49, -73.68, 40.92]], ["Los Angeles", [-118.7, 33.7, -117.6, 34.35]], ["Chicago", [-88.3, 41.6, -87.5, 42.2]],
+  ["Houston", [-95.9, 29.45, -94.95, 30.15]], ["Dallas–Fort Worth", [-97.55, 32.55, -96.5, 33.25]], ["Philadelphia", [-75.45, 39.8, -74.9, 40.15]],
+  ["Washington–Baltimore", [-77.4, 38.75, -76.4, 39.45]], ["San Francisco Bay Area", [-122.6, 37.2, -121.7, 38.1]], ["Boston", [-71.4, 42.2, -70.85, 42.55]],
+  ["Atlanta", [-84.7, 33.5, -84.0, 34.1]], ["Miami", [-80.5, 25.55, -80.05, 26.4]], ["Detroit", [-83.5, 42.2, -82.85, 42.65]], ["Phoenix", [-112.5, 33.2, -111.6, 33.75]],
+  ["Seattle", [-122.5, 47.35, -122.1, 47.8]], ["Minneapolis–St. Paul", [-93.5, 44.8, -92.95, 45.15]], ["San Diego", [-117.35, 32.55, -116.85, 33.05]],
+  ["Denver", [-105.2, 39.55, -104.7, 39.95]], ["St. Louis", [-90.6, 38.45, -90.05, 38.85]], ["Cleveland", [-81.95, 41.3, -81.45, 41.65]],
+  ["Pittsburgh", [-80.2, 40.3, -79.75, 40.6]], ["New Orleans", [-90.3, 29.85, -89.85, 30.1]], ["Milwaukee", [-88.2, 42.85, -87.8, 43.2]], ["Baltimore", [-76.8, 39.2, -76.45, 39.4]]];
+const DH = {};
+let SELK = null, SELST = null;
+const loadDH = st => DH[st] || (DH[st] = d3.json(`data/cong/dh/${st}.json` + DV));
+const dnum = k => +k.split("-")[1];
+const distTitle = k => { const [s, n] = k.split("-"); return `${SNAME[FIPS[s]] || s}'s ${+n ? ord(+n) + " district" : "at-large seat"}`; };
+const dhParty = e => { const [w, c] = e; if (w.length < 2) return c[w[0]][1]; const n = d3.rollup(w, a => a.length, i => c[i][1]); return [...n].sort((a, b) => b[1] - a[1])[0][0]; };
+const dhMargin = e => { const [w, c, n] = e; if (c.length < 2) return 1; if (n > 1 || c[w[0]][2] == null) return null;
+  return (c[w[0]][2] - d3.max(c.filter((_, i) => i !== w[0]), x => x[2] || 0)) / 100; };
+const dhTip = (k, y, e) => { const [w, c, n] = e, ws = new Set(w);
+  return `<div class="t">${dname(k)} · ${y}</div>` + (n > 1 ? `<div class="m">Multi-member district (${n} seats)</div>` : "")
+    + c.map((x, i) => `<div class="r"><span><span class="chip" style="background:${PMID[x[1]] || PMID.I}"></span>${x[0]} (${x[1]})${ws.has(i) ? " ✓" : ""}</span><b>${x[2] == null ? (ws.has(i) ? "Elected" : "") : x[2].toFixed(1) + "%"}</b></div>`).join("")
+    + (c.length < 2 ? `<div class="m">Unopposed</div>` : ""); };
+function shapeRuns(D, k, ys) {   // consecutive elections drawn on (nearly) the same shape
+  const runs = [], info = i => D._i[i] || (D._i[i] = (() => { const xs = D.s[i].flat(), A = d3.sum(D.s[i], r => Math.abs(d3.polygonArea(r)));
+    return {A, b: [d3.min(xs, p => p[0]), d3.min(xs, p => p[1]), d3.max(xs, p => p[0]), d3.max(xs, p => p[1])]}; })());
+  const same = (a, b) => { if (a === b) return true; const p = info(a), q = info(b), sz = Math.max(p.b[2] - p.b[0], p.b[3] - p.b[1]);
+    return Math.abs(p.A - q.A) / Math.max(p.A, q.A) < 0.03 && p.b.every((v, j) => Math.abs(v - q.b[j]) < sz * 0.03); };
+  D._i = D._i || {};
+  for (const y of ys) {
+    const m = D.ym[y], si = D.m[m] && D.m[m][k];
+    if (si == null) continue;
+    const r = runs[runs.length - 1];
+    if (r && r.m !== m && same(r.si, si)) { r.y1 = y; r.n++; r.m = m; } else if (r && r.m === m) { r.y1 = y; r.n++; } else runs.push({si, m, y0: y, y1: y, n: 1});
+  }
+  return runs;
+}
+function thumb(D, run, k, party) {
+  const all = D.m[run.m], own = D.s[run.si], ak = k.startsWith("AK");
+  const lon = x => ak && x > 0 ? x - 360 : x;
+  const xs = own.flat(), lat0 = d3.mean(xs, p => p[1]) * Math.PI / 180, cl = Math.cos(lat0);
+  let [x0, y0, x1, y1] = [d3.min(xs, p => lon(p[0]) * cl), d3.min(xs, p => p[1]), d3.max(xs, p => lon(p[0]) * cl), d3.max(xs, p => p[1])];
+  const pw = (x1 - x0) * 0.35 + 0.02, ph = (y1 - y0) * 0.35 + 0.02; x0 -= pw; x1 += pw; y0 -= ph; y1 += ph;
+  const W = 150, Hh = 118, s = Math.min(W / (x1 - x0), Hh / (y1 - y0)), ox = (W - s * (x1 - x0)) / 2, oy = (Hh - s * (y1 - y0)) / 2;
+  const d = rings => rings.map(r => "M" + r.map(p => [(ox + (lon(p[0]) * cl - x0) * s).toFixed(1), (oy + (y1 - p[1]) * s).toFixed(1)].join(",")).join("L") + "Z").join("");
+  const others = Object.entries(all).filter(([kk]) => kk !== k).map(([, i]) => `<path d="${d(D.s[i])}" fill="#e7e4de" stroke="#fff" stroke-width=".6" fill-rule="evenodd"/>`).join("");
+  return `<svg viewBox="0 0 ${W} ${Hh}">${others}<path d="${d(own)}" fill="${PMID[party] || PMID.I}" stroke="#1d1f24" stroke-width=".8" fill-rule="evenodd"/></svg>`;
+}
+async function showDist(k, st) {
+  SELK = k; st = st || k.split("-")[0]; SELST = st;
+  const box = d3.select("#hdist").property("hidden", false).html(`<div class="note">Loading ${SNAME[FIPS[st]] || st}'s district history…</div>`);
+  const D = await loadDH(st);
+  if (SELST !== st || SELK !== k) return;
+  const keys = Object.keys(D.r).sort((a, b) => dnum(a) - dnum(b)), now = HYRS[0];
+  const span = kk => { const ys = Object.keys(D.r[kk]).map(Number); return [d3.min(ys), d3.max(ys)]; };
+  const chips = keys.map(kk => { const [a, b] = span(kk), gone = b < now;
+    return `<button data-k="${kk}" class="${gone ? "gone" : ""}${kk === k ? " on" : ""}" title="${dname(kk)}: ${a === b ? "elected " + a : a + "–" + b}${gone ? " (no longer exists)" : ""}">${dnum(kk) || "AL"}</button>`; }).join("");
+  const goneN = keys.filter(kk => span(kk)[1] < now).length;
+  let html = `<div class="hd"><b>${k ? distTitle(k) : (SNAME[FIPS[st]] || st) + "'s House districts"}</b>`;
+  if (k) {
+    const ys = Object.keys(D.r[k]).map(Number).sort((a, b) => a - b), [a, b] = [ys[0], ys[ys.length - 1]];
+    const gaps = (b - a) / 2 + 1 - ys.length;
+    html += `<span class="note">${ys.length} election${ys.length > 1 ? "s" : ""}, ${a}–${b}${b < now ? ` · <b style="font-size:inherit">eliminated</b>: last elected in ${b}` : " · exists today"}${gaps > 0 ? ` · not used in ${gaps} election${gaps > 1 ? "s" : ""} in between (at-large voting or fewer seats)` : ""}</span>`;
+  }
+  html += `<button class="x" id="hdx">Close</button></div>
+    <div class="chips">${chips}</div><div class="note" style="margin-top:0">Every district number the state has ever had${goneN ? `; <s>struck through</s>: ${goneN} that no longer exist` : ""}. A district number is just a label: the same number often covers a very different place after redistricting, as the shapes below show.</div>`;
+  if (k) {
+    const ys = Object.keys(D.r[k]).map(Number).sort((a, b) => a - b), runs = shapeRuns(D, k, ys);
+    html += `<div class="note" style="margin-top:10px"><b>Winning margin each election</b> (bar color: winning party; faded: vote shares not recorded). Click a bar to show that year on the map.</div>
+      <svg id="dhbar" viewBox="0 0 900 130"></svg>
+      <div class="note" style="margin-top:8px"><b>Shape over time</b> (${runs.length} map${runs.length > 1 ? "s" : ""}; gray: the state's other districts on the same map). Click one to show it on the map.</div>
+      <div class="shapes">${runs.slice().reverse().map(r => `<div class="th" data-y="${r.y1}" data-y0="${r.y0}">${thumb(D, r, k, dhParty(D.r[k][r.y1]))}${r.y0 === r.y1 ? r.y0 : r.y0 + "–" + r.y1} · ${r.n} election${r.n > 1 ? "s" : ""}</div>`).join("")}</div>
+      <div class="tbl" style="max-height:300px"><table><tr><th>Year</th><th>Winner</th><th style="text-align:right">Margin</th><th>Runner-up</th></tr>${ys.slice().reverse().map(y => {
+        const e = D.r[k][y], [w, c] = e, m = dhMargin(e), p = dhParty(e), ru = c.find((_, i) => !w.includes(i));
+        return `<tr class="row" data-y="${y}"><td>${y}</td><td><span class="chip" style="background:${PMID[p] || PMID.I}"></span>${w.map(i => `${c[i][0]} (${c[i][1]})`).join(", ")}</td><td class="n">${c.length < 2 ? "unopposed" : m == null ? "—" : (m * 100).toFixed(1)}</td><td>${ru ? `${ru[0]} (${ru[1]})` : ""}</td></tr>`; }).join("")}</table></div>`;
+    box.html(html);
+    const x = d3.scaleLinear().domain([Math.min(ys[0], now - 20) - 1, now + 1]).range([30, 895]), bw = Math.max(1.5, Math.min(14, (x(2) - x(0)) * 0.8)), yv = d3.scaleLinear().domain([0, 1]).range([112, 8]);
+    const bar = d3.select("#dhbar");
+    bar.append("g").selectAll("line").data([0.25, 0.5, 0.75, 1]).join("line").attr("x1", 30).attr("x2", 895).attr("y1", yv).attr("y2", yv).attr("stroke", "#efede8");
+    bar.append("g").selectAll("text").data([0.25, 0.5, 1]).join("text").attr("x", 26).attr("y", v => yv(v) + 4).attr("text-anchor", "end").attr("font-size", 10).attr("fill", "#6b6f78").text(v => "+" + v * 100);
+    bar.append("g").selectAll("rect").data(ys).join("rect").attr("class", "b").attr("x", y => x(y) - bw / 2).attr("width", bw)
+      .attr("y", y => { const m = dhMargin(D.r[k][y]); return yv(m == null ? 0.08 : Math.min(1, Math.max(0.015, m))); })
+      .attr("height", y => { const m = dhMargin(D.r[k][y]); return 112 - yv(m == null ? 0.08 : Math.min(1, Math.max(0.015, m))); })
+      .attr("fill", y => PMID[dhParty(D.r[k][y])] || PMID.I).attr("opacity", y => dhMargin(D.r[k][y]) == null ? 0.4 : 1).style("cursor", "pointer")
+      .on("mousemove", (e, y) => showTip(e, dhTip(k, y, D.r[k][y]))).on("mouseleave", hideTip).on("click", (e, y) => { HY = y; drawHouse(); });
+    bar.append("g").attr("transform", "translate(0,112)").call(d3.axisBottom(x).ticks(10, "d").tickSizeOuter(0)).call(a => a.selectAll("text").attr("fill", "#6b6f78")).call(a => a.selectAll("line,path").attr("stroke", "#c9c6bf"));
+    bar.append("rect").attr("id", "dhmark").attr("y", 4).attr("height", 110).attr("width", bw + 4).attr("fill", "none").attr("stroke", "#1d1f24").attr("stroke-width", 1.2).attr("rx", 2);
+    box.selectAll(".shapes .th").on("click", function () { HY = +this.dataset.y; drawHouse(); });
+    box.selectAll("tr.row").on("click", function () { HY = +this.dataset.y; drawHouse(); });
+  } else box.html(html);
+  box.selectAll(".chips button").on("click", function () { showDist(this.dataset.k); });
+  d3.select("#hdx").on("click", () => { SELK = SELST = null; d3.select("#hdist").property("hidden", true).html(""); drawHouse(); });
+  drawHouse();
+}
+function markDistYear() {
+  if (!SELK) return;
+  const bar = d3.select("#dhbar"); if (bar.empty()) return;
+  const r = bar.selectAll("rect.b").filter(y => y === HY), m = d3.select("#dhmark");
+  if (r.empty()) m.attr("display", "none"); else m.attr("display", null).attr("x", +r.attr("x") - 2);
+  d3.selectAll("#hdist .shapes .th").classed("on", function () { return HY >= +this.dataset.y0 && HY <= +this.dataset.y; });
 }
 
 let PS, PG;
@@ -787,7 +912,10 @@ Promise.all([d3.json("data/geo.json" + DV), d3.json("data/cong/senate.json" + DV
   GEO = geo; SEN = sen;
   STF = topojson.feature(geo, geo.objects.states).features.map(rewind).map(f => { f.id = f.properties.i; SNAME[f.id] = f.properties.n; return f; });
   CTYF = topojson.feature(geo, geo.objects.counties).features.map(rewind);
-  HZ = zoomer("#hmap", "#hback");
+  HZ = zoomer("#hmap", "#hback", null, true);
+  d3.select("#hzin").on("click", () => HZ.by(2)); d3.select("#hzout").on("click", () => HZ.by(0.5));
+  d3.select("#hcity").html('<option value="">a city…</option>' + CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("")).on("change", function () {
+    if (this.value === "") return; const b = CITIES[+this.value][1]; HZ.st = null; HZ.box([proj([b[0], b[3]]), proj([b[2], b[1]])], 80); });
   PS = {p: "s", D: sen, C: {}, file: "sen", noun: "Senate", st: {y: 2024, geo: "s", sp: 0, ro: 1, cty: null, autoGeo: false}, z: null};
   PG = {p: "g", D: gov, C: {}, file: "gov", noun: "governor's", st: {y: 2024, geo: "s", sp: 0, ro: 1, cty: null, autoGeo: false}, z: null};
   PS.z = zoomer("#smap", "#sback", () => zoomState(PS, null));

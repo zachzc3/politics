@@ -451,7 +451,7 @@ LABEL = {"black": "Black", "hisp": "Hispanic", "asian": "Asian American", "irish
          "lds": "Latter-day Saints", "lutheran": "Lutherans", "baptist": "White Baptists",
          "methodist": "White Methodists", "oldline": "Presbyterians, Episcopalians, Congregationalists",
          "pente": "Pentecostals", "orthodox": "Orthodox Christians", "muslim": "Muslims", "nocong": "In no congregation",
-         "cuban": "Cuban Americans", "prican": "Puerto Ricans",
+         "cuban": "Cuban Americans", "prican": "Puerto Ricans", "domin": "Dominican Americans", "centam": "Central Americans",
          "married": "Married voters", "unmarried": "Unmarried voters", "lgbt": "LGBT voters", "wevang": "White evangelicals"}
 POLLONLY = ["married", "unmarried", "lgbt", "wevang"]
 
@@ -712,6 +712,10 @@ def offices(res, raw):
 # 50-32, Cuban 36-55, Central American 57-24, South American 49-31); Cubans also from the Florida exit polls via Pew
 # Research Center (2012: Cuban 49-47, other Latinos 66-34; 2016: Cuban 41-54, other Latinos 71-26).
 HGAP = {"prican": -0.57, "other": -0.35}
+# Dominican and Central American voters, from 1980 (both groups were small before): UnidosUS 2024 American Electorate
+# Voter Poll of Latino voters (margins: Mexican Harris +27, Dominican +19, Central American +40) and, for Central
+# Americans, the 2026 poll above; the two Central American gaps (+0.29 and -0.15) are averaged.
+HGAP2 = {"domin": -0.17, "centam": 0.07}
 CUBGAP = [(2012, -0.62), (2016, -1.28), (2026, -1.44)]   # before 2012 the 2016 gap (Cubans long Republican)
 
 
@@ -740,6 +744,9 @@ def hisp_subs(res, comps):
             cg = CUBGAP[1][1] if yy < CUBGAP[0][0] else float(np.interp(yy, *zip(*CUBGAP)))
             for k, gp in (("cuban", cg), ("prican", HGAP["prican"])):
                 e[k] = [round(float(np.clip(expit(lgt(v / 100) + gp) * 100, 1, 99)), 1) for v in m[:3]] + [round(h[3] * c[k], 2)]
+            if yy >= 1980:     # no county counts of these origins: share field -2 (unknown)
+                for k, gp in HGAP2.items():
+                    e[k] = [round(float(np.clip(expit(lgt(v / 100) + gp) * 100, 1, 99)), 1) for v in m[:3]] + [-2]
 
 
 def hisp_origins(res):

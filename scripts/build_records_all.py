@@ -1458,6 +1458,7 @@ def summarize_person(p):
         st_top = "US"
     distinct_offs = len([k for k in ALL_OFF_ORDER if p["offs"][k]])
     has_sw = 1 if any(p["offs"][k] for k in SW_CODES) else 0
+    races_sorted = sorted(p["races"], key=lambda r: (r[0], 0 if r[1] in SW_CODES else (1 if r[1] == "H" else 2)))
     return {
         "pid": p["id"],
         "n": p["n"],
@@ -1475,25 +1476,30 @@ def summarize_person(p):
         "hasP": 1 if p["offs"]["P"] else 0,
         "hasSW": has_sw,
         "doffs": distinct_offs,
-        "ladder": career_ladder(p["races"]),
+        "ladder": career_ladder(races_sorted),
         "offs": ", ".join(off_parts),
         "span": yr_str,
+        "tl": [[r[0], r[5], r[1], r[7]] for r in races_sorted],
     }
 
 all_p = [summarize_person(p) for p in persons.values()]
 
-# 1. Lifetime total votes: top 80 overall + top 80 non-presidential
-top_life_all = sorted(all_p, key=lambda x: -x["pv"])[:80]
-top_life_nonp = sorted([x for x in all_p if not x["hasP"]], key=lambda x: -x["pv"])[:80]
-# Merge deduplicated list for lifetime_votes (frontend filters by All / Incl. Pres / No Pres)
+# 1. Lifetime total votes: top 120 overall + top 120 non-presidential + top 80 with statewide office
+top_life_all = sorted(all_p, key=lambda x: -x["pv"])[:120]
+top_life_nonp = sorted([x for x in all_p if not x["hasP"]], key=lambda x: -x["pv"])[:120]
+top_life_sw = sorted([x for x in all_p if x["hasSW"]], key=lambda x: -x["pv"])[:80]
 seen_n = set()
 life_votes = []
-for x in top_life_all + top_life_nonp:
+for x in top_life_all + top_life_nonp + top_life_sw:
     k = (x["n"], x["st"], x["pv"])
     if k not in seen_n:
         seen_n.add(k)
         life_votes.append(x)
 life_votes.sort(key=lambda x: -x["pv"])
+# Strip tl from non-leaderboard lists to keep records_all.json lean
+for x in all_p:
+    if x not in life_votes:
+        x.pop("tl", None)
 
 # 2. Lifetime %: top candidates with >=3 runs (both all-races share and contested-only share!)
 pct_pool_all = sorted([x for x in all_p if x["runs"] >= 3 and x["tv"] >= 50000], key=lambda x: -x["sh"])[:80]

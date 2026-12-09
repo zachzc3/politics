@@ -78,6 +78,13 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 .lstep{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#fff;border:1px solid var(--line)}
 .larr{color:var(--muted);font-weight:700;font-size:13px}
 .swscroll{max-height:520px;overflow-y:auto;border-top:1px solid var(--line)}
+.lbrow{cursor:pointer}.lbrow:hover td{background:#f7f5f0}
+.tlwrap{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px 12px 8px;margin-bottom:14px;position:relative}
+.tlhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tlleg{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);align-items:center}
+.tlleg span{display:inline-flex;align-items:center;gap:4px}
+.tlleg i{display:inline-block;width:9px;height:9px;border-radius:2px}
+.tltip{position:absolute;pointer-events:none;background:#1d1f24;color:#fff;font-size:12px;line-height:1.35;padding:7px 9px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.22);z-index:10;display:none;max-width:250px}
 @media(max-width:640px){.cards{grid-template-columns:1fr}.row{grid-template-columns:20px 1fr 115px}}
 </style>
 </head>
@@ -111,13 +118,15 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261220a";
-const fmt = d3.format(","), pct = d3.format(".1%"), pct2 = d3.format(".2%"), pct4 = x => (x * 100).toFixed(x < 0.001 ? 4 : x < 0.01 ? 3 : 2) + "%";
+const DV = "?v=20261220b";
+const fmt = d3.format(","), fmtS = x => x >= 1e6 ? (x / 1e6).toFixed(x >= 10e6 ? 1 : 2).replace(/\.0+$/, "") + "M" : x >= 1e3 ? Math.round(x / 1e3) + "k" : String(x);
+const pct = d3.format(".1%"), pct2 = d3.format(".2%"), pct4 = x => (x * 100).toFixed(x < 0.001 ? 4 : x < 0.01 ? 3 : 2) + "%";
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const PCOL = {Republican: "#d03f3a", Democratic: "#2f6db5", R: "#d03f3a", D: "#2f6db5", I: "#7b4fa6", L: "#b8860b", Whig: "#d08a1e", Federalist: "#7a5c99", "Democratic-Republican": "#2b8a7e", "National Republican": "#c06a3a"};
 const col = p => PCOL[p] || (/Democrat/.test(p || "") ? "#2f6db5" : /Republican/.test(p || "") ? "#d03f3a" : "#8d8a83");
 const ONAME = {P: "Pres", S: "Sen", G: "Gov", H: "House", AG: "AG", SOS: "SoS", LG: "Lt Gov", TR: "Treas", AUD: "Auditor", AGC: "Ag Comm", INS: "Ins Comm", LAB: "Labor", SUP: "Supt"};
 const SW_SET = new Set(["AG", "SOS", "LG", "TR", "AUD", "AGC", "INS", "LAB", "SUP"]);
+const oCol = o => o === "P" ? "#c98a00" : o === "S" ? "#2f6db5" : o === "G" ? "#6d3bb3" : o === "H" ? "#238654" : "#d45b1a";
 const main = d3.select("#main");
 
 function section(title, note, grid = true) {
@@ -226,10 +235,118 @@ async function openPolitician(pid, fallbackName) {
       <div class="pmstat"><small>Tracked Races</small><b>${p.r}</b></div>
     </div>
     ${ladderHtml}
+    <div class="tlwrap" id="pmTlWrap">
+      <div class="tlhead">
+        <div><b style="font-size:13px">When they received those votes</b></div>
+        <span class="seg" id="pmTlMode" style="margin:0">
+          <button data-v="each" class="on">Votes per election</button>
+          <button data-v="cum">Cumulative lifetime votes</button>
+        </span>
+      </div>
+      <div class="tlleg">
+        <span><i style="background:#c98a00"></i>Pres</span>
+        <span><i style="background:#2f6db5"></i>Sen</span>
+        <span><i style="background:#6d3bb3"></i>Gov</span>
+        <span><i style="background:#238654"></i>House</span>
+        <span><i style="background:#d45b1a"></i>Statewide</span>
+        <span style="margin-left:auto;opacity:.75">Hover any bar/point for details</span>
+      </div>
+      <svg id="pmTlSvg" style="width:100%;height:195px;display:block;margin-top:4px"></svg>
+      <div class="tltip" id="pmTlTip"></div>
+    </div>
     <table class="sttbl">
       <thead><tr><th>Year</th><th>Office</th><th>Election</th><th>Result</th><th style="text-align:right">Votes</th><th style="text-align:right">Share</th><th>Top Opponent</th></tr></thead>
       <tbody>${rowsHtml}</tbody>
     </table>`;
+
+  let tlMode = "each";
+  function drawTimeline() {
+    const svg = d3.select("#pmTlSvg"), wrap = document.getElementById("pmTlWrap"), tip = document.getElementById("pmTlTip");
+    const W = Math.max(320, (wrap.clientWidth || 760) - 24), H = 195;
+    svg.attr("viewBox", `0 0 ${W} ${H}`).html("");
+    const m = {t: 18, r: 16, b: 28, l: 52}, iw = W - m.l - m.r, ih = H - m.t - m.b;
+    let cum = 0;
+    const pts = p.g.map((r, i) => {
+      cum += r[5];
+      return {i, y: r[0], o: r[1], st: r[2], rl: r[3], pty: r[4], v: r[5], t: r[6], won: r[7], opp: r[8], cum};
+    });
+    const g = svg.append("g").attr("transform", `translate(${m.l},${m.t})`);
+    const maxVal = d3.max(pts, d => tlMode === "cum" ? d.cum : d.v) || 1;
+    const Y = d3.scaleLinear().domain([0, maxVal * 1.12]).range([ih, 0]).nice();
+    // Y grid & axis
+    for (const tk of Y.ticks(4)) {
+      g.append("line").attr("x1", 0).attr("x2", iw).attr("y1", Y(tk)).attr("y2", Y(tk)).attr("stroke", "#dddad3").attr("stroke-dasharray", tk ? "2,2" : null);
+      g.append("text").attr("x", -7).attr("y", Y(tk) + 3.5).attr("text-anchor", "end").attr("font-size", 10.5).attr("fill", "#6b6f78").text(fmtS(tk));
+    }
+
+    const showTip = (ev, d) => {
+      const b = wrap.getBoundingClientRect();
+      const sh = d.t > 0 ? ` (${pct(d.v / d.t)})` : "";
+      tip.innerHTML = `<b>${esc(d.rl)}</b><br>${d.won ? "Won" : "Lost"} · <b>${fmt(d.v)}</b> votes${sh}<br>Running total: <b>${fmt(d.cum)}</b>${d.opp ? `<br><span style="opacity:.8">vs ${esc(d.opp)}</span>` : ""}`;
+      tip.style.display = "block";
+      const lx = Math.min(b.width - 230, Math.max(8, ev.clientX - b.left + 12));
+      const ly = Math.max(8, ev.clientY - b.top - 58);
+      tip.style.left = lx + "px"; tip.style.top = ly + "px";
+    };
+    const hideTip = () => { tip.style.display = "none"; };
+
+    if (tlMode === "each") {
+      const X = d3.scaleBand().domain(pts.map(d => d.i)).range([0, iw]).padding(pts.length <= 4 ? 0.42 : 0.22);
+      const bw = Math.min(48, X.bandwidth());
+      const off = (X.bandwidth() - bw) / 2;
+      g.selectAll("rect.tbar").data(pts).join("rect")
+        .attr("x", d => X(d.i) + off).attr("y", d => Y(d.v))
+        .attr("width", bw).attr("height", d => Math.max(2, ih - Y(d.v)))
+        .attr("rx", 3).attr("fill", d => oCol(d.o)).attr("fill-opacity", d => d.won ? 0.9 : 0.42)
+        .attr("stroke", d => oCol(d.o)).attr("stroke-width", d => d.won ? 0 : 1.5).attr("stroke-dasharray", d => d.won ? null : "3,2")
+        .style("cursor", "pointer")
+        .on("pointerenter pointermove", showTip).on("pointerleave", hideTip);
+      if (pts.length <= 12) {
+        g.selectAll("text.vl").data(pts).join("text")
+          .attr("x", d => X(d.i) + X.bandwidth() / 2).attr("y", d => Y(d.v) - 4)
+          .attr("text-anchor", "middle").attr("font-size", 9.5).attr("font-weight", 600).attr("fill", "#3d4048")
+          .text(d => fmtS(d.v));
+      }
+      const step = Math.max(1, Math.ceil(pts.length / 10));
+      pts.forEach((d, idx) => {
+        if (idx % step === 0 || idx === pts.length - 1) {
+          g.append("text").attr("x", X(d.i) + X.bandwidth() / 2).attr("y", ih + 15)
+            .attr("text-anchor", "middle").attr("font-size", 10.5).attr("fill", "#6b6f78").text(d.y);
+        }
+      });
+    } else {
+      const yMin = d3.min(pts, d => d.y), yMax = d3.max(pts, d => d.y);
+      const X = yMin === yMax
+        ? () => iw / 2
+        : d3.scaleLinear().domain([yMin, yMax]).range([12, iw - 12]);
+      const xp = d => yMin === yMax ? iw / 2 : X(d.y);
+      if (pts.length > 1) {
+        const area = d3.area().x(xp).y0(ih).y1(d => Y(d.cum)).curve(d3.curveMonotoneX);
+        const line = d3.line().x(xp).y(d => Y(d.cum)).curve(d3.curveMonotoneX);
+        g.append("path").datum(pts).attr("d", area).attr("fill", c).attr("fill-opacity", 0.14);
+        g.append("path").datum(pts).attr("d", line).attr("fill", "none").attr("stroke", c).attr("stroke-width", 2.4);
+      }
+      g.selectAll("circle.tdot").data(pts).join("circle")
+        .attr("cx", xp).attr("cy", d => Y(d.cum)).attr("r", pts.length > 18 ? 3.5 : 5)
+        .attr("fill", d => oCol(d.o)).attr("stroke", "#fff").attr("stroke-width", 1.5)
+        .style("cursor", "pointer")
+        .on("pointerenter pointermove", showTip).on("pointerleave", hideTip);
+      if (yMin !== yMax) {
+        for (const tk of X.ticks(Math.min(8, Math.max(2, yMax - yMin)))) {
+          g.append("text").attr("x", X(tk)).attr("y", ih + 15).attr("text-anchor", "middle").attr("font-size", 10.5).attr("fill", "#6b6f78").text(d3.format("d")(tk));
+        }
+      } else {
+        g.append("text").attr("x", iw / 2).attr("y", ih + 15).attr("text-anchor", "middle").attr("font-size", 10.5).attr("fill", "#6b6f78").text(yMin);
+      }
+    }
+  }
+  document.getElementById("pmTlMode").onclick = e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    tlMode = b.dataset.v;
+    for (const x of document.getElementById("pmTlMode").children) x.classList.toggle("on", x === b);
+    drawTimeline();
+  };
+  requestAnimationFrame(drawTimeline);
 }
 
 // Delegate clicks on any .plink anywhere on the page
@@ -308,6 +425,60 @@ function renderAll(A) {
   document.getElementById("polSearchBox").style.display = "block";
   loadPol(); // warm politician career index in background
   d3.select("#sub").text(`Combined records across President (1788–2024), U.S. Senate (1914–2024), Governor (1914–2025), U.S. House (1788–2024 exact-vote districts), and ${fmt(A.sw_count || 0)} statewide executive races (Attorney General, Secretary of State, Lt. Governor, Treasurer, Auditor, and Commissioners). Click any politician to view how they advanced across offices.`);
+
+  // 0. Dedicated Full-Width All-Time Votes Leaderboard (click any candidate for history + vote timeline!)
+  const lbWrap = section("All-time votes leaderboard", "Most lifetime votes received by a candidate across all tracked elections (President, Senate, Governor, House, and Statewide executive offices). <b>Click any row</b> to see their full career history and an interactive timeline of when they received those votes.", false);
+  const lbCard = lbWrap.append("div").attr("class", "stcard");
+  const lbCtl = lbCard.append("div").attr("class", "stctl");
+  let lbFilt = "all", lbQ = "", lbLim = 25;
+  const lbSeg = lbCtl.append("span").attr("class", "seg");
+  lbSeg.selectAll("button").data([["all", "All candidates"], ["nonp", "Non-presidential only"], ["sw", "Includes Statewide office"]]).join("button")
+    .classed("on", d => d[0] === lbFilt).text(d => d[1]).on("click", function (e, d) {
+      lbFilt = d[0]; lbLim = 25; lbSeg.selectAll("button").classed("on", x => x[0] === lbFilt); drawLB();
+    });
+  lbCtl.append("input").attr("type", "search").attr("placeholder", "Filter candidate or state…").on("input", function () {
+    lbQ = this.value.trim().toLowerCase(); lbLim = 25; drawLB();
+  });
+  const lbTbl = lbCard.append("table").attr("class", "sttbl");
+  const lbMore = lbCard.append("button").attr("class", "more");
+
+  function miniSpark(tl) {
+    if (!tl || !tl.length) return "";
+    const W = 92, H = 22, mx = d3.max(tl, d => d[1]) || 1;
+    const n = tl.length, gap = n > 14 ? 1 : 2;
+    const bw = Math.max(2, Math.min(12, (W - gap * (n - 1)) / n));
+    const startX = W - (n * bw + (n - 1) * gap);
+    const bars = tl.map((d, i) => {
+      const h = Math.max(2, Math.round(d[1] / mx * (H - 2)));
+      return `<rect x="${(startX + i * (bw + gap)).toFixed(1)}" y="${H - h}" width="${bw.toFixed(1)}" height="${h}" rx="1" fill="${oCol(d[2])}" opacity="${d[3] ? 0.9 : 0.4}"/>`;
+    }).join("");
+    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;margin-left:auto" aria-hidden="true">${bars}</svg>`;
+  }
+
+  function drawLB() {
+    let rs = A.life_votes;
+    if (lbFilt === "nonp") rs = rs.filter(x => !x.hasP);
+    else if (lbFilt === "sw") rs = rs.filter(x => x.hasSW);
+    if (lbQ) rs = rs.filter(x => x.n.toLowerCase().includes(lbQ) || (x.st || "").toLowerCase() === lbQ || (x.offs || "").toLowerCase().includes(lbQ));
+    const show = rs.slice(0, lbLim);
+    const mx = d3.max(show, x => x.pv) || 1;
+    lbTbl.html(`<thead><tr><th style="width:28px">#</th><th>Candidate</th><th>Career progression</th><th>Span · Record</th><th style="text-align:right">Vote timeline</th><th style="text-align:right">Lifetime votes</th></tr></thead><tbody>`
+      + show.map((x, i) => `<tr class="lbrow" data-pid="${esc(x.pid)}" data-n="${esc(x.n)}">
+        <td style="color:var(--muted);font-variant-numeric:tabular-nums">${i + 1}</td>
+        <td><span class="chip" style="background:${col(x.p)}"></span><b>${esc(x.n)}</b> <small style="color:var(--muted)">(${esc(x.p)}${x.st !== "US" ? ", " + esc(x.st) : ""})</small>${x.hasP ? '<span class="tag oP">Pres</span>' : ""}${x.hasSW ? '<span class="tag oSW">Statewide</span>' : ""}</td>
+        <td style="font-size:12px;color:var(--muted)">${esc(x.ladder || x.offs)}</td>
+        <td style="font-size:12px;color:var(--muted);white-space:nowrap">${esc(x.span)} · ${x.wins}–${x.runs - x.wins}</td>
+        <td style="width:104px">${miniSpark(x.tl)}</td>
+        <td class="n"><span class="barwrap" style="min-width:128px"><i style="width:${x.pv / mx * 100}%;background:${col(x.p)}"></i>${fmt(x.pv)}</span></td>
+      </tr>`).join("") + `</tbody>`);
+    lbMore.style("display", rs.length > lbLim ? null : "none").text(`Show more (${Math.min(rs.length, lbLim + 50)} of ${rs.length})`);
+  }
+  lbTbl.on("click", function (e) {
+    const tr = e.target.closest("tr.lbrow");
+    if (tr) openPolitician(tr.dataset.pid, tr.dataset.n);
+  });
+  lbMore.on("click", () => { lbLim += 50; drawLB(); });
+  drawLB();
 
   // 1. Lifetime Careers
   let box = section("Lifetime careers", "Every tracked candidacy added up per person across President, Senate, Governor, House, and Statewide executive offices. <b>Click any politician's name</b> to inspect their full career advancement timeline.");

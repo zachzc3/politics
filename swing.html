@@ -106,7 +106,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a class="on" href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a></nav>
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a class="on" href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Factions &amp; Spectrum</a></nav>
   <div class="h1row"><h1><span id="yr">2024</span> Swingometer</h1><div class="seg" id="years"><button data-y="2024" class="on">2024</button><button data-y="2020">2020</button><button data-y="2016">2016</button></div></div>
   <div class="sub">Change how each group voted and how many of its citizens turned out, and watch the map move. The starting point is the real result in every state, built up from the national exit poll, state differences in the Cooperative Election Study, and Census turnout figures.</div>
 </header>
@@ -114,7 +114,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 <div class="grid">
   <div class="card groups">
     <h2>Demographic groups</h2>
-    <div class="ex">Sliders show the national figure; every state moves by the same amount from where it really was.</div>
+    <div class="ex">Sliders show national percentages. Vote shifts move groups in the same direction in every state, but percentage-point changes vary by state. Turnout shifts scale each state's group turnout by the same factor, up to 98%.</div>
     <div class="btns"><button id="reset">Reset to the real result</button><button data-p="exit">Exit poll as published</button><button data-p="r5">Every group 5 points redder</button><button data-p="d5">Every group 5 points bluer</button><button data-p="t20">Black turnout +5 points</button></div>
     <div class="like" id="nlike"></div>
     <div id="groups"></div>
@@ -159,7 +159,7 @@ const mtxt = m => (m > 0 ? "R+" : m < 0 ? "D+" : "") + (Math.abs(m) * 100).toFix
 const YEARS = {
   2024: {file: "swing.json", D: "Kamala Harris", Ds: "Harris", R: "Donald Trump", Rs: "Trump", real: "Harris 226, Trump 312"},
   2020: {file: "swing_2020.json", D: "Joe Biden", Ds: "Biden", R: "Donald Trump", Rs: "Trump", real: "Biden 306, Trump 232"},
-  2016: {file: "swing_2016.json", D: "Hillary Clinton", Ds: "Clinton", R: "Donald Trump", Rs: "Trump", real: "Trump 306, Clinton 232, counting every elector as pledged"}};
+  2016: {file: "swing_2016.json", D: "Hillary Clinton", Ds: "Clinton", R: "Donald Trump", Rs: "Trump", real: "Clinton 232, Trump 306"}};
 const START = {
   2024: `Each group's 2024 vote is the national exit poll (National Election Pool / Edison Research, as published by NBC News, CNN and CBS News; summarized by the Roper Center): white non-college Harris 32%, Trump 66%; white college 53–45; Black 86–13; Hispanic 51–46; Asian 55–40 and other 41–55. How many citizens are in each group in each state, and how many voted, comes from the Census Bureau's November 2024 Current Population Survey (Table 4b)`,
   2020: `Each group's 2020 vote is the national exit poll (National Election Pool / Edison Research, as published by NBC News; summarized by the Roper Center): white non-college Biden 32%, Trump 67%; white college 51–48; Black 87–12; Hispanic 65–32; Asian 61–34 and other 55–41. How many citizens are in each group in each state, and how many voted, comes from the Census Bureau's November 2020 Current Population Survey (Table 4b)`,
@@ -275,12 +275,14 @@ function evs(S) {
   return {D, R, dist};
 }
 function slotCard(box, j, pre, onH, onT) {
+  const scope = pre ? SW.states[OPEN].n : "National";
+  const label = `${scope}, ${slotName(j)}`;
   const el = box.append("div").attr("class", "grp" + (j >= 7 ? " relg" : j >= 5 ? " sexg" : ""));
   el.html(`<div class="hd"><span>${slotName(j)}${j >= 5 && j !== 7 ? " <small>(all groups)</small>" : j === 7 ? " <small>(white voters)</small>" : ""}</span><span class="sh" id="${pre}sh${j}"></span></div>
     <div class="lbl"><span>${Y.Ds} <b class="d" id="${pre}hv${j}"></b></span><span id="${pre}ov${j}"></span><span>${Y.Rs} <b class="r" id="${pre}tv${j}"></b></span></div>
-    <input type="range" class="vote" id="${pre}h${j}" min="0" max="100" step="0.5">
+    <input type="range" class="vote" aria-label="${label}, ${Y.Ds} vote share" id="${pre}h${j}" min="0" max="100" step="0.5">
     <div class="lbl"><span>Turnout${pre ? "" : " of voting-age citizens"}</span><b id="${pre}tt${j}"></b></div>
-    <input type="range" class="turn" id="${pre}t${j}" min="${pre ? 5 : 20}" max="98" step="0.5">
+    <input type="range" class="turn" aria-label="${label}, turnout" id="${pre}t${j}" min="${pre ? 5 : 20}" max="98" step="0.5">
     <div class="ex" id="${pre}ex${j}"></div><div class="trd" id="${pre}tr${j}"></div>`);
   el.select(".vote").on("input", function () { onH(this.value / 100); });
   el.select(".turn").on("input", function () { onT(this.value / 100); });
@@ -310,11 +312,21 @@ function update() {
   });
   const win = E.D >= 270 ? "D" : E.R >= 270 ? "R" : null;
   const dD = E.D - b0.D;
+  const flipped = Object.values(S)
+    .filter(s => (s.D > s.R) !== (s.d.D > s.d.R))
+    .map(s => s.d.n);
+  E.dist.forEach((district, i) => {
+    if ((district.m < 0) !== (b0.dist[i].m < 0)) flipped.push(district.n);
+  });
+  flipped.sort((a, b) => a.localeCompare(b));
+  const baseline = YR === 2016 ? "pledged 2016 result" : `real ${YR} result`;
   d3.select("#summary").html(`<div class="cand d"><span class="nm">${Y.D}${win === "D" ? " ✓" : ""}</span><span class="ev">${E.D}</span><span class="pv">${fmt(Math.round(H))} votes · ${pct(H / V)}</span></div>
     <div class="need">270 to win<br><b class="m ${R > H ? "R" : "D"}">${mtxt((R - H) / V)}</b> popular vote<br>${fmt(Math.round(V))} votes</div>
     <div class="cand r"><span class="nm">${Y.R}${win === "R" ? " ✓" : ""}</span><span class="ev">${E.R}</span><span class="pv">${fmt(Math.round(R))} votes · ${pct(R / V)}</span></div>
     <div class="evbar"><div style="width:${E.D / 538 * 100}%;background:var(--dem)"></div><div style="flex:1"></div><div style="width:${E.R / 538 * 100}%;background:var(--rep)"></div><span class="mark"></span></div>
-    <div class="delta">${dD === 0 ? `Same electoral votes as the real ${YR} result (${Y.real})` : `Compared with the real result: <b class="${dD > 0 ? "d" : "r"}">${dD > 0 ? Y.Ds : Y.Rs} +${Math.abs(dD)}</b> electoral votes`}${!win ? " · <b>269–269: the House would decide</b>" : ""}</div>`);
+    <div class="delta">${dD === 0 ? `Same electoral vote totals as the ${baseline} (${Y.real})` : `Compared with the ${baseline} &middot; <b class="${dD > 0 ? "d" : "r"}">${dD > 0 ? Y.Ds : Y.Rs} +${Math.abs(dD)} EV</b>`}${!win ? " · <b>269–269: the House would decide</b>" : ""}
+      ${YR === 2016 ? "<div>2016 baseline counts electoral votes as pledged based on election results.</div>" : ""}
+      ${flipped.length ? `<div><b>Flipped</b> &middot; ${flipped.join(", ")}</div>` : ""}</div>`);
   LASTS = S;
   d3.select("#trc").property("hidden", layer !== "trend");
   if (layer !== "trend" && LEG) d3.select("#legend").html(LEG);

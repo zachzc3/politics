@@ -4,58 +4,109 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Presidential primaries, 1912–2024</title>
-<meta name="description" content="Every Democratic and Republican presidential primary race from 1912 to 2024: candidates, primary votes, delegates, contests won, and when the nominee was not the primary winner.">
+<meta name="description" content="Every Democratic and Republican presidential primary race from 1912 to 2024: state primary maps, county maps, convention roll-call maps, candidates, primary votes, delegates, and contests won.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
 <style>
 :root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:inherit}
+button,select{font:inherit}
 header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
 .sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
 .sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
 h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
-.sub{color:var(--muted);font-size:13px;max-width:900px}
+.sub{color:var(--muted);font-size:13px;max-width:920px}
 .wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
 .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 4px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5;border-bottom:1px solid var(--line)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:var(--panel);font:inherit;font-size:13px;padding:5px 12px;cursor:pointer;color:var(--muted);font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--ink);color:#fff}
+.seg button:disabled{opacity:.38;cursor:default}
 .bar label{font-size:13px;color:var(--muted);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
 h2.sec{font-size:17px;margin:22px 0 2px}
 .secnote{color:var(--muted);font-size:12.5px;margin-bottom:8px;max-width:950px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+/* Map Explorer */
+.map-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.race-nav{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.race-nav button,.race-nav select{border:1px solid var(--line);background:var(--panel);border-radius:7px;font-size:13px;padding:5px 10px;cursor:pointer;color:var(--ink)}
+.race-nav select{font-weight:600}
+.race-nav button:disabled{opacity:.35;cursor:default}
+.map-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.map-grid{grid-template-columns:1fr}}
+.map-stage{position:relative}
+svg#pmap{width:100%;height:auto;display:block}
+svg#pmap path.st{stroke:#fff;stroke-width:.85;cursor:pointer;transition:opacity .12s}
+svg#pmap path.st:hover{stroke:var(--ink);stroke-width:1.7}
+svg#pmap path.cty{stroke:rgba(255,255,255,.35);stroke-width:.28;cursor:pointer}
+svg#pmap path.cty:hover{stroke:var(--ink);stroke-width:1.1}
+svg#pmap path.st-outline{fill:none;stroke:#fff;stroke-width:1.1;pointer-events:none}
+svg#pmap .dim{opacity:.2}
+svg#pmap .dc-box{stroke:#fff;stroke-width:1;cursor:pointer}
+svg#pmap .dc-box:hover{stroke:var(--ink);stroke-width:1.6}
+svg#pmap .dc-lbl{font-size:10px;font-weight:700;fill:var(--muted);pointer-events:none}
+.map-leg{display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font-size:12px}
+.leg-item{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:#faf9f6;cursor:pointer;user-select:none}
+.leg-item:hover{border-color:var(--ink)}
+.leg-item.on{border-color:var(--ink);background:#eceae4;font-weight:600}
+.leg-sw{width:10px;height:10px;border-radius:3px;display:inline-block;flex-shrink:0}
+.leg-cnt{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11px}
+.map-note{font-size:12px;color:var(--muted);margin-top:6px}
+.map-side{border-left:1px solid var(--line);padding-left:14px}
+@media (max-width:980px){.map-side{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:12px}}
+.map-side h3{margin:0 0 2px;font-size:16px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.map-side h3 small{font-weight:400;color:var(--muted);font-size:12px}
+.quick-picks{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.quick-picks button{border:1px solid var(--line);background:#faf9f6;border-radius:999px;padding:2px 9px;font-size:11.5px;color:var(--muted);cursor:pointer}
+.quick-picks button:hover{color:var(--ink);border-color:var(--ink)}
+.quick-picks button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* Overview chart */
 #over{width:100%;height:auto;display:block}
 .ax text{fill:var(--muted);font-size:10px} .ax line,.ax path{stroke:var(--line)}
+/* Race cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 8px;border-top:4px solid var(--c)}
-.card h3{font-size:15px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+@media (max-width:500px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 8px;border-top:4px solid var(--c);transition:box-shadow .15s}
+.card.active{box-shadow:0 0 0 2px var(--ink)}
+.card h3{font-size:15px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .card h3 small{font-weight:400;color:var(--muted);font-size:12px}
+.card-act{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.map-btn{border:1px solid var(--line);background:#faf9f6;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;color:var(--ink);cursor:pointer}
+.map-btn:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pill{font-size:10.5px;border-radius:999px;padding:1px 7px;background:#eef2f7;color:#355070;font-weight:600}
+.pill.cty{background:#e7f5ee;color:#1f6142}
+.pill.conv{background:#f7efe4;color:#7a4e12}
 .flags{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
 .flag{font-size:11px;border-radius:999px;padding:1px 8px;background:var(--soft);color:#5a4a1e}
 table.c{width:100%;border-collapse:collapse;font-size:12.5px}
 table.c th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;padding:3px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
 table.c td{padding:3px 4px;border-bottom:1px solid #f3f1ec;vertical-align:middle}
 table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nm{font-weight:600} .nm a{text-decoration:none} .nm a:hover{text-decoration:underline}
+.nm{font-weight:600;display:flex;align-items:center;gap:5px} .nm a{text-decoration:none} .nm a:hover{text-decoration:underline}
 .nom .nm::after{content:" ✓";color:var(--c)}
+.sw-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
 .st{color:var(--muted);font-size:11px}
-.pb{position:relative;height:12px;background:var(--soft);border-radius:3px;min-width:90px}
+.pb{position:relative;height:12px;background:var(--soft);border-radius:3px;min-width:80px}
 .pb i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--c)}
 .x td{color:var(--muted)} .x .nm{font-weight:400;font-style:italic}
 .about{margin-top:22px;font-size:12.5px;color:#3d4048;max-width:950px}
 .about p{margin:6px 0}
-.tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:none;z-index:20;max-width:280px}
+.tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.1);display:none;z-index:20;max-width:300px}
+.tip .th{font-weight:700;margin-bottom:3px}
+.tip .tr{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;line-height:1.45}
+.tip .tl{display:inline-flex;align-items:center;gap:5px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0 0}
 .legend svg{vertical-align:middle;margin-right:4px}
 </style>
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a class="on" href="primaries.html">Primaries</a></nav>
-  <h1>Presidential primaries, 1912–2024</h1>
-  <div class="sub">Every Democratic and Republican race for the nomination since primaries began: who ran, their share of the primary vote, delegates and contests won, and the times the party picked someone other than the primary winner.</div>
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a class="on" href="primaries.html">Primaries</a><a href="coalitions.html">Factions &amp; Spectrum</a></nav>
+  <h1>Presidential primaries &amp; conventions, 1912–2024</h1>
+  <div class="sub">Every Democratic and Republican race for the nomination since primaries began: interactive state, county and convention roll-call maps, plus who ran, their share of the primary vote, delegates and contests won.</div>
 </header>
 <div class="wrap">
   <div class="bar">
@@ -63,36 +114,117 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
     <label><input type="checkbox" id="contested"> Only contested races</label>
   </div>
 
+  <h2 class="sec" id="map-sec">Primary &amp; convention map</h2>
+  <div class="secnote">Pick any race below (or click a race card or dot on the chart). Modern races show state primary/caucus winners and county maps where available; before 1972, switch between the handful of states that held primaries and the full-country national convention roll-call vote.</div>
+  <div class="panel" id="map-panel">
+    <div class="map-ctl">
+      <div class="race-nav">
+        <button id="prev-race" title="Older race">◀</button>
+        <select id="race-sel" aria-label="Select primary race"></select>
+        <button id="next-race" title="Newer race">▶</button>
+      </div>
+      <div class="seg" id="map-mode">
+        <button data-m="prim" class="on">States (primaries)</button>
+        <button data-m="cty">Counties</button>
+        <button data-m="conv">Convention vote</button>
+      </div>
+    </div>
+    <div class="map-grid">
+      <div class="map-stage">
+        <svg id="pmap" viewBox="0 0 975 610"></svg>
+        <div class="map-leg" id="map-leg"></div>
+        <div class="map-note" id="map-note"></div>
+      </div>
+      <div class="map-side" id="map-side"></div>
+    </div>
+    <div class="quick-picks" id="quick-picks"></div>
+  </div>
+
   <h2 class="sec">How strongly the nominee won the primaries</h2>
-  <div class="secnote">The eventual nominee's share of all votes cast in that party's primaries. Before 1972 few states held primaries and most delegates were picked by party leaders, so nominees could win with little or no primary vote; since the 1970s reforms, the primaries decide. A hollow marker means the nominee did not lead the primary vote.</div>
+  <div class="secnote">The eventual nominee's share of all votes cast in that party's primaries. Before 1972 few states held primaries and most delegates were picked by party leaders, so nominees could win with little or no primary vote; since the 1970s reforms, the primaries decide. A hollow marker means the nominee did not lead the primary vote. Click any dot to view its map.</div>
   <div class="panel"><svg id="over" viewBox="0 0 1000 260"></svg>
     <div class="legend"><span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--dem)"/></svg>Democratic nominee</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="var(--rep)"/></svg>Republican nominee</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#fff" stroke="#555" stroke-width="2"/></svg>Did not lead the primary vote</span></div>
   </div>
 
   <h2 class="sec">Every race</h2>
-  <div class="secnote">Candidates as Wikipedia's summary lists them, usually the leading three to six. Vote shares are of all primary votes cast for the party's candidates; delegates are as pledged or won (for deadlocked conventions, as the summary gives them). ✓ marks the nominee. Click a name to see how they connect to the presidents.</div>
+  <div class="secnote">Candidates as Wikipedia's summary lists them, usually the leading three to six. Vote shares are of all primary votes cast for the party's candidates; delegates are as pledged or won (for deadlocked conventions, as the summary gives them). ✓ marks the nominee. Click "Map" on any card to explore that race above, or click a candidate's name to see how they connect to the presidents.</div>
   <div class="grid" id="races"></div>
 
   <div class="about">
     <p><b>Primaries then and now.</b> The first presidential primaries were held in 1912. Until 1968 only about a dozen states held them, often non-binding, and most convention delegates were chosen by state party leaders, so a candidate could sweep the primaries and lose the nomination (Estes Kefauver in 1952) or win it without entering any (Adlai Stevenson in 1952, Hubert Humphrey in 1968). After the 1968 convention, the Democrats' McGovern–Fraser reforms moved both parties to choosing nearly all delegates in primaries and caucuses from 1972 on.</p>
     <p><b>Flags.</b> "Nominee did not lead the primary vote": someone else got more primary votes. "No majority before the convention": no candidate had the majority of delegates needed to win going into the convention, where the summary gives that number.</p>
-    <p><b>Sources.</b> Each "<i>year</i> Democratic/Republican Party presidential primaries" article on Wikipedia (the election infobox: candidates, home state, contests won, popular vote, share and delegates; CC BY-SA 4.0). Nominees from the national conventions. Figures before 1972 vary between sources because many primaries were uncontested or advisory.</p>
+    <p><b>Sources.</b> Summary tables and state-by-state primary results from each "<i>year</i> Democratic/Republican Party presidential primaries" and "Results of the <i>year</i> … primaries" article on Wikipedia (CC BY-SA 4.0). Pre-1972 convention roll-call maps from each national convention's first-ballot or roll-call record on Wikipedia / Wikimedia Commons (CC BY-SA 4.0). County-level primary maps (16 races, 1968–2024): 2016 Democratic and Republican county vote returns compiled from CNN/AP returns via <code>benhamner/2016-us-election</code> with caucus and New England states filled from Wikipedia (CC BY-SA 4.0); 1968 D, 1972 D, 1976 R, 2000 D/R, 2004 D/R, 2008 D, 2012 D/R, 2020 D/R, and 2024 D/R county primary maps from Wikipedia / Wikimedia Commons (CC BY-SA 4.0 / CC BY 4.0 / CC0).</p>
   </div>
 </div>
 <div class="tip" id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261209a";
-let D, PEOPLE = new Set(), PARTY = "all", CONT = false;
+const DV = "?v=20261209d";
+const CTY_AVAILABLE = new Set([
+  "2024_R", "2024_D", "2020_D", "2020_R", "2016_D", "2016_R",
+  "2012_R", "2012_D", "2008_D", "2004_D", "2004_R", "2000_D", "2000_R",
+  "1976_R", "1972_D", "1968_D"
+]);
+const QUICK_RACES = [
+  ["2024_R", "2024 R · counties"], ["2020_D", "2020 D · counties"], ["2016_D", "2016 D · counties"],
+  ["2016_R", "2016 R · counties"], ["2012_R", "2012 R · counties"], ["2008_D", "2008 D · counties"],
+  ["2004_D", "2004 D · counties"], ["2000_R", "2000 R · counties"], ["1976_R", "1976 R · counties"],
+  ["1972_D", "1972 D · counties"], ["1968_D", "1968 D · counties"], ["1952_D", "1952 D · convention"],
+  ["1912_D", "1912 D · convention"]
+];
+const STATE_FIPS_TO_ABBR = {
+  "01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL",
+  "13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME",
+  "24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH",
+  "34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI",
+  "45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"
+};
+const ABBR_TO_NAME = {
+  AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",
+  DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",
+  KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",
+  MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",
+  NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",
+  SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",
+  WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"
+};
+const FALLBACK_COLS = ["#2f6db5","#d95f02","#1b9e77","#7570b3","#e7298a","#66a61e","#e6ab02","#a6761d","#2b8cbe","#de2d26"];
+
+let D, MAPS = {}, PEOPLE = new Set(), GEO = null, STATES_FEAT = [], CTY_FEAT = [], ST_MESH = null;
+let PARTY = "all", CONT = false, CUR_KEY = "2016_D", MAP_MODE = "prim", HL_CAND = null;
+const CTY_CACHE = {};
 const tip = d3.select("#tip");
+const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
+const geoPath = d3.geoPath(proj);
 const COL = p => p === "Democratic" ? "var(--dem)" : "var(--rep)";
 const fmtN = v => v == null ? "–" : d3.format(",")(Math.round(v));
-const fmtP = v => v == null ? "–" : (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + "%";
+const fmtP = v => v == null ? "–" : (v >= 10 ? v.toFixed(1) : v.toFixed(1)) + "%";
+const raceKey = r => `${r.y}_${r.p[0]}`;
 
-Promise.all([d3.json("data/primaries.json" + DV), d3.json("data/connections.json" + DV).catch(() => null)]).then(([p, c]) => {
+function rewind(f) {
+  const area = r => { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; };
+  const poly = rings => rings.forEach((r, i) => { const a = area(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); });
+  const g = f.geometry; if (!g) return f;
+  if (g.type === "Polygon") poly(g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach(poly);
+  return f;
+}
+
+Promise.all([
+  d3.json("data/primaries.json" + DV),
+  d3.json("data/primaries_maps.json" + DV).catch(() => ({maps: {}})),
+  d3.json("data/geo.json" + DV),
+  d3.json("data/connections.json" + DV).catch(() => null)
+]).then(([p, mp, g, c]) => {
   D = p;
+  MAPS = (mp && mp.maps) || {};
+  GEO = g;
+  STATES_FEAT = topojson.feature(g, g.objects.states).features.map(rewind);
+  CTY_FEAT = topojson.feature(g, g.objects.counties).features.map(rewind);
+  ST_MESH = topojson.mesh(g, g.objects.states, (a, b) => a !== b);
   if (c) for (const n of c.nodes) PEOPLE.add(n.n);
   for (const r of D.races) {
+    r.key = raceKey(r);
     const real = r.c.filter(c => !c.x);
     r.lead = real.filter(c => c.pct != null).sort((a, b) => b.pct - a.pct)[0];
     r.nomc = r.c.find(c => c.n === r.nom);
@@ -101,37 +233,381 @@ Promise.all([d3.json("data/primaries.json" + DV), d3.json("data/connections.json
     r.noMaj = r.need && topDel && topDel < r.need;
     r.contested = r.notLead || r.noMaj || real.filter(c => (c.pct || 0) >= 10 || (c.del || 0) >= 50).length >= 2;
   }
+  // Check URL hash like #2020_D
+  const h = location.hash.replace(/^#/, "");
+  if (D.races.some(r => r.key === h)) CUR_KEY = h;
+  pickDefaultMode();
   render();
 });
-d3.selectAll("#party button").on("click", function () { PARTY = this.dataset.p; d3.selectAll("#party button").classed("on", function () { return this.dataset.p === PARTY; }); render(); });
-d3.select("#contested").on("change", function () { CONT = this.checked; render(); });
+
+d3.selectAll("#party button").on("click", function () {
+  PARTY = this.dataset.p;
+  d3.selectAll("#party button").classed("on", function () { return this.dataset.p === PARTY; });
+  const visible = filteredRaces();
+  if (visible.length && !visible.some(r => r.key === CUR_KEY)) {
+    CUR_KEY = visible[0].key;
+    HL_CAND = null;
+    pickDefaultMode();
+  }
+  render();
+});
+d3.select("#contested").on("change", function () {
+  CONT = this.checked;
+  const visible = filteredRaces();
+  if (visible.length && !visible.some(r => r.key === CUR_KEY)) {
+    CUR_KEY = visible[0].key;
+    HL_CAND = null;
+    pickDefaultMode();
+  }
+  render();
+});
+d3.select("#race-sel").on("change", function () { selectRace(this.value); });
+d3.select("#prev-race").on("click", () => stepRace(1));
+d3.select("#next-race").on("click", () => stepRace(-1));
+d3.selectAll("#map-mode button").on("click", function () {
+  if (this.disabled) return;
+  MAP_MODE = this.dataset.m;
+  HL_CAND = null;
+  renderMap();
+});
+
+function filteredRaces() {
+  return D.races
+    .filter(r => (PARTY === "all" || r.p === PARTY) && (!CONT || r.contested))
+    .sort((a, b) => b.y - a.y || a.p.localeCompare(b.p));
+}
+
+function pickDefaultMode() {
+  const m = MAPS[CUR_KEY] || {};
+  const hasPrim = m.prim && Object.keys(m.prim).length > 0;
+  const hasConv = m.conv && Object.keys(m.conv).length > 0;
+  const r = D.races.find(x => x.key === CUR_KEY);
+  // Before 1972, default to Convention roll-call if available (fills whole country); else primaries
+  if (r && r.y < 1972 && hasConv) MAP_MODE = "conv";
+  else if (hasPrim) MAP_MODE = "prim";
+  else if (hasConv) MAP_MODE = "conv";
+  else MAP_MODE = "prim";
+}
+
+function selectRace(key, scroll) {
+  if (!D.races.some(r => r.key === key)) return;
+  CUR_KEY = key;
+  HL_CAND = null;
+  pickDefaultMode();
+  history.replaceState(null, "", "#" + key);
+  renderMap();
+  d3.selectAll("#races .card").classed("active", function () { return this.dataset.k === CUR_KEY; });
+  d3.selectAll("#quick-picks button").classed("on", function () { return this.dataset.k === CUR_KEY; });
+  if (scroll) document.getElementById("map-sec").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function stepRace(dir) {
+  const list = filteredRaces();
+  const i = list.findIndex(r => r.key === CUR_KEY);
+  const ni = i + dir;
+  if (ni >= 0 && ni < list.length) selectRace(list[ni].key);
+}
+
+function candColor(key, name, idxHint) {
+  if (name === "Tie") return "#666666";
+  if (/favorite|other|various/i.test(name)) return "#916f6f";
+  const m = MAPS[key] || {};
+  if (m.cols && m.cols[name]) return m.cols[name];
+  // Match by last name against m.cols
+  if (m.cols) {
+    const last = name.split(" ").pop().toLowerCase();
+    for (const [k, v] of Object.entries(m.cols)) {
+      if (k.toLowerCase().includes(last)) return v;
+    }
+  }
+  const r = D.races.find(x => x.key === key);
+  if (r) {
+    const ci = r.c.findIndex(c => c.n === name);
+    if (ci >= 0) return r.c[ci].col || FALLBACK_COLS[ci % FALLBACK_COLS.length];
+  }
+  return FALLBACK_COLS[(idxHint || 0) % FALLBACK_COLS.length];
+}
+
+function showTip(ev, html) {
+  tip.html(html).style("display", "block");
+  const w = tip.node().offsetWidth || 240;
+  tip.style("left", Math.min(ev.clientX + 14, innerWidth - w - 10) + "px")
+     .style("top", Math.min(ev.clientY + 12, innerHeight - 140) + "px");
+}
+function hideTip() { tip.style("display", "none"); }
 
 function render() {
-  const races = D.races.filter(r => (PARTY === "all" || r.p === PARTY));
-  over(races);
+  const allParty = D.races.filter(r => PARTY === "all" || r.p === PARTY);
+  over(allParty);
+  renderQuickPicks();
+  renderMap();
+  renderCards();
+}
+
+function renderQuickPicks() {
+  const qp = d3.select("#quick-picks").html("");
+  qp.append("span").style("font-size", "11.5px").style("color", "var(--muted)").style("align-self", "center").text("Featured:");
+  for (const [k, lbl] of QUICK_RACES) {
+    qp.append("button").attr("data-k", k).classed("on", k === CUR_KEY).text(lbl)
+      .on("click", () => {
+        if (PARTY !== "all") {
+          PARTY = "all";
+          d3.selectAll("#party button").classed("on", function () { return this.dataset.p === "all"; });
+        }
+        CUR_KEY = k;
+        HL_CAND = null;
+        if (lbl.includes("counties")) MAP_MODE = "cty";
+        else if (lbl.includes("convention")) MAP_MODE = "conv";
+        else pickDefaultMode();
+        history.replaceState(null, "", "#" + k);
+        render();
+      });
+  }
+}
+
+async function renderMap() {
+  const list = filteredRaces();
+  const r = D.races.find(x => x.key === CUR_KEY) || list[0];
+  if (!r) return;
+  CUR_KEY = r.key;
+  const m = MAPS[CUR_KEY] || {};
+  const hasPrim = m.prim && Object.keys(m.prim).length > 0;
+  const hasConv = m.conv && Object.keys(m.conv).length > 0;
+  const hasCty = CTY_AVAILABLE.has(CUR_KEY);
+
+  // Sync selector
+  const sel = d3.select("#race-sel");
+  const opts = list.some(x => x.key === CUR_KEY) ? list : [r, ...list];
+  sel.selectAll("option").data(opts, d => d.key).join("option")
+    .attr("value", d => d.key)
+    .property("selected", d => d.key === CUR_KEY)
+    .text(d => `${d.y} ${d.p} — ${d.nom}${CTY_AVAILABLE.has(d.key) ? " (counties)" : (MAPS[d.key] && MAPS[d.key].conv ? " (convention)" : "")}`);
+  const idx = opts.findIndex(x => x.key === CUR_KEY);
+  d3.select("#prev-race").property("disabled", idx >= opts.length - 1);
+  d3.select("#next-race").property("disabled", idx <= 0);
+
+  // Sync mode buttons
+  if (MAP_MODE === "cty" && !hasCty) MAP_MODE = hasPrim ? "prim" : "conv";
+  if (MAP_MODE === "conv" && !hasConv) MAP_MODE = hasPrim ? "prim" : "cty";
+  if (MAP_MODE === "prim" && !hasPrim && hasConv) MAP_MODE = "conv";
+
+  d3.selectAll("#map-mode button").each(function () {
+    const md = this.dataset.m;
+    const ok = md === "prim" ? hasPrim : md === "cty" ? hasCty : hasConv;
+    d3.select(this).property("disabled", !ok).classed("on", md === MAP_MODE);
+  });
+
+  // Render side summary for selected race
+  renderMapSide(r);
+
+  const svg = d3.select("#pmap").html("");
+  svg.append("defs").html('<pattern id="noprim" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eceae4"/><rect width="2" height="6" fill="#dedbd3"/></pattern>');
+
+  if (MAP_MODE === "cty" && hasCty) {
+    d3.select("#map-note").text("Loading county results…");
+    let cd = CTY_CACHE[CUR_KEY];
+    if (!cd) {
+      cd = await d3.json(`data/prim_cty/${CUR_KEY}.json` + DV).catch(() => null);
+      CTY_CACHE[CUR_KEY] = cd;
+    }
+    if (!cd) {
+      d3.select("#map-note").text("County data unavailable for this race.");
+      return;
+    }
+    drawCountyMap(svg, r, cd);
+  } else {
+    const data = MAP_MODE === "conv" ? (m.conv || {}) : (m.prim || {});
+    drawStateMap(svg, r, data, m);
+  }
+}
+
+function drawStateMap(svg, r, data, meta) {
+  const counts = {};
+  for (const v of Object.values(data)) counts[v.w] = (counts[v.w] || 0) + 1;
+  const winners = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+  const g = svg.append("g");
+  g.selectAll("path")
+    .data(STATES_FEAT)
+    .join("path")
+    .attr("class", d => {
+      const rec = data[d.properties.a];
+      return "st" + (HL_CAND && (!rec || rec.w !== HL_CAND) ? " dim" : "");
+    })
+    .attr("d", geoPath)
+    .attr("fill", d => {
+      const rec = data[d.properties.a];
+      return rec ? candColor(r.key, rec.w) : "url(#noprim)";
+    })
+    .on("mousemove", (ev, d) => showTip(ev, stateTipHtml(r, d.properties.a, d.properties.n, data[d.properties.a])))
+    .on("mouseleave", hideTip);
+
+  // DC callout square (east of MD)
+  const dcRec = data["DC"];
+  const dcG = svg.append("g").attr("transform", "translate(838, 268)");
+  dcG.append("rect")
+    .attr("class", "dc-box" + (HL_CAND && (!dcRec || dcRec.w !== HL_CAND) ? " dim" : ""))
+    .attr("width", 18).attr("height", 18).attr("rx", 3)
+    .attr("fill", dcRec ? candColor(r.key, dcRec.w) : "url(#noprim)")
+    .on("mousemove", ev => showTip(ev, stateTipHtml(r, "DC", "District of Columbia", dcRec)))
+    .on("mouseleave", hideTip);
+  dcG.append("text").attr("class", "dc-lbl").attr("x", 22).attr("y", 13).text("DC");
+
+  renderLegend(r.key, winners, "states");
+  const n = Object.keys(data).length;
+  if (MAP_MODE === "conv") {
+    d3.select("#map-note").text(`${r.y} ${r.p} National Convention roll-call map (${n} states/DC shown). Click any candidate in the legend to highlight the states they carried.`);
+  } else if (meta.uncontested) {
+    d3.select("#map-note").text(`Uncontested ${r.y} ${r.p} renomination — ${r.nom} swept the primaries.`);
+  } else if (n === 0) {
+    d3.select("#map-note").text(`No state-by-state primary breakdown is available for ${r.y} ${r.p}.`);
+  } else if (n < 30) {
+    d3.select("#map-note").text(`Only ${n} states held ${r.y} ${r.p} presidential primaries; hatched states chose delegates through party conventions or caucuses.`);
+  } else {
+    d3.select("#map-note").text(`${n} states/DC shown for the ${r.y} ${r.p} primaries & caucuses. Hover any state for the vote breakdown; click a candidate in the legend to highlight.`);
+  }
+}
+
+function drawCountyMap(svg, r, cd) {
+  const counts = {};
+  for (const arr of Object.values(cd.c)) {
+    const nm = cd.cands[arr[0]];
+    counts[nm] = (counts[nm] || 0) + 1;
+  }
+  const winners = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+  svg.append("g").selectAll("path")
+    .data(CTY_FEAT)
+    .join("path")
+    .attr("class", d => {
+      const rec = cd.c[d.properties.i];
+      const w = rec ? cd.cands[rec[0]] : null;
+      return "cty" + (HL_CAND && w !== HL_CAND ? " dim" : "");
+    })
+    .attr("d", geoPath)
+    .attr("fill", d => {
+      const rec = cd.c[d.properties.i];
+      if (!rec) return "#eae8e2";
+      const nm = cd.cands[rec[0]];
+      const base = candColor(r.key, nm, rec[0]);
+      // Shade by winning percentage when vote shares or margin shades exist
+      if ((cd.mode === "votes" || cd.mode === "shade") && rec[1] != null) {
+        const k = Math.max(0.35, Math.min(1, (rec[1] - 20) / 55));
+        return d3.interpolateLab("#f3f1ec", base)(k);
+      }
+      return base;
+    })
+    .on("mousemove", (ev, d) => showTip(ev, countyTipHtml(r, d.properties, cd)))
+    .on("mouseleave", hideTip);
+
+  svg.append("path").datum(ST_MESH).attr("class", "st-outline").attr("d", geoPath);
+
+  renderLegend(r.key, winners, "counties");
+  const n = Object.keys(cd.c).length;
+  d3.select("#map-note").text(`${d3.format(",")(n)} counties mapped (${cd.src}). Gray counties had no county-level primary return (e.g. caucuses or town-level reporting).`);
+}
+
+function stateTipHtml(r, abbr, name, rec) {
+  if (!rec) {
+    return `<div class="th">${name}</div><div class="st">${MAP_MODE === "conv" ? "No convention vote recorded" : "No primary held (delegates chosen by state party / convention)"}</div>`;
+  }
+  let rows = "";
+  if (rec.top && rec.top.length) {
+    rows = rec.top.map(([nm, pct, votes, dels]) => {
+      const col = candColor(r.key, nm);
+      const val = pct != null
+        ? `${fmtP(pct)}${votes != null ? ` (${fmtN(votes)})` : ""}`
+        : votes != null ? `${fmtN(votes)} votes` : dels != null ? `${dels} del.` : "";
+      return `<div class="tr"><span class="tl"><span class="sw-dot" style="background:${col}"></span>${nm}</span><span>${val}</span></div>`;
+    }).join("");
+  } else {
+    const col = candColor(r.key, rec.w);
+    rows = `<div class="tr"><span class="tl"><span class="sw-dot" style="background:${col}"></span><b>${rec.w}</b></span><span>${MAP_MODE === "conv" ? "Convention leader" : "Winner"}</span></div>`;
+  }
+  return `<div class="th">${name} · ${r.y} ${r.p}</div>${rows}`;
+}
+
+function countyTipHtml(r, props, cd) {
+  const stAbbr = STATE_FIPS_TO_ABBR[props.i.slice(0, 2)] || "";
+  const stName = ABBR_TO_NAME[stAbbr] || stAbbr;
+  const rec = cd.c[props.i];
+  if (!rec) return `<div class="th">${props.n}, ${stAbbr}</div><div class="st">No county primary return</div>`;
+  if (cd.mode === "votes" && rec[3]) {
+    const rows = rec[3].map(([ci, votes, pct]) => {
+      const nm = cd.cands[ci], col = candColor(r.key, nm, ci);
+      return `<div class="tr"><span class="tl"><span class="sw-dot" style="background:${col}"></span>${nm}</span><span>${fmtP(pct)} (${fmtN(votes)})</span></div>`;
+    }).join("");
+    return `<div class="th">${props.n}, ${stName}</div>${rows}<div class="st" style="margin-top:3px">Total votes: ${fmtN(rec[2])}</div>`;
+  }
+  const nm = cd.cands[rec[0]], col = candColor(r.key, nm, rec[0]);
+  return `<div class="th">${props.n}, ${stName}</div><div class="tr"><span class="tl"><span class="sw-dot" style="background:${col}"></span><b>${nm}</b></span><span>County winner</span></div>`;
+}
+
+function renderLegend(key, winners, unit) {
+  const leg = d3.select("#map-leg").html("");
+  for (const [nm, cnt] of winners) {
+    const item = leg.append("span").attr("class", "leg-item" + (HL_CAND === nm ? " on" : ""))
+      .on("click", () => { HL_CAND = HL_CAND === nm ? null : nm; renderMap(); });
+    item.append("span").attr("class", "leg-sw").style("background", candColor(key, nm));
+    item.append("span").text(nm);
+    item.append("span").attr("class", "leg-cnt").text(`${d3.format(",")(cnt)} ${unit}`);
+  }
+}
+
+function renderMapSide(r) {
+  const box = d3.select("#map-side").html("").style("--c", COL(r.p));
+  box.append("h3").html(`<span>${r.y} ${r.p}</span><small>nominee: <b>${r.nom}</b></small>`);
+  const fl = box.append("div").attr("class", "flags");
+  if (r.notLead) fl.append("span").attr("class", "flag").text(`Nominee did not lead primary vote (${r.lead.n} did)`);
+  if (r.noMaj) fl.append("span").attr("class", "flag").text("No majority before convention");
+  if (r.nomc && r.nomc.late) fl.append("span").attr("class", "flag").text(`${r.nom} was not on primary ballots`);
+  if (!r.contested) fl.append("span").attr("class", "flag").style("background", "#eef2f7").style("color", "#3f5470").text("Uncontested");
+  buildCandTable(box, r);
+}
+
+function buildCandTable(container, r) {
+  const t = container.append("table").attr("class", "c");
+  t.append("tr").html(`<th>Candidate</th><th>Primary vote</th><th class="n">Votes</th><th class="n">Del.</th><th class="n">Won</th>`);
+  const mx = d3.max(r.c, c => c.pct || 0) || 1;
+  for (const c of r.c.filter(c => !c.late)) {
+    const tr = t.append("tr").attr("class", (c.n === r.nom ? "nom" : "") + (c.x ? " x" : ""));
+    const col = c.x ? "#bbb" : candColor(r.key, c.n);
+    const name = PEOPLE.has(c.n) ? `<a href="connections.html#${encodeURIComponent(c.n)}">${c.n}</a>` : c.n;
+    tr.append("td").html(`<div class="nm"><span class="sw-dot" style="background:${col}"></span><span>${name}</span></div>${c.st ? `<div class="st">${c.st}</div>` : ""}`);
+    tr.append("td").html(c.pct != null ? `<div style="display:flex;gap:6px;align-items:center"><div class="pb" style="flex:1"><i style="width:${(c.pct / Math.max(mx, 50) * 100).toFixed(1)}%;background:${col}"></i></div><span style="font-variant-numeric:tabular-nums;min-width:38px;text-align:right">${c.pct >= 10 ? c.pct.toFixed(0) : c.pct.toFixed(1)}%</span></div>` : `<span class="st">–</span>`);
+    tr.append("td").attr("class", "n").text(fmtN(c.pv));
+    tr.append("td").attr("class", "n").text(c.del != null ? (c.del % 1 ? c.del.toFixed(1) : fmtN(c.del)) : "–");
+    tr.append("td").attr("class", "n").text(c.won != null ? c.won : "–");
+  }
+  if (r.nomc && r.nomc.late) {
+    const col = candColor(r.key, r.nom);
+    t.append("tr").attr("class", "nom").html(`<td colspan="5"><div class="nm"><span class="sw-dot" style="background:${col}"></span><span>${PEOPLE.has(r.nom) ? `<a href="connections.html#${encodeURIComponent(r.nom)}">${r.nom}</a>` : r.nom}</span></div><div class="st">chosen at the convention</div></td>`);
+  }
+}
+
+function renderCards() {
   const el = d3.select("#races").html("");
-  const list = races.filter(r => !CONT || r.contested).sort((a, b) => b.y - a.y || a.p.localeCompare(b.p));
+  const list = filteredRaces();
   for (const r of list) {
-    const card = el.append("div").attr("class", "card").style("--c", COL(r.p));
-    card.append("h3").html(`<span>${r.y} ${r.p}</span><small>nominee: <b>${r.nom}</b></small>`);
+    const m = MAPS[r.key] || {};
+    const hasPrim = m.prim && Object.keys(m.prim).length > 0;
+    const hasConv = m.conv && Object.keys(m.conv).length > 0;
+    const hasCty = CTY_AVAILABLE.has(r.key);
+    const card = el.append("div").attr("class", "card" + (r.key === CUR_KEY ? " active" : "")).attr("data-k", r.key).style("--c", COL(r.p));
+    const hd = card.append("h3");
+    hd.append("span").html(`${r.y} ${r.p} <small>· ${r.nom}</small>`);
+    const act = hd.append("span").attr("class", "card-act");
+    if (hasCty) act.append("span").attr("class", "pill cty").text("Counties");
+    if (hasConv) act.append("span").attr("class", "pill conv").text("Convention");
+    if (hasPrim || hasConv || hasCty) {
+      act.append("button").attr("class", "map-btn").text("Map ↗").on("click", () => selectRace(r.key, true));
+    }
     const fl = card.append("div").attr("class", "flags");
     if (r.notLead) fl.append("span").attr("class", "flag").text(`Nominee did not lead the primary vote (${r.lead.n} did)`);
     if (r.noMaj) fl.append("span").attr("class", "flag").text("No majority before the convention");
     if (r.nomc && r.nomc.late) fl.append("span").attr("class", "flag").text(`${r.nom} was not among the primary candidates listed`);
     if (!r.contested) fl.append("span").attr("class", "flag").style("background", "#eef2f7").style("color", "#3f5470").text("Uncontested");
-    const t = card.append("table").attr("class", "c");
-    t.append("tr").html(`<th>Candidate</th><th>Primary vote</th><th class="n">Votes</th><th class="n">Delegates</th><th class="n">Won</th>`);
-    const mx = d3.max(r.c, c => c.pct || 0) || 1;
-    for (const c of r.c.filter(c => !c.late)) {
-      const tr = t.append("tr").attr("class", (c.n === r.nom ? "nom" : "") + (c.x ? " x" : ""));
-      const name = PEOPLE.has(c.n) ? `<a href="connections.html#${encodeURIComponent(c.n)}">${c.n}</a>` : c.n;
-      tr.append("td").html(`<div class="nm">${name}</div>${c.st ? `<div class="st">${c.st}</div>` : ""}`);
-      tr.append("td").html(c.pct != null ? `<div style="display:flex;gap:6px;align-items:center"><div class="pb" style="flex:1"><i style="width:${(c.pct / Math.max(mx, 50) * 100).toFixed(1)}%;${c.x ? "background:#bbb" : ""}"></i></div><span style="font-variant-numeric:tabular-nums;min-width:38px;text-align:right">${fmtP(c.pct)}</span></div>` : `<span class="st">–</span>`);
-      tr.append("td").attr("class", "n").text(fmtN(c.pv));
-      tr.append("td").attr("class", "n").text(c.del != null ? (c.del % 1 ? c.del.toFixed(1) : fmtN(c.del)) : "–");
-      tr.append("td").attr("class", "n").text(c.won != null ? c.won : "–");
-    }
-    if (r.nomc && r.nomc.late) t.append("tr").attr("class", "nom").html(`<td colspan="5"><div class="nm">${PEOPLE.has(r.nom) ? `<a href="connections.html#${encodeURIComponent(r.nom)}">${r.nom}</a>` : r.nom}</div><div class="st">chosen at the convention</div></td>`);
+    buildCandTable(card, r);
   }
   if (!list.length) el.append("div").attr("class", "secnote").text("No races match.");
 }
@@ -151,8 +627,9 @@ function over(races) {
     svg.append("path").attr("d", d3.line().x(d => x(d.r.y) + dx).y(d => y(d.v))(pts)).attr("fill", "none").attr("stroke", COL(p)).attr("stroke-width", 1.5).attr("opacity", .45);
     svg.append("g").selectAll("circle").data(pts).join("circle").attr("cx", d => x(d.r.y) + dx).attr("cy", d => y(d.v)).attr("r", 5)
       .attr("fill", d => d.r.notLead || d.r.nomc.late ? "#fff" : COL(p)).attr("stroke", COL(p)).attr("stroke-width", 2).style("cursor", "pointer")
-      .on("mousemove", (ev, d) => tip.html(`<b>${d.r.y} ${p}</b><br>${d.r.nom}: ${d.r.nomc.late ? "did not run in the listed primaries" : fmtP(d.r.nomc.pct) + " of the primary vote"}${d.r.notLead ? `<br>${d.r.lead.n} led with ${fmtP(d.r.lead.pct)}` : ""}`).style("display", "block").style("left", Math.min(ev.clientX + 14, innerWidth - 290) + "px").style("top", ev.clientY + 12 + "px"))
-      .on("mouseleave", () => tip.style("display", "none"));
+      .on("click", (ev, d) => selectRace(d.r.key, true))
+      .on("mousemove", (ev, d) => showTip(ev, `<b>${d.r.y} ${p}</b><br>${d.r.nom}: ${d.r.nomc.late ? "did not run in the listed primaries" : (d.r.nomc.pct >= 10 ? d.r.nomc.pct.toFixed(0) : d.r.nomc.pct.toFixed(1)) + "% of the primary vote"}${d.r.notLead ? `<br>${d.r.lead.n} led with ${d.r.lead.pct.toFixed(1)}%` : ""}<div class="st" style="margin-top:3px">Click to view map</div>`))
+      .on("mouseleave", hideTip);
   }
 }
 </script>

@@ -144,7 +144,7 @@ footer li{margin:3px 0}
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a class="on" href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a></nav>
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a class="on" href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Factions &amp; Spectrum</a></nav>
   <h1 id="h1">Make Your Own Election</h1>
   <div class="sub">Start from any real election, 1788–2024, with that year's states, electoral votes and House seats, then change it: recolor states, add parties, split electoral votes, and settle a deadlock in the House and Senate. Your edits are saved in this browser, one map per year.</div>
 </header>
@@ -194,6 +194,14 @@ function rewind(f) {   // d3 wants exterior rings clockwise
   const poly = rings => rings.forEach((r, i) => { const a = area(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); });
   const g = f.geometry; if (!g) return f;
   if (g.type === "Polygon") poly(g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach(poly);
+  return f;
+}
+function stripTinyHoles(f, minA = 0.002) {   // drop tiny county-enclave artifacts left behind by simplified county topojson (e.g. Denver/Broomfield/Boulder)
+  const area = r => { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return Math.abs(a) / 2; };
+  const clean = rings => rings.filter((r, i) => i === 0 || area(r) >= minA);
+  const g = f.geometry; if (!g) return f;
+  if (g.type === "Polygon") g.coordinates = clean(g.coordinates);
+  else if (g.type === "MultiPolygon") g.coordinates = g.coordinates.map(clean);
   return f;
 }
 function biggest(f) {   // the largest piece of a multi-part state, so labels sit on land (Alaska, Michigan, islands)
@@ -436,7 +444,10 @@ function mapView(C) {
       const fill = fillOf(f.n) || "#ccc";
       lab.append("text").attr("class", "ev-label" + (fill.startsWith("var") || textDark(fill) ? " dark" : "")).attr("x", f.c[0]).attr("y", f.c[1] + 4).text(evOf(f.n));
     } else if (f.c && isFinite(f.c[0]) && f.c[0] > 600) small.push(f);
-    else if (f.c && isFinite(f.c[0])) lab.append("text").attr("class", "ev-label dark").attr("x", f.c[0]).attr("y", f.c[1] + 4).style("font-size", "10px").text(evOf(f.n));
+    else if (f.c && isFinite(f.c[0])) {
+      const fill = fillOf(f.n) || "#ccc";
+      lab.append("text").attr("class", "ev-label" + (fill.startsWith("var") || textDark(fill) ? " dark" : "")).attr("x", f.c[0]).attr("y", f.c[1] + 4).style("font-size", "11px").text(evOf(f.n));
+    }
   }
   small.sort((a, b) => a.c[1] - b.c[1]);
   const top = Math.max(60, Math.min(...small.map(f => f.c[1]), 400) - 40), step = 19;
@@ -697,14 +708,14 @@ async function applyNew() {
       if (!def.remove) {
         row = {n: def.n, ab: def.ab, kind: "S", win: leaderOf(v), voted: true, sen: null, isNew: true};
         info.about = def.about || (PROPOSED.find(p => p.bundle && p.bundle.includes(def.id)) || {}).about; info.votes = d3.sum(v) ? v : null; info.parents = parents; info.prop = true;
-        const geo = rewind({type: "Feature", geometry: topojson.merge(cd.topo, pick.map(x => x.g))}), big = biggest(geo), d = geoPath(geo);
+        const geo = stripTinyHoles(rewind({type: "Feature", geometry: topojson.merge(cd.topo, pick.map(x => x.g))})), big = biggest(geo), d = geoPath(geo);
         if (d) feat = {n: def.n, d, c: geoPath.centroid(big), a: geoPath.area(big), isNew: true};
       }
       // what is left of each parent: its own shape, votes and winner
       parents.filter(s => !gone.has(s)).forEach(s => {
         const rest = unused(s);
         if (!rest.length) return;
-        const rg = rewind({type: "Feature", geometry: topojson.merge(cd.topo, rest.map(x => x.g))}), f = Y.feats.find(x => x.n === s), rb = biggest(rg);
+        const rg = stripTinyHoles(rewind({type: "Feature", geometry: topojson.merge(cd.topo, rest.map(x => x.g))})), f = Y.feats.find(x => x.n === s), rb = biggest(rg);
         if (f && geoPath(rg)) Object.assign(f, {d: geoPath(rg), c: geoPath.centroid(rb), a: geoPath.area(rb)});
         const left = Y.c.map((c, i) => d3.sum(rest, x => (x.v || [])[i] || 0));
         if (e.init && d3.sum(left)) {

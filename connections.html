@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connections — how every president is linked to every other</title>
+<meta name="description" content="How America's presidents are connected through vice presidents, cabinets, running mates, rivals, primaries and family: find the chain between any two, and see the whole web.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;max-width:900px}
+.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
+h2.sec{font-size:17px;margin:22px 0 2px}
+.secnote{color:var(--muted);font-size:12.5px;margin-bottom:8px;max-width:950px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0 4px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;min-width:170px}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:12px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:10px}
+.ctl select,.ctl input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:4px 7px;background:#fff;color:var(--ink)}
+.ctl button{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:#fff;cursor:pointer}
+.types{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.types label{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 6px;background:#fff;cursor:pointer;user-select:none}
+.types label.off{opacity:.45}
+.types i{width:12px;height:4px;border-radius:2px;display:inline-block}
+.types input{display:none}
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin-top:6px}
+.who{background:var(--soft);border-radius:8px;padding:7px 10px;min-width:120px;max-width:200px}
+.who b{display:block;font-size:13.5px}
+.who span{font-size:11.5px;color:var(--muted)}
+.who.p{background:#fff;border:2px solid var(--ink)}
+.link{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:0 6px;max-width:220px;min-width:90px}
+.link .ln{height:3px;width:100%;border-radius:2px}
+.link small{font-size:11px;color:var(--muted);text-align:center;margin-top:3px;line-height:1.25}
+.none{color:var(--muted);font-size:13px}
+#net{width:100%;height:auto;display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);cursor:grab}
+#net .e{stroke-width:1;opacity:.35;fill:none}
+#net .n text{font-size:9px;fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:3px}
+#net.hl .e{opacity:.05} #net.hl .e.on{opacity:.9;stroke-width:1.8}
+#net.hl .n{opacity:.18} #net.hl .n.on{opacity:1}
+.grid-wrap{overflow-x:auto}
+#deg text{font-size:9px;fill:var(--muted)}
+.tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:none;z-index:20;max-width:320px}
+.tip ul{margin:4px 0 0;padding-left:16px} .tip li{margin:1px 0}
+.about{margin-top:22px;font-size:12.5px;color:#3d4048;max-width:950px}
+.about p{margin:6px 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0}
+.legend svg{vertical-align:middle;margin-right:4px}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a class="on" href="connections.html">Connections</a><a href="primaries.html">Primaries</a></nav>
+  <h1>How the presidents are connected</h1>
+  <div class="sub">Every president can be reached from every other through vice presidents, cabinet members, running mates, opponents, primary rivals and family. Pick any two people to see the shortest chain, or explore the whole web below.</div>
+</header>
+<div class="wrap">
+  <div class="stats" id="stats"></div>
+
+  <h2 class="sec">Find the chain</h2>
+  <div class="secnote">The fewest steps between two people, using only the kinds of ties switched on. Each step is one real tie: one served in the other's cabinet, ran against them, was their running mate, and so on.</div>
+  <div class="panel">
+    <div class="ctl">From <select id="from"></select> to <select id="to"></select> <button id="swap" title="Swap">⇄</button> <button id="rand">Random pair</button>
+      <label><input type="checkbox" id="ponly"> Only presidents and vice presidents in between</label></div>
+    <div class="types" id="types"></div>
+    <div id="chain"></div>
+  </div>
+
+  <h2 class="sec">The web</h2>
+  <div class="secnote">Presidents (large, in party colour) sit roughly in time order, left to right; vice presidents are medium, everyone else small and grey. Hover over anyone to light up their ties; click to start a chain from them. Drag to pan, scroll to zoom.</div>
+  <div class="legend" id="nlegend"></div>
+  <svg id="net" viewBox="0 0 1400 760" role="img" aria-label="Network of presidents and the people who connect them"></svg>
+
+  <h2 class="sec">Steps between every pair of presidents</h2>
+  <div class="secnote">Each square is the fewest steps between two presidents, through anyone, using the ties switched on above. Darker means closer. Hover over a square to read the chain.</div>
+  <div class="panel grid-wrap"><svg id="deg"></svg></div>
+
+  <div class="about">
+    <p><b>What counts as a tie.</b> <i>Vice president</i>: served as that president's vice president. <i>Running mates</i>: on the same major-party ticket. <i>Cabinet</i>: Secretary of State, Treasury, War, Defense, Navy, Interior or Commerce, Attorney General, Postmaster General, UN ambassador or White House chief of staff under that president (by overlapping dates; caretakers serving under two months are left out). <i>Served under</i>: any other post a president's or vice president's Wikipedia infobox says they held under a president (a general, a diplomat, a judge). <i>Rivals</i>: ran against each other in a general election. <i>Primary rivals</i>: both leading candidates (at least 10% of the primary vote or 20 delegates) in the same party's primaries, 1912–2024. <i>Same office</i>: one directly preceded or followed the other in the same post (a Senate seat, a governorship). <i>Family</i>: parents, children and spouses from the infoboxes, plus the Harrisons (grandfather and grandson), the Roosevelts (fifth cousins; Eleanor was Theodore's niece) and Madison and Taylor (second cousins).</p>
+    <p><b>Who is shown.</b> All presidents and vice presidents, every major-party presidential nominee, and anyone else with ties to at least two presidents or vice presidents. Others with a single tie are left out because they connect nothing.</p>
+    <p><b>Sources.</b> Wikipedia (each president's and vice president's article and infobox; the lists of secretaries of state, treasury, war, defense, navy, interior and commerce, attorneys general, postmasters general, UN ambassadors and White House chiefs of staff; "List of United States major party presidential tickets"; the presidential primaries articles; CC BY-SA 4.0). Ties are read automatically, so a few may be missing or mislabelled.</p>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script>
+const DV = "?v=20261209a";
+const TYPES = [
+  ["fam", "Family", "#7b4fa0"], ["vp", "Vice president", "#1f8a70"], ["run", "Running mates", "#e09f3e"],
+  ["cab", "Cabinet", "#3b6fb6"], ["under", "Served under", "#7fa7d9"], ["rival", "General-election rivals", "#d1495b"],
+  ["prim", "Primary rivals", "#f08a5d"], ["seat", "Same office", "#9aa0aa"]];
+const TC = Object.fromEntries(TYPES.map(t => [t[0], t[2]]));
+const PCOL = p => /Democrat/.test(p) && !/Republican/.test(p) ? "var(--dem)" : /^Republican|National Union/.test(p) ? "var(--rep)" : /Whig/.test(p) ? "#e0a13a" : /Federalist/.test(p) ? "#8a6d3b" : /Democratic-Republican/.test(p) ? "#2a9d8f" : "#666";
+const tip = d3.select("#tip");
+let D, N, NB, ON = new Set(TYPES.map(t => t[0]));
+
+d3.json("data/connections.json" + DV).then(d => {
+  D = d;
+  N = new Map(d.nodes.map(n => [n.n, {...n, nb: []}]));
+  for (const e of d.edges) {
+    N.get(e.a).nb.push({o: e.b, r: e.r});
+    N.get(e.b).nb.push({o: e.a, r: e.r});
+  }
+  for (const n of N.values()) {
+    n.yr = n.t ? +n.t[0][0].slice(0, 4) : d3.min(n.nb.flatMap(x => x.r.map(r => +r[2]).filter(Boolean))) || 1900;
+  }
+  setup(); draw();
+});
+
+const pres = () => [...N.values()].filter(n => n.k === "p").sort((a, b) => a.t[0][0].localeCompare(b.t[0][0]));
+const desc = n => n.k === "p" ? `President ${n.t.map(t => t[0].slice(0, 4) + "–" + (t[1] ? t[1].slice(0, 4) : "")).join(", ")}` : n.k === "v" ? `Vice president ${n.t.map(t => t[0].slice(0, 4) + "–" + (t[1] ? t[1].slice(0, 4) : "")).join(", ")}` : n.k === "c" ? "Presidential nominee" : "";
+
+function bfs(src, ponly) {
+  const prev = new Map([[src, null]]), q = [src];
+  while (q.length) {
+    const u = q.shift();
+    for (const x of N.get(u).nb) {
+      if (prev.has(x.o) || !x.r.some(r => ON.has(r[0]))) continue;
+      if (ponly && !"pv".includes(N.get(x.o).k)) continue;
+      prev.set(x.o, u); q.push(x.o);
+    }
+  }
+  return prev;
+}
+function path(a, b, ponly) {
+  const prev = bfs(a, ponly);
+  if (!prev.has(b)) return null;
+  const p = [b];
+  while (prev.get(p[0])) p.unshift(prev.get(p[0]));
+  return p;
+}
+const tieOf = (a, b) => N.get(a).nb.find(x => x.o === b).r.filter(r => ON.has(r[0]));
+
+function setup() {
+  const all = [...N.values()].sort((a, b) => (a.k === "p" ? 0 : a.k === "v" ? 1 : 2) - (b.k === "p" ? 0 : b.k === "v" ? 1 : 2) || a.n.localeCompare(b.n));
+  for (const id of ["from", "to"]) {
+    const s = d3.select("#" + id);
+    for (const [lab, k] of [["Presidents", "p"], ["Vice presidents", "v"], ["Nominees", "c"], ["Others", "o"]]) {
+      const g = s.append("optgroup").attr("label", lab);
+      (k === "p" ? pres() : all.filter(n => n.k === k)).forEach(n => g.append("option").attr("value", n.n).text(n.n));
+    }
+  }
+  const h = decodeURIComponent(location.hash.slice(1));
+  d3.select("#from").property("value", N.has(h) ? h : "George Washington");
+  d3.select("#to").property("value", "Donald Trump");
+  d3.selectAll("#from,#to,#ponly").on("change", chain);
+  d3.select("#swap").on("click", () => { const a = d3.select("#from").property("value"); d3.select("#from").property("value", d3.select("#to").property("value")); d3.select("#to").property("value", a); chain(); });
+  d3.select("#rand").on("click", () => { const P = pres(); const a = P[Math.floor(Math.random() * P.length)], b = P[Math.floor(Math.random() * P.length)]; d3.select("#from").property("value", a.n); d3.select("#to").property("value", b.n); chain(); });
+  const t = d3.select("#types").selectAll("label").data(TYPES).join("label");
+  t.append("input").attr("type", "checkbox").property("checked", true).on("change", function (ev, d) { this.checked ? ON.add(d[0]) : ON.delete(d[0]); d3.select(this.parentNode).classed("off", !this.checked); chain(); stats(); grid(); netEdges(); });
+  t.append("i").style("background", d => d[2]);
+  t.append("span").text(d => d[1]);
+  d3.select("#nlegend").html(TYPES.map(t => `<span><svg width="18" height="6"><line x1="0" x2="18" y1="3" y2="3" stroke="${t[2]}" stroke-width="2"/></svg>${t[1]}</span>`).join(""));
+}
+
+function chain() {
+  const a = d3.select("#from").property("value"), b = d3.select("#to").property("value"), po = d3.select("#ponly").property("checked");
+  const el = d3.select("#chain").html("");
+  if (a === b) { el.append("div").attr("class", "none").text("Pick two different people."); return; }
+  const p = path(a, b, po);
+  if (!p) { el.append("div").attr("class", "none").text("No chain with these kinds of ties switched on."); return; }
+  el.append("div").attr("class", "none").style("margin-bottom", "6px").html(`<b style="color:var(--ink)">${p.length - 1} step${p.length > 2 ? "s" : ""}</b> from ${a} to ${b}`);
+  const c = el.append("div").attr("class", "chain");
+  p.forEach((n, i) => {
+    if (i) {
+      const r = tieOf(p[i - 1], n)[0];
+      const l = c.append("div").attr("class", "link");
+      l.append("div").attr("class", "ln").style("background", TC[r[0]]);
+      l.append("small").text(r[1] + (r[2] && !r[1].includes(r[2]) ? ` (${r[2]})` : ""));
+    }
+    const nn = N.get(n), w = c.append("div").attr("class", "who" + (nn.k === "p" ? " p" : ""));
+    w.append("b").text(n); w.append("span").text(desc(nn));
+  });
+}
+
+function stats() {
+  const P = pres().map(n => n.n);
+  let tot = 0, cnt = 0, mx = 0, far = null;
+  for (const a of P) {
+    const prev = bfs(a, false);
+    const dist = new Map([[a, 0]]);
+    for (const b of P) {
+      if (b === a || !prev.has(b)) continue;
+      let k = 0, u = b; while (prev.get(u)) { u = prev.get(u); k++; }
+      if (a < b) { tot += k; cnt++; if (k > mx) { mx = k; far = [a, b]; } }
+    }
+  }
+  d3.select("#stats").html(`
+    <div class="stat"><b>${N.size}</b><span>people, ${D.edges.length} ties</span></div>
+    <div class="stat"><b>${cnt ? (tot / cnt).toFixed(1) : "–"}</b><span>average steps between two presidents</span></div>
+    <div class="stat"><b>${mx}</b><span>the most steps between any two${far ? `: ${far[0]} and ${far[1]}` : ""}</span></div>`);
+}
+
+let sim, gE, gN;
+function draw() {
+  stats(); chain(); grid();
+  const svg = d3.select("#net"), W = 1400, H = 760;
+  const g = svg.append("g");
+  svg.call(d3.zoom().scaleExtent([.5, 6]).on("zoom", ev => g.attr("transform", ev.transform)));
+  const x = d3.scaleLinear([1780, 2030], [40, W - 40]);
+  const nodes = [...N.values()];
+  const links = D.edges.map(e => ({source: e.a, target: e.b, r: e.r}));
+  gE = g.append("g").selectAll("path").data(links).join("path").attr("class", "e");
+  gN = g.append("g").selectAll("g").data(nodes).join("g").attr("class", "n").style("cursor", "pointer");
+  const R = n => n.k === "p" ? 7 : n.k === "v" ? 4.5 : n.k === "c" ? 3.5 : 2.6;
+  gN.append("circle").attr("r", R).attr("fill", n => n.k === "p" ? PCOL(n.pa || "") : n.k === "v" ? "#fff" : n.k === "c" ? "#c9c6bf" : "#b9b6af")
+    .attr("stroke", n => n.k === "v" ? PCOL(n.pa || "") : "#fff").attr("stroke-width", n => n.k === "v" ? 2 : 1);
+  gN.filter(n => n.k === "p").append("text").attr("x", 9).attr("y", 3).text(n => n.n.split(" ").slice(-1)[0] === "Bush" || n.n.includes("Roosevelt") || n.n.includes("Adams") || n.n.includes("Harrison") || n.n.includes("Johnson") ? n.n.replace(/^(\w)\w* /, "$1. ") : n.n.split(" ").slice(-1)[0]);
+  gN.on("mouseenter", (ev, n) => {
+    const on = new Set([n.n, ...n.nb.filter(x => x.r.some(r => ON.has(r[0]))).map(x => x.o)]);
+    svg.classed("hl", true);
+    gN.classed("on", m => on.has(m.n));
+    gE.classed("on", l => l.source.n === n.n || l.target.n === n.n);
+    const items = n.nb.filter(x => x.r.some(r => ON.has(r[0]))).slice(0, 14).map(x => `<li>${x.r.filter(r => ON.has(r[0]))[0][1]}</li>`).join("");
+    tip.html(`<b>${n.n}</b><br><span style="color:var(--muted)">${desc(n)}</span><ul>${items}</ul>${n.nb.length > 14 ? `<span style="color:var(--muted)">and ${n.nb.length - 14} more</span>` : ""}`).style("display", "block");
+  }).on("mousemove", ev => tip.style("left", Math.min(ev.clientX + 14, innerWidth - 330) + "px").style("top", Math.min(ev.clientY + 12, innerHeight - 260) + "px"))
+    .on("mouseleave", () => { svg.classed("hl", false); gN.classed("on", false); gE.classed("on", false); tip.style("display", "none"); })
+    .on("click", (ev, n) => { d3.select("#from").property("value", n.n); chain(); document.getElementById("from").scrollIntoView({behavior: "smooth", block: "center"}); });
+  sim = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(n => n.n).distance(l => 18 + (l.source.k === "p" && l.target.k === "p" ? 20 : 0)).strength(.25))
+    .force("charge", d3.forceManyBody().strength(n => n.k === "p" ? -90 : -22))
+    .force("x", d3.forceX(n => x(n.yr)).strength(n => n.k === "p" ? .9 : .12))
+    .force("y", d3.forceY(H / 2).strength(n => n.k === "p" ? .06 : .03))
+    .force("collide", d3.forceCollide(n => R(n) + 1.5))
+    .stop();
+  for (let i = 0; i < 400; i++) sim.tick();
+  for (const n of nodes) { n.x = Math.max(10, Math.min(W - 10, n.x)); n.y = Math.max(10, Math.min(H - 10, n.y)); }
+  gN.attr("transform", n => `translate(${n.x},${n.y})`);
+  netEdges();
+}
+function netEdges() {
+  if (!gE) return;
+  gE.attr("stroke", l => { const r = l.r.find(r => ON.has(r[0])); return r ? TC[r[0]] : "none"; })
+    .attr("d", l => `M${l.source.x},${l.source.y}Q${(l.source.x + l.target.x) / 2},${(l.source.y + l.target.y) / 2 - Math.abs(l.source.x - l.target.x) * .08} ${l.target.x},${l.target.y}`);
+}
+
+function grid() {
+  const P = pres(), n = P.length, c = 15, L = 118, T = 118;
+  const svg = d3.select("#deg").attr("width", L + n * c + 10).attr("height", T + n * c + 10).html("");
+  const M = P.map(a => { const prev = bfs(a.n, false); return P.map(b => { if (a === b) return 0; if (!prev.has(b.n)) return null; let k = 0, u = b.n; while (prev.get(u)) { u = prev.get(u); k++; } return k; }); });
+  const mx = d3.max(M.flat()) || 1;
+  const col = d3.scaleSequential([mx, 1], d3.interpolateBlues);
+  const short = s => s.replace(/^(George|John|William|Andrew|James|Franklin|Theodore|Benjamin|Lyndon|Gerald|Herbert|Calvin|Warren|Woodrow|Grover|Chester|Rutherford|Ulysses|Abraham|Millard|Zachary|Martin|Thomas|Dwight|Harry|Richard|Ronald|Jimmy|Bill|Barack|Donald|Joe)( \w\.)*( \w\.)? /, "");
+  svg.append("g").selectAll("text").data(P).join("text").attr("x", L - 4).attr("y", (d, i) => T + i * c + c / 2 + 3).attr("text-anchor", "end").text(d => d.n.length > 20 ? short(d.n) : d.n);
+  svg.append("g").selectAll("text").data(P).join("text").attr("transform", (d, i) => `translate(${L + i * c + c / 2 + 3},${T - 4})rotate(-60)`).text(d => d.n.length > 20 ? short(d.n) : d.n);
+  const cells = [];
+  M.forEach((row, i) => row.forEach((v, j) => cells.push({i, j, v})));
+  svg.append("g").selectAll("rect").data(cells).join("rect").attr("x", d => L + d.j * c).attr("y", d => T + d.i * c).attr("width", c - 1).attr("height", c - 1)
+    .attr("fill", d => d.i === d.j ? "#fff" : d.v == null ? "#eee" : col(d.v))
+    .on("mousemove", (ev, d) => {
+      if (d.i === d.j) return;
+      const p = path(P[d.i].n, P[d.j].n, false);
+      tip.html(`<b>${P[d.i].n} → ${P[d.j].n}</b>: ${p ? p.length - 1 + " steps" : "no chain"}<br>${p ? p.join(" → ") : ""}`).style("display", "block")
+        .style("left", Math.min(ev.clientX + 14, innerWidth - 330) + "px").style("top", ev.clientY + 12 + "px");
+    }).on("mouseleave", () => tip.style("display", "none"))
+    .on("click", (ev, d) => { d3.select("#from").property("value", P[d.i].n); d3.select("#to").property("value", P[d.j].n); chain(); document.getElementById("from").scrollIntoView({behavior: "smooth", block: "center"}); });
+  svg.append("g").selectAll("text").data(cells.filter(d => d.i !== d.j && d.v != null)).join("text").attr("x", d => L + d.j * c + c / 2 - .5).attr("y", d => T + d.i * c + c / 2 + 3)
+    .attr("text-anchor", "middle").style("fill", d => d.v <= mx / 2 ? "#fff" : "#333").style("pointer-events", "none").style("font-size", "8.5px").text(d => d.v);
+}
+</script>
+</body>
+</html>

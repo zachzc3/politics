@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Factions &amp; Ideological Spectrum — Multi-Party America &amp; DW-NOMINATE</title>
-<meta name="description" content="Explore what America would look like under a 5-party system (FPTP vs. Proportional Representation vs. Ranked Choice) using real county primary coalitions, plus every President and major nominee on Voteview's empirical DW-NOMINATE spectrum.">
+<title>Ideological Spectrum — Presidents &amp; Nominees (DW-NOMINATE 1789–2024)</title>
+<meta name="description" content="Explore where every U.S. President and major congressional nominee sits on political science's empirical DW-NOMINATE ideological spectrum (1789–2024).">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
 <style>
 :root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--radius:10px}
@@ -20,50 +20,14 @@ header.top{padding:18px 24px 10px;max-width:1440px;margin:0 auto}
 h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px;max-width:960px}
 .wrap{max-width:1440px;margin:0 auto;padding:0 24px 44px}
-h2.sec{font-size:18px;margin:22px 0 3px}
-.secnote{color:var(--muted);font-size:12.5px;margin-bottom:10px;max-width:980px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:14px}
 .ctl-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .ctl-grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:var(--panel);font-size:12.5px;padding:5px 11px;cursor:pointer;color:var(--muted);font-weight:600}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--ink);color:#fff}
-/* Multi-party grid */
-.mp-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:18px;align-items:start}
-@media (max-width:1020px){.mp-grid{grid-template-columns:1fr}}
-svg#cmap{width:100%;height:auto;display:block}
-svg#cmap path.st{stroke:#fff;stroke-width:.9;cursor:pointer}
-svg#cmap path.st:hover{stroke:var(--ink);stroke-width:1.7}
-svg#cmap path.cty{stroke:rgba(255,255,255,.28);stroke-width:.25;cursor:pointer}
-svg#cmap path.cty:hover{stroke:var(--ink);stroke-width:1}
-svg#cmap path.st-mesh{fill:none;stroke:#fff;stroke-width:1.1;pointer-events:none}
-svg#cmap .dc-box{stroke:#fff;stroke-width:1;cursor:pointer}
-svg#cmap .dc-lbl{font-size:10px;font-weight:700;fill:var(--muted);pointer-events:none}
-/* Parliament bar */
-.parl-bar{position:relative;display:flex;height:28px;border-radius:6px;overflow:hidden;background:var(--soft);margin:6px 0}
-.parl-seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap;transition:flex .2s}
-.parl-bar .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
-.parl-cap{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-/* Coalition builder */
-.coal-box{background:#faf9f6;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:10px}
-.coal-box h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.coal-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.coal-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-.coal-chip.on{color:#fff;border-color:transparent}
-.coal-res{font-size:13px;font-variant-numeric:tabular-nums}
-/* Sliders */
-.sliders{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.sl-row{background:#faf9f6;border:1px solid var(--line);border-radius:8px;padding:7px 10px}
-.sl-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;gap:8px}
-.sl-nm{font-weight:600;display:inline-flex;align-items:center;gap:6px}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
-.sl-desc{font-size:11px;color:var(--muted);margin:1px 0 4px}
-.sl-row input[type=range]{width:100%;margin:0;accent-color:var(--ink)}
-.sl-meta{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
-.reset-btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer}
-.reset-btn:hover{border-color:var(--ink)}
-/* Ideological Spectrum */
 svg#ideo{width:100%;height:auto;display:block}
 .ax text{fill:var(--muted);font-size:10.5px} .ax line,.ax path{stroke:var(--line)}
 .grid-line{stroke:#eceae4;stroke-dasharray:3 3}
@@ -74,75 +38,21 @@ svg#ideo{width:100%;height:auto;display:block}
 .quick-hl button:hover,.quick-hl button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
-.about{margin-top:22px;font-size:12.5px;color:#3d4048;max-width:980px}
+.about{margin-top:20px;font-size:12.5px;color:#3d4048;max-width:980px}
 .about p{margin:6px 0}
 .tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.11);display:none;z-index:20;max-width:300px}
 .tip .th{font-weight:700;margin-bottom:3px}
 .tip .tr{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;line-height:1.45}
-.tip .tl{display:inline-flex;align-items:center;gap:5px}
 .st-muted{color:var(--muted);font-size:11.5px}
 </style>
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a class="on" href="coalitions.html">Factions &amp; Spectrum</a></nav>
-  <h1>Factions, Multi-Party America &amp; Ideological Spectrum</h1>
-  <div class="sub">Two lenses on America's hidden political coalitions: (1) what a 5-party U.S. looks like under First-Past-the-Post vs. Proportional Representation using real county primary splits, and (2) where every U.S. President and major nominee sits on political science's empirical DW-NOMINATE spectrum (1789–2024).</div>
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a class="on" href="coalitions.html">Ideological Spectrum</a></nav>
+  <h1>Presidents &amp; Nominees on the Ideological Spectrum (1789–2024)</h1>
+  <div class="sub">Empirical DW-NOMINATE scores from Poole &amp; Rosenthal's Voteview database (derived from roll-call votes and presidential position-taking). <b>Dimension 1</b> captures economic left–right; <b>Dimension 2</b> historically captured social, racial, and regional cleavages (such as slavery and civil rights). Switch to <b>Era-Relative</b> to see who was moderate or outside the mainstream <i>for their own time</i> (like Goldwater in 1964 or McGovern in 1972).</div>
 </header>
 <div class="wrap">
-
-  <!-- SECTION 1: MULTI-PARTY AMERICA -->
-  <h2 class="sec">1. Multi-Party America: What if the two parties split into their real primary coalitions?</h2>
-  <div class="secnote" id="mp-sub">Loading county primary coalition model…</div>
-  <div class="panel">
-    <div class="ctl-bar">
-      <div class="ctl-grp">
-        <div class="seg" id="scen-seg">
-          <button data-s="y1976">1976</button>
-          <button data-s="y2012">2012</button>
-          <button data-s="y2016">2016</button>
-          <button data-s="y2020">2020</button>
-          <button data-s="y2024">2024</button>
-          <button data-s="y2026" class="on">2026</button>
-        </div>
-        <div class="seg" id="sys-seg">
-          <button data-v="fptp" class="on">First-Past-the-Post</button>
-          <button data-v="pr">Proportional (PR)</button>
-          <button data-v="rcv">Ranked-Choice (RCV)</button>
-        </div>
-        <label id="strat-lbl" title="Under First-Past-the-Post, ~55% of voters for non-viable 3rd/4th/5th-place parties in each state tactically consolidate behind the closest of the top 2 contenders (Duverger's Law)." style="font-size:12.5px;color:var(--muted);display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" id="strat-chk"> Strategic voting</label>
-      </div>
-      <div class="ctl-grp">
-        <div class="seg" id="geo-seg">
-          <button data-g="state" class="on">By state</button>
-          <button data-g="county">By county</button>
-        </div>
-        <button class="reset-btn" id="reset-sl">Reset sliders</button>
-      </div>
-    </div>
-
-    <div class="parl-bar" id="parl-bar"></div>
-    <div class="parl-cap" id="parl-cap"></div>
-
-    <div class="mp-grid">
-      <div>
-        <svg id="cmap" viewBox="0 0 975 610"></svg>
-        <div class="st-muted" id="cmap-note" style="margin-top:6px"></div>
-      </div>
-      <div>
-        <div class="coal-box">
-          <h4>Build a governing coalition (218 House seats needed)</h4>
-          <div class="coal-chips" id="coal-chips"></div>
-          <div class="coal-res" id="coal-res"></div>
-        </div>
-        <div class="sliders" id="sliders"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- SECTION 2: EMPIRICAL IDEOLOGICAL SPECTRUM -->
-  <h2 class="sec">2. Presidents &amp; Nominees on the Ideological Spectrum (1789–2024)</h2>
-  <div class="secnote">Empirical DW-NOMINATE scores from Poole &amp; Rosenthal's Voteview database (derived from roll-call votes and presidential position-taking). <b>Dimension 1</b> captures economic left–right; <b>Dimension 2</b> historically captured social, racial, and regional cleavages (such as slavery and civil rights, separating Southern Democrats like Richard Russell Jr. and Strom Thurmond from Northern liberals). Switch to <b>Era-Relative</b> to see who was moderate or outside the mainstream <i>for their own time</i> (like Goldwater in 1964 or McGovern in 1972).</div>
   <div class="panel">
     <div class="ctl-bar">
       <div class="ctl-grp">
@@ -175,49 +85,19 @@ svg#ideo{width:100%;height:auto;display:block}
   </div>
 
   <div class="about">
-    <p><b>Methodology &amp; Sources — Multi-Party Model.</b> Inspired by political science frameworks such as the <b>Pew Research Center Political Typology</b>, <b>YouGov's MAGA vs. Traditional Republican tracking</b> (~55% MAGA / 45% non-MAGA among Republicans), the <b>UMass Amherst National Public Opinion Poll (2026)</b>, and Lee Drutman's multi-party studies (<i>Breaking the Two-Party Doom Loop</i>). To avoid primary-calendar momentum bias (e.g., late-voting states in May–June 2016 like Indiana or West Virginia after rivals dropped out, or Ohio's home-state favorite-son effect), each county's Republican split combines its calendar-free <b>Romney (2012) vs. Trump (2016/2020/2024) general-election swing</b> with de-biased 2012/2016/2024 primary geography, and national intra-party totals are raked to published polling benchmarks for each year (1976, 2012, 2016, 2020, 2024). Under <b>Proportional Representation</b>, each state's House seats are allocated via D'Hondt; under <b>Ranked-Choice</b>, the lowest faction in each state is iteratively eliminated and transferred to its ideologically adjacent neighbor until a faction passes 50%.</p>
-    <p><b>Methodology &amp; Sources — Ideological Spectrum.</b> All ideological scores come directly from <b>Voteview DW-NOMINATE</b> (Lewis, Poole, Rosenthal, Boche, Rudkin &amp; Sonnet, <a href="https://voteview.com" target="_blank" rel="noopener">voteview.com</a>). Non-congressional nominees who never served in Congress or as President (e.g., Wendell Willkie, Thomas Dewey, Adlai Stevenson II, Michael Dukakis) do not have DW-NOMINATE roll-call scores and are omitted rather than guessed. Era-relative percentiles compare each figure's Dimension 1 score against all members of Congress serving in that election's Congress.</p>
+    <p><b>Methodology &amp; Sources.</b> All ideological scores come directly from <b>Voteview DW-NOMINATE</b> (Lewis, Poole, Rosenthal, Boche, Rudkin &amp; Sonnet, <a href="https://voteview.com" target="_blank" rel="noopener">voteview.com</a>). Non-congressional nominees who never served in Congress or as President (e.g., Wendell Willkie, Thomas Dewey, Adlai Stevenson II, Michael Dukakis) do not have DW-NOMINATE roll-call scores and are omitted rather than guessed. Era-relative percentiles compare each figure's Dimension 1 score against all members of Congress serving in that election's Congress.</p>
+    <p><b>Looking for Multi-Party &amp; Alternate History Simulations?</b> Multi-party voting systems and alternate historical timelines (1860, 1912, 1974, 2024) have moved to our dedicated companion site, <b>Alternate American Elections</b>.</p>
   </div>
 </div>
 <div class="tip" id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261212c";
-const ST_FIPS = {
-  "01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL",
-  "13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME",
-  "24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH",
-  "34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI",
-  "45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"
-};
-const ABBR_NAME = {
-  AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",
-  DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",
-  KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",
-  MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",
-  NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",
-  SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",
-  WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"
-};
+const DV = "?v=20261212d";
 const SPOTLIGHT = ["Barry Goldwater","George McGovern","Bill Clinton","Dwight D. Eisenhower","Ronald Reagan","Richard Russell Jr.","Strom Thurmond","Bernie Sanders","Barack Obama","Donald Trump","Joe Biden","Ted Cruz"];
-
-let COAL = null, IDEO = null, STATES_FEAT = [], CTY_FEAT = [], ST_MESH = null;
-let SCEN = "y2026", SYS = "fptp", GEOM = "state", STRAT = false, MULTS = [1,1,1,1,1], PICKED_COAL = new Set([0, 1]);
+let IDEO = null;
 let IDEO_MODE = "2d", ERA_FLT = "all", SHOW_TRAJ = true, HL_PERSON = null;
-
 const tip = d3.select("#tip");
-const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
-const geoPath = d3.geoPath(proj);
-const fmtN = d3.format(",");
 
-function rewind(f) {
-  const area = r => { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; };
-  const poly = rings => rings.forEach((r, i) => { const a = area(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); });
-  const g = f.geometry; if (!g) return f;
-  if (g.type === "Polygon") poly(g.coordinates); else if (g.type === "MultiPolygon") g.coordinates.forEach(poly);
-  return f;
-}
 function showTip(ev, html) {
   tip.html(html).style("display", "block");
   const w = tip.node().offsetWidth || 250;
@@ -226,45 +106,11 @@ function showTip(ev, html) {
 }
 function hideTip() { tip.style("display", "none"); }
 
-Promise.all([
-  d3.json("data/coalitions.json" + DV),
-  d3.json("data/ideology.json" + DV),
-  d3.json("data/geo.json" + DV)
-]).then(([c, id, g]) => {
-  COAL = c;
+d3.json("data/ideology.json" + DV).then(id => {
   IDEO = id;
-  STATES_FEAT = topojson.feature(g, g.objects.states).features.map(rewind);
-  CTY_FEAT = topojson.feature(g, g.objects.counties).features.map(rewind);
-  ST_MESH = topojson.mesh(g, g.objects.states, (a, b) => a !== b);
-  buildSliders();
-  renderCoalitions();
   renderIdeoControls();
   renderIdeo();
 });
-
-// ---------- Controls ----------
-d3.selectAll("#scen-seg button").on("click", function () {
-  SCEN = this.dataset.s;
-  d3.selectAll("#scen-seg button").classed("on", function () { return this.dataset.s === SCEN; });
-  MULTS = [1, 1, 1, 1, 1];
-  PICKED_COAL = SCEN === "y1976" ? new Set([0, 1, 2]) : new Set([0, 1]);
-  buildSliders();
-  renderCoalitions();
-});
-d3.selectAll("#sys-seg button").on("click", function () {
-  SYS = this.dataset.v;
-  d3.selectAll("#sys-seg button").classed("on", function () { return this.dataset.v === SYS; });
-  d3.select("#strat-lbl").style("opacity", SYS === "fptp" ? 1 : 0.4);
-  d3.select("#strat-chk").property("disabled", SYS !== "fptp");
-  renderCoalitions();
-});
-d3.select("#strat-chk").on("change", function () { STRAT = this.checked; renderCoalitions(); });
-d3.selectAll("#geo-seg button").on("click", function () {
-  GEOM = this.dataset.g;
-  d3.selectAll("#geo-seg button").classed("on", function () { return this.dataset.g === GEOM; });
-  renderCoalitions();
-});
-d3.select("#reset-sl").on("click", () => { MULTS = [1,1,1,1,1]; buildSliders(); renderCoalitions(); });
 
 d3.selectAll("#ideo-mode button").on("click", function () {
   IDEO_MODE = this.dataset.m;
@@ -277,224 +123,6 @@ d3.selectAll("#era-flt button").on("click", function () {
   renderIdeo();
 });
 d3.select("#show-traj").on("change", function () { SHOW_TRAJ = this.checked; renderIdeo(); });
-
-// ---------- PART 1: MULTI-PARTY SIMULATOR ----------
-function adjVotes(v) { return v.map((x, i) => x * MULTS[i]); }
-
-function applyStrategic(v, parties) {
-  // Duverger's Law under FPTP: ~55% of voters for non-top-2 parties in a state tactically shift to the closest top-2 contender
-  const order = v.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).map(p => p[1]);
-  const top2 = [order[0], order[1]];
-  const out = v.slice();
-  for (let k = 2; k < order.length; k++) {
-    const i = order[k];
-    const shift = out[i] * 0.55;
-    const d0 = Math.abs(parties[i].pos - parties[top2[0]].pos);
-    const d1 = Math.abs(parties[i].pos - parties[top2[1]].pos);
-    const tgt = d0 <= d1 ? top2[0] : top2[1];
-    out[i] -= shift;
-    out[tgt] += shift;
-  }
-  return out;
-}
-
-function rcvWinner(v, parties) {
-  // Iteratively eliminate smallest active faction and transfer to nearest active faction by ideological pos
-  const cur = v.slice();
-  const alive = new Set(cur.map((_, i) => i));
-  const tot = d3.sum(cur) || 1;
-  while (alive.size > 1) {
-    let best = -1, bv = -1, worst = -1, wv = Infinity;
-    for (const i of alive) {
-      if (cur[i] > bv) { bv = cur[i]; best = i; }
-      if (cur[i] < wv) { wv = cur[i]; worst = i; }
-    }
-    if (bv / tot > 0.5) return {w: best, pct: bv / tot * 100};
-    alive.delete(worst);
-    // Find nearest remaining neighbor on the spectrum
-    const wp = parties[worst].pos;
-    let near = [...alive][0], nd = Infinity;
-    for (const j of alive) {
-      const d = Math.abs(parties[j].pos - wp);
-      if (d < nd) { nd = d; near = j; }
-    }
-    cur[near] += cur[worst];
-    cur[worst] = 0;
-  }
-  const last = [...alive][0];
-  return {w: last, pct: 100};
-}
-
-function dhondt(v, seats) {
-  const alloc = v.map(() => 0);
-  for (let s = 0; s < seats; s++) {
-    let best = 0, bq = -1;
-    for (let i = 0; i < v.length; i++) {
-      const q = v[i] / (alloc[i] + 1);
-      if (q > bq) { bq = q; best = i; }
-    }
-    alloc[best]++;
-  }
-  return alloc;
-}
-
-function buildSliders() {
-  const sc = COAL[SCEN];
-  const box = d3.select("#sliders").html("");
-  sc.parties.forEach((p, i) => {
-    const row = box.append("div").attr("class", "sl-row");
-    row.append("div").attr("class", "sl-top").html(
-      `<span class="sl-nm"><span class="dot" style="background:${p.col}"></span>${p.n}</span><span class="sl-meta" id="sl-m-${i}"></span>`
-    );
-    row.append("div").attr("class", "sl-desc").text(p.desc);
-    row.append("input").attr("type", "range").attr("min", 0.4).attr("max", 1.8).attr("step", 0.05).attr("value", MULTS[i])
-      .on("input", function () { MULTS[i] = +this.value; renderCoalitions(); });
-  });
-}
-
-function renderCoalitions() {
-  const sc = COAL[SCEN];
-  const parties = sc.parties;
-  d3.select("#mp-sub").text(sc.sub);
-
-  const natVotes = [0,0,0,0,0], houseSeats = [0,0,0,0,0], evTally = [0,0,0,0,0];
-  const stateRes = {};
-
-  for (const [ab, st] of Object.entries(sc.states)) {
-    const rawV = adjVotes(st.v);
-    const v = (SYS === "fptp" && STRAT) ? applyStrategic(rawV, parties) : rawV;
-    const tot = d3.sum(v) || 1;
-    v.forEach((x, i) => natVotes[i] += x);
-    let w, wpct;
-    if (SYS === "rcv") {
-      const r = rcvWinner(v, parties);
-      w = r.w; wpct = r.pct;
-      houseSeats[w] += st.hs;
-      evTally[w] += st.ev;
-    } else if (SYS === "pr") {
-      w = d3.maxIndex(v); wpct = v[w] / tot * 100;
-      const alloc = dhondt(v, st.hs);
-      alloc.forEach((s, i) => houseSeats[i] += s);
-      const evAlloc = dhondt(v, st.ev);
-      evAlloc.forEach((s, i) => evTally[i] += s);
-    } else {
-      w = d3.maxIndex(v); wpct = v[w] / tot * 100;
-      houseSeats[w] += st.hs;
-      evTally[w] += st.ev;
-    }
-    stateRes[ab] = {w, wpct, v, tot, hs: st.hs, ev: st.ev};
-  }
-
-  const grandVotes = d3.sum(natVotes) || 1;
-  const grandSeats = d3.sum(houseSeats) || 435;
-  const needSeats = Math.floor(grandSeats / 2) + 1;
-
-  // Update slider readouts
-  parties.forEach((p, i) => {
-    const pct = (natVotes[i] / grandVotes * 100).toFixed(1);
-    d3.select(`#sl-m-${i}`).html(`<b>${pct}%</b> vote · ${houseSeats[i]} seats`);
-  });
-
-  // Parliament bar
-  const bar = d3.select("#parl-bar").html("");
-  parties.forEach((p, i) => {
-    if (houseSeats[i] <= 0) return;
-    bar.append("div").attr("class", "parl-seg")
-      .style("background", p.col).style("flex", `${houseSeats[i]} 1 0`)
-      .attr("title", `${p.n}: ${houseSeats[i]} House seats (${evTally[i]} EV)`)
-      .text(houseSeats[i] >= 22 ? `${p.ab} ${houseSeats[i]}` : (houseSeats[i] >= 10 ? houseSeats[i] : ""));
-  });
-  bar.append("span").attr("class", "mid");
-
-  const leadI = d3.maxIndex(houseSeats);
-  const sysLabel = SYS === "fptp" ? (STRAT ? "First-Past-the-Post (with strategic voting)" : "First-Past-the-Post (sincere plurality by state)") : SYS === "pr" ? "Proportional Representation (D'Hondt by state)" : "Ranked-Choice Runoff (instant runoff by state)";
-  d3.select("#parl-cap").html(
-    `<span><b>${sysLabel}</b> · ${needSeats} of ${grandSeats} House seats for a majority</span>` +
-    `<span>Leader: <b style="color:${parties[leadI].col}">${parties[leadI].n}</b> (${houseSeats[leadI]} seats · ${evTally[leadI]} EV)</span>`
-  );
-
-  // Coalition builder
-  const chips = d3.select("#coal-chips").html("");
-  parties.forEach((p, i) => {
-    const on = PICKED_COAL.has(i);
-    chips.append("button").attr("class", "coal-chip" + (on ? " on" : ""))
-      .style("background", on ? p.col : "#fff")
-      .html(`<span class="dot" style="background:${on ? "#fff" : p.col}"></span>${p.ab} (${houseSeats[i]})`)
-      .on("click", () => { if (PICKED_COAL.has(i)) PICKED_COAL.delete(i); else PICKED_COAL.add(i); renderCoalitions(); });
-  });
-  const cSeats = d3.sum([...PICKED_COAL], i => houseSeats[i]);
-  const cEv = d3.sum([...PICKED_COAL], i => evTally[i]);
-  const cVote = d3.sum([...PICKED_COAL], i => natVotes[i]) / grandVotes * 100;
-  const maj = cSeats >= needSeats;
-  d3.select("#coal-res").html(
-    `Selected coalition: <b>${cSeats} / ${grandSeats} House seats</b> (${cEv} EV · ${cVote.toFixed(1)}% national vote) — ` +
-    (maj ? `<b style="color:#1b7a4c">✓ Governing majority (+${cSeats - needSeats})</b>` : `<span style="color:#b2182b">Short by ${needSeats - cSeats} seats</span>`)
-  );
-
-  // Draw map
-  const svg = d3.select("#cmap").html("");
-  if (GEOM === "state") {
-    svg.append("g").selectAll("path").data(STATES_FEAT).join("path")
-      .attr("class", "st").attr("d", geoPath)
-      .attr("fill", d => {
-        const r = stateRes[d.properties.a];
-        if (!r) return "#e5e3dd";
-        const k = Math.max(0.45, Math.min(1, (r.wpct - 18) / 38));
-        return d3.interpolateLab("#f3f1ec", parties[r.w].col)(k);
-      })
-      .on("mousemove", (ev, d) => {
-        const ab = d.properties.a, r = stateRes[ab];
-        if (!r) return;
-        const rows = parties.map((p, i) => [p, r.v[i] / r.tot * 100]).sort((a, b) => b[1] - a[1])
-          .map(([p, pct]) => `<div class="tr"><span class="tl"><span class="dot" style="background:${p.col}"></span>${p.n}</span><span>${pct.toFixed(1)}%</span></div>`).join("");
-        const extra = SYS === "pr" ? `PR seats: ${dhondt(r.v, r.hs).map((s,i)=>s?`${parties[i].ab} ${s}`:"").filter(Boolean).join(", ")}`
-          : SYS === "rcv" ? `RCV winner: ${parties[r.w].n} (${r.wpct.toFixed(1)}% after transfers)`
-          : `FPTP plurality: ${parties[r.w].n} (${r.wpct.toFixed(1)}%)`;
-        showTip(ev, `<div class="th">${d.properties.n} (${r.hs} House · ${r.ev} EV)</div>${rows}<div class="st-muted" style="margin-top:4px">${extra}</div>`);
-      })
-      .on("mouseleave", hideTip);
-
-    // DC box
-    const dcr = stateRes["DC"];
-    if (dcr) {
-      const gdc = svg.append("g").attr("transform", "translate(838,268)");
-      gdc.append("rect").attr("class", "dc-box").attr("width", 18).attr("height", 18).attr("rx", 3)
-        .attr("fill", parties[dcr.w].col)
-        .on("mousemove", ev => showTip(ev, `<div class="th">District of Columbia</div><div>Winner: <b>${parties[dcr.w].n}</b> (${dcr.wpct.toFixed(1)}%)</div>`))
-        .on("mouseleave", hideTip);
-      gdc.append("text").attr("class", "dc-lbl").attr("x", 22).attr("y", 13).text("DC");
-    }
-    d3.select("#cmap-note").text("Hover any state to compare faction shares and seat allocation. Notice how under First-Past-the-Post, a 30–38% plurality can sweep an entire state when ideologically similar factions split the vote.");
-  } else {
-    svg.append("g").selectAll("path").data(CTY_FEAT).join("path")
-      .attr("class", "cty").attr("d", geoPath)
-      .attr("fill", d => {
-        const rec = sc.counties[d.properties.i];
-        if (!rec) return "#eae8e2";
-        const rawV = rec.slice(1).map((x, i) => x * MULTS[i]);
-        const v = (SYS === "fptp" && STRAT) ? applyStrategic(rawV, parties) : rawV;
-        const tot = d3.sum(v) || 1;
-        const w = SYS === "rcv" ? rcvWinner(v, parties).w : d3.maxIndex(v);
-        const pct = v[w] / tot * 100;
-        const k = Math.max(0.4, Math.min(1, (pct - 18) / 42));
-        return d3.interpolateLab("#f3f1ec", parties[w].col)(k);
-      })
-      .on("mousemove", (ev, d) => {
-        const rec = sc.counties[d.properties.i];
-        const st = ABBR_NAME[ST_FIPS[d.properties.i.slice(0,2)]] || "";
-        if (!rec) return showTip(ev, `<div class="th">${d.properties.n}, ${st}</div><div class="st-muted">No data</div>`);
-        const rawV = rec.slice(1).map((x, i) => x * MULTS[i]);
-        const v = (SYS === "fptp" && STRAT) ? applyStrategic(rawV, parties) : rawV;
-        const tot = d3.sum(v) || 1;
-        const rows = parties.map((p, i) => [p, v[i] / tot * 100]).sort((a, b) => b[1] - a[1])
-          .map(([p, pct]) => `<div class="tr"><span class="tl"><span class="dot" style="background:${p.col}"></span>${p.n}</span><span>${pct.toFixed(1)}%</span></div>`).join("");
-        showTip(ev, `<div class="th">${d.properties.n}, ${st}</div>${rows}`);
-      })
-      .on("mouseleave", hideTip);
-    svg.append("path").datum(ST_MESH).attr("class", "st-mesh").attr("d", geoPath);
-    d3.select("#cmap-note").text(`${fmtN(Object.keys(sc.counties).length)} counties mapped by leading faction (shaded by plurality strength).`);
-  }
-}
 
 // ---------- PART 2: DW-NOMINATE IDEOLOGICAL SPECTRUM ----------
 function partyCol(p) {

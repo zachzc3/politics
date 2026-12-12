@@ -12,9 +12,10 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:inherit}
 header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
-.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
 .sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+@media(max-width:700px){.sections{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sections::-webkit-scrollbar{display:none}.sections a{flex:none;white-space:nowrap;padding:7px 11px}}
 h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:13px;max-width:900px}
 .h1row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:2px}.h1row h1{margin:0}

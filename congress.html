@@ -142,7 +142,7 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
     <h2>House of Representatives</h2>
     <div class="ctl"><label>Year</label><select id="hy"></select>
       <span class="seg"><button id="hprev" title="Previous election">◀</button><button id="hnext" title="Next election">▶</button></span>
-      <span class="seg" id="hquick"><button data-y="1788">1788</button><button data-y="1800">1800</button><button data-y="1840">1840</button><button data-y="1860">1860</button><button data-y="1896">1896</button><button data-y="1932">1932</button><button data-y="1964">1964</button><button data-y="1994">1994</button><button data-y="2024" class="on">2024</button></span>
+      <span class="seg" id="hquick"><button data-y="1788">1788</button><button data-y="1800">1800</button><button data-y="1840">1840</button><button data-y="1860">1860</button><button data-y="1896">1896</button><button data-y="1932">1932</button><button data-y="1964">1964</button><button data-y="1994">1994</button><button data-y="2024">2024</button><button data-y="2026" class="on">2026</button></span>
       <label>Zoom to</label><select id="hcity"><option value="">a city…</option></select>
       <span class="zhint">Drag to pan · Ctrl+scroll or pinch to zoom · click a district for its history</span></div>
     <div class="grid">
@@ -158,7 +158,7 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261219o";
+const DV = "?v=20261212b";
 const PO = {"01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL","13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME","24":"MD","25":"MA","26":"MI","27":"MN","28":"MS","29":"MO","30":"MT","31":"NE","32":"NV","33":"NH","34":"NJ","35":"NM","36":"NY","37":"NC","38":"ND","39":"OH","40":"OK","41":"OR","42":"PA","44":"RI","45":"SC","46":"SD","47":"TN","48":"TX","49":"UT","50":"VT","51":"VA","53":"WA","54":"WV","55":"WI","56":"WY"};
 const FIPS = Object.fromEntries(Object.entries(PO).map(([f, p]) => [p, f]));
 const PN = {D: "Democratic", R: "Republican", F: "Federalist", DR: "Dem-Republican", W: "Whig", O: "Opposition / American", P: "Populist / Progressive", U: "Unionist", I: "Independent / other", L: "Libertarian"};
@@ -699,8 +699,8 @@ async function drawRaces(P) {
 }
 
 // ---------------- House ----------------
-const HYRS = d3.range(2024, 1786, -2);
-let HY = 2024, HZ;
+const HYRS = d3.range(2026, 1786, -2);
+let HY = 2026, HZ;
 const dname = k => { const [s, n] = k.split("-"); return `${SNAME[FIPS[s]] || s} ${+n ? ord(+n) : s === "DC" ? "delegate" : "at-large"}`; };
 const hLegend = (ps, y) => `<span>Margin:</span>${ps.map(p => `<span><span class="grad" style="background:linear-gradient(90deg,${d3.range(0, 1.001, 0.1).map(t => col(p, t * 0.6)).join(",")})"></span> ${partyLabel(p, y)}</span>`).join("")}<span><i style="background:${NONE}"></i>No district / territory</span>`;
 async function drawHouse() {
@@ -917,8 +917,8 @@ Promise.all([d3.json("data/geo.json" + DV), d3.json("data/cong/senate.json" + DV
   d3.select("#hzin").on("click", () => HZ.by(2)); d3.select("#hzout").on("click", () => HZ.by(0.5));
   d3.select("#hcity").html('<option value="">a city…</option>' + CITIES.map((c, i) => `<option value="${i}">${c[0]}</option>`).join("")).on("change", function () {
     if (this.value === "") return; const b = CITIES[+this.value][1]; HZ.st = null; HZ.box([proj([b[0], b[3]]), proj([b[2], b[1]])], 80); });
-  PS = {p: "s", D: sen, C: {}, file: "sen", noun: "Senate", st: {y: 2024, geo: "s", sp: 0, ro: 1, cty: null, autoGeo: false}, z: null};
-  PG = {p: "g", D: gov, C: {}, file: "gov", noun: "governor's", st: {y: 2024, geo: "s", sp: 0, ro: 1, cty: null, autoGeo: false}, z: null};
+  PS = {p: "s", D: sen, C: {}, file: "sen", noun: "Senate", st: {y: 2026, geo: "s", sp: 0, ro: 1, cty: null, autoGeo: false}, z: null};
+  PG = {p: "g", D: gov, C: {}, file: "gov", noun: "governor's", st: {y: 2026, geo: "s", sp: 0, ro: 1, cty: null, autoGeo: false}, z: null};
   PS.z = zoomer("#smap", "#sback", () => zoomState(PS, null));
   PG.z = zoomer("#gmap", "#gback", () => zoomState(PG, null));
   setupCard(PS); setupCard(PG);

@@ -592,6 +592,11 @@ def main():
             entry["conv"] = rc
         if uncontested_fill:
             entry["uncontested"] = 1
+        if key == "1964_D":
+            entry["prim"]["DC"] = {"w": "Unpledged", "top": [["Unpledged", 100.0, None, None]]}
+            entry["prim"]["ND"] = {"w": "Unpledged", "top": [["Unpledged", 100.0, None, None]]}
+            entry["cols"]["Unpledged"] = "#999999"
+            entry["note"] = "LBJ won 17.8% directly under his own name; ~70% went to pro-Johnson favorite-son stand-ins (Pat Brown in CA, John Reynolds in WI, Matthew Welsh in IN, Daniel Brewster in MD, Albert Porter in OH) and unpledged slates. State results include Johnson surrogates."
         maps_out[key] = entry
 
     out_path = os.path.join(SITE, "data", "primaries_maps.json")

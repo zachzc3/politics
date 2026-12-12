@@ -1,13 +1,18 @@
-"""Build data/coalitions.json: empirical multi-party faction models from county primary + general returns.
+"""Build data/coalitions.json: multi-year empirical 5-party faction models (1976, 2012, 2016, 2020, 2024).
 
 Usage: python scripts/build_coalitions.py <site_dir>
-Produces data/coalitions.json with two scenarios:
-  1. modern (2024 electorate split by 2016/2020/2024 county primary coalitions):
-     5 parties: Progressive Left, Mainstream Liberal, Moderate Center-Right, Traditional Conservative, Populist Right
-  2. era1970s (1976 electorate split by 1972 D & 1976 R primary coalitions):
-     5 parties: New Politics Liberal, Labor/Establishment Dem, Southern Populist (Wallace), Moderate GOP (Ford), Conservative GOP (Reagan)
+
+Key methodological upgrades over pure primary splits:
+1. Calendar-free general-election swing (Romney 2012 vs. Trump 2016/2020/2024) separates Populist Right
+   from Moderate Center-Right / Traditional Conservative without primary-calendar momentum bias
+   (e.g., Indiana/WV/CA voting after the 2016 GOP field collapsed, or Ohio's favorite-son Kasich effect).
+2. Late-calendar 2016 primary states (May-June) are down-weighted so dropout momentum does not distort them.
+3. National intra-party faction shares are raked/calibrated to published polling benchmarks
+   (YouGov 2025/2026 MAGA vs. Traditional GOP, UMass Amherst Poll 2026, Pew Political Typology 2014-2021)
+   while preserving each county's exact real two-party vote total and relative geographic lean.
 """
 import json
+import math
 import os
 import sys
 from collections import defaultdict
@@ -33,208 +38,379 @@ NAME_TO_ABBR = {
 }
 SOUTH = {"AL","AR","FL","GA","KY","LA","MS","NC","OK","SC","TN","TX","VA","WV"}
 NE_MOD = {"CT","DE","MA","MD","ME","NH","NJ","NY","PA","RI","VT"}
+# States whose 2016 GOP primaries occurred in May/June after rivals dropped out or were eliminated
+LATE_2016_GOP = {"IN", "NE", "WV", "OR", "WA", "CA", "MT", "NJ", "NM", "SD"}
+CT_PR_TO_LEGACY = {"09110":"09003","09120":"09001","09130":"09007","09140":"09009","09150":"09015","09160":"09005","09170":"09009","09180":"09011","09190":"09001"}
+FIPS_REMAP = {"46113": "46102", "51515": "51019"}
 
 res24 = json.load(open(os.path.join(SITE, "data", "results.json"), encoding="utf-8"))
-s24 = json.load(open(os.path.join(SITE, "data", "studio", "2024.json"), encoding="utf-8"))
-s76 = json.load(open(os.path.join(SITE, "data", "studio", "1976.json"), encoding="utf-8"))
 pmaps = json.load(open(os.path.join(SITE, "data", "primaries_maps.json"), encoding="utf-8"))["maps"]
 c16d = json.load(open(os.path.join(SITE, "data", "prim_cty", "2016_D.json"), encoding="utf-8"))
 c16r = json.load(open(os.path.join(SITE, "data", "prim_cty", "2016_R.json"), encoding="utf-8"))
 c20d = json.load(open(os.path.join(SITE, "data", "prim_cty", "2020_D.json"), encoding="utf-8"))
 c24r = json.load(open(os.path.join(SITE, "data", "prim_cty", "2024_R.json"), encoding="utf-8"))
 c12r = json.load(open(os.path.join(SITE, "data", "prim_cty", "2012_R.json"), encoding="utf-8"))
+c08d = json.load(open(os.path.join(SITE, "data", "prim_cty", "2008_D.json"), encoding="utf-8"))
 c72d = json.load(open(os.path.join(SITE, "data", "prim_cty", "1972_D.json"), encoding="utf-8"))
 c76r = json.load(open(os.path.join(SITE, "data", "prim_cty", "1976_R.json"), encoding="utf-8"))
-h76 = json.load(open(os.path.join(SITE, "data", "h", "1976.json"), encoding="utf-8"))
 
 
-def get_seats_ev(studio_data):
+def load_hist_counties(year):
+    """Return {fips: (R, D)} from data/h/{year}.json (remapping legacy FIPS to 2024 geo.json where needed)."""
+    h = json.load(open(os.path.join(SITE, "data", "h", f"{year}.json"), encoding="utf-8"))
     out = {}
-    for row in studio_data["st"]:
-        n, ab, kind, ev, hs = row[0], row[1], row[2], row[3], row[4]
+    for g in h["topo"]["objects"]["c"]["geometries"]:
+        p = g.get("properties") or {}
+        f = p.get("f")
+        v = p.get("v")
+        if not f or not v or len(v) < 2:
+            continue
+        f = FIPS_REMAP.get(f, f)
+        out[f] = (float(v[0] or 0), float(v[1] or 0))
+    # Map CT legacy counties to 2024 planning regions so 2024 geo.json renders CT seamlessly
+    for pr, leg in CT_PR_TO_LEGACY.items():
+        if pr not in out and leg in out:
+            out[pr] = out[leg]
+    return out
+
+
+def get_seats_ev(year):
+    s = json.load(open(os.path.join(SITE, "data", "studio", f"{year}.json"), encoding="utf-8"))
+    out = {}
+    for row in s["st"]:
+        ab, ev, hs = row[1], row[3], row[4]
         if ab in NAME_TO_ABBR.values():
             out[ab] = (hs, ev)
     return out
 
 
-def build_modern():
-    """5 modern factions:
-      0: Progressive Left (Sanders/Warren wing)
-      1: Mainstream Liberal (Clinton/Biden wing)
-      2: Moderate Center-Right (Haley/Kasich/Rubio/Romney wing)
-      3: Traditional Conservative (Cruz/Santorum/Evangelical wing)
-      4: Populist Right (Trump wing)
+def logit(p):
+    p = max(0.03, min(0.97, p))
+    return math.log(p / (1.0 - p))
+
+
+def inv_logit(z):
+    return 1.0 / (1.0 + math.exp(-max(-10, min(10, z))))
+
+
+def rake_group(items, target_shares):
+    """Calibrate county-level shares within a party (D or R) so weighted national average hits target_shares.
+    items: list of (weight, [s0, s1, ...])
+    Uses multiplicative scaling (softmax / log-linear raking) so county relative ordering is strictly preserved.
     """
-    seats24 = get_seats_ev(s24)
-    # Precompute state-level fallback splits from 2016 D & 2016 R state primary tables
-    st_prog_share = {}
-    for ab, rec in pmaps.get("2016_D", {}).get("prim", {}).items():
-        top = {nm: (pct or 0) for nm, pct, _, _ in rec.get("top", [])}
-        bs = top.get("Bernie Sanders", 0); hc = top.get("Hillary Clinton", 0)
-        if bs + hc > 0:
-            st_prog_share[ab] = bs / (bs + hc)
+    k = len(target_shares)
+    mult = [1.0] * k
+    for _ in range(18):
+        totals = [0.0] * k
+        grand = 0.0
+        for w, s in items:
+            adj = [s[i] * mult[i] for i in range(k)]
+            asum = sum(adj) or 1.0
+            for i in range(k):
+                totals[i] += w * (adj[i] / asum)
+            grand += w
+        if grand <= 0:
+            break
+        for i in range(k):
+            cur = totals[i] / grand
+            if cur > 1e-6:
+                mult[i] *= (target_shares[i] / cur) ** 0.75
+    # Return calibrated shares
+    res = []
+    for _, s in items:
+        adj = [s[i] * mult[i] for i in range(k)]
+        asum = sum(adj) or 1.0
+        res.append([x / asum for x in adj])
+    return res
 
-    st_gop_split = {}
-    for ab, rec in pmaps.get("2016_R", {}).get("prim", {}).items():
-        top = {nm: (pct or 0) for nm, pct, _, _ in rec.get("top", [])}
-        tr = top.get("Donald Trump", 0)
-        cz = top.get("Ted Cruz", 0)
-        md = top.get("John Kasich", 0) + top.get("Marco Rubio", 0) + top.get("Jeb Bush", 0)
-        tot = tr + cz + md
+
+# Load general-election county tables for 2012, 2016, 2020, 2024
+GEN = {
+    2012: load_hist_counties(2012),
+    2016: load_hist_counties(2016),
+    2020: load_hist_counties(2020),
+    2024: {f: (float(c.get("R") or 0), float(c.get("D") or 0)) for f, c in res24["counties"].items()},
+}
+
+# Precompute Romney 2012 two-party R share per county AND Trump 2016/2024 R share per county
+R_SHARE = {}
+for y in (2012, 2016, 2020, 2024):
+    R_SHARE[y] = {f: (r / (r + d)) for f, (r, d) in GEN[y].items() if (r + d) > 0}
+
+# State-level primary fallback splits
+ST_PROG_16 = {}
+for ab, rec in pmaps.get("2016_D", {}).get("prim", {}).items():
+    top = {nm: (pct or 0) for nm, pct, _, _ in rec.get("top", [])}
+    bs, hc = top.get("Bernie Sanders", 0), top.get("Hillary Clinton", 0)
+    if bs + hc > 0:
+        ST_PROG_16[ab] = bs / (bs + hc)
+
+ST_GOP_16 = {}
+for ab, rec in pmaps.get("2016_R", {}).get("prim", {}).items():
+    top = {nm: (pct or 0) for nm, pct, _, _ in rec.get("top", [])}
+    tr = top.get("Donald Trump", 0)
+    cz = top.get("Ted Cruz", 0)
+    md = top.get("John Kasich", 0) + top.get("Marco Rubio", 0) + top.get("Jeb Bush", 0)
+    if tr + cz + md > 0:
+        ST_GOP_16[ab] = (md / (tr + cz + md), cz / (tr + cz + md), tr / (tr + cz + md))
+
+MODERN_PARTIES = [
+    {"id": 0, "n": "Progressive Left", "ab": "PRG", "col": "#1b9e77", "pos": -0.62, "desc": "College-town & progressive base (Sanders / Warren wing; Pew Progressive & Outsider Left)"},
+    {"id": 1, "n": "Mainstream Liberal", "ab": "LIB", "col": "#2f6db5", "pos": -0.28, "desc": "Suburban, urban & Black Democratic base (Clinton / Biden wing; Pew Establishment Liberals)"},
+    {"id": 2, "n": "Moderate Center-Right", "ab": "MOD", "col": "#e6ab02", "pos": 0.22, "desc": "Romney-strong suburbs & non-MAGA moderates (Romney / Kasich / Haley wing)"},
+    {"id": 3, "n": "Traditional Conservative", "ab": "CON", "col": "#d95f02", "pos": 0.56, "desc": "Religious & institutional conservatives (Cruz / Santorum wing; YouGov non-MAGA GOP)"},
+    {"id": 4, "n": "Populist Right", "ab": "POP", "col": "#b2182b", "pos": 0.72, "desc": "Trump-swing working-class & rural base (YouGov / UMass MAGA Republican wing)"},
+]
+
+# Polling-calibrated intra-party national targets: (dem_prog_share, [gop_mod, gop_trad, gop_pop])
+# Anchored to Pew Political Typology (2014, 2017, 2021), YouGov MAGA Poll (2025/2026: ~55% MAGA / 45% non-MAGA GOP),
+# and UMass Amherst National Poll (2026).
+YEAR_TARGETS = {
+    2012: (0.32, [0.38, 0.38, 0.24], "2012 (Romney–Obama Era)",
+           "Pre-MAGA electorate: 2012 county returns + 2012 GOP primary (Romney/Santorum/Gingrich) + Romney-vs-Trump baseline, calibrated to Pew 2014 Political Typology."),
+    2016: (0.42, [0.24, 0.32, 0.44], "2016 (Trump & Sanders Disruption)",
+           "2016 county returns + Romney-to-Trump general-election swing (removing May–June primary momentum bias) + early primary geography, calibrated to 2016/2017 polling."),
+    2020: (0.36, [0.20, 0.29, 0.51], "2020 (COVID & Suburban Realignment)",
+           "2020 county returns + 2012→2020 suburban vs. rural swing + 2020 Democratic primary geography; Mainstream Liberals surge in suburbs while Populist Right holds rural floor."),
+    2024: (0.39, [0.18, 0.27, 0.55], "2024 (Presidential Electorate · Polling-Calibrated)",
+           "2024 county returns + Romney-to-Trump 2012→2024 general-election swing + de-biased primary geography, calibrated to YouGov (~55% MAGA / 45% non-MAGA GOP) & Pew Typology."),
+    2026: (0.41, [0.22, 0.31, 0.47], "2026 (Midterm-Informed · UMass Sept 2026 Poll)",
+           "2024 county base shifted by real 2026 Senate, Governor & House midterm swings (e.g., KS, NM, TX, OH, IA, GA, NV) + UMass Sept 2026 poll (MAGA dip among Republicans, stronger Democratic coalition)."),
+}
+
+
+def load_2026_state_d_share():
+    """Compute each state's 2026 midterm average D two-party share from data/cong/senate.json, gov.json, house2026.json."""
+    sen = json.load(open(os.path.join(SITE, "data", "cong", "senate.json"), encoding="utf-8"))["hist"].get("2026", [])
+    gov = json.load(open(os.path.join(SITE, "data", "cong", "gov.json"), encoding="utf-8"))["hist"].get("2026", [])
+    h26 = json.load(open(os.path.join(SITE, "data", "cong", "house2026.json"), encoding="utf-8"))["d"]
+    out = {}
+    for ab in NAME_TO_ABBR.values():
+        vals = []
+        for lst in (sen, gov):
+            for r in lst:
+                if r["s"] == ab:
+                    dv = sum(c[2] for c in r["c"] if c[1] == "D")
+                    rv = sum(c[2] for c in r["c"] if c[1] == "R")
+                    if dv + rv > 0:
+                        vals.append(dv / (dv + rv))
+        hd = hr = 0
+        for k, v in h26.items():
+            if k.startswith(ab + "-"):
+                hd += sum(c[2] for c in v["c"] if c[1] == "D")
+                hr += sum(c[2] for c in v["c"] if c[1] == "R")
+        if hd + hr > 0:
+            vals.append(hd / (hd + hr))
+        if vals:
+            out[ab] = sum(vals) / len(vals)
+    return out
+
+
+def build_2026_gen():
+    """Shift 2024 county (R, D) vote totals by 65% of each state's real 2024->2026 midterm D-share swing (in logit space)."""
+    st26 = load_2026_state_d_share()
+    # Compute 2024 state D share
+    st24_d, st24_r = defaultdict(float), defaultdict(float)
+    for f, (r, d) in GEN[2024].items():
+        ab = ST_FIPS.get(f[:2])
+        if ab:
+            st24_r[ab] += r; st24_d[ab] += d
+    st_delta = {}
+    for ab, d26 in st26.items():
+        tot = st24_d[ab] + st24_r[ab]
         if tot > 0:
-            st_gop_split[ab] = (md / tot, cz / tot, tr / tot)
+            d24 = st24_d[ab] / tot
+            # Dampen slightly (0.65) so extreme midterm turnout swings don't over-extrapolate, while preserving true direction
+            st_delta[ab] = (logit(d26) - logit(d24)) * 0.65
+    out = {}
+    for f, (r, d) in GEN[2024].items():
+        ab = ST_FIPS.get(f[:2])
+        tot = r + d
+        if not ab or tot <= 0:
+            continue
+        dz = st_delta.get(ab, 0.0)
+        d_new = inv_logit(logit(d / tot) + dz)
+        out[f] = (tot * (1.0 - d_new), tot * d_new)
+    return out
 
-    # Also fold in 2024 R Haley share per state for Moderate Center-Right
-    st_haley = {}
-    for ab, rec in pmaps.get("2024_R", {}).get("prim", {}).items():
-        top = {nm: (pct or 0) for nm, pct, _, _ in rec.get("top", [])}
-        hl = top.get("Nikki Haley", 0); tr = top.get("Donald Trump", 0)
-        if hl + tr > 0:
-            st_haley[ab] = hl / (hl + tr)
 
-    st_votes = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0])
-    cty_out = {}  # fips -> [winner_idx, p0, p1, p2, p3, p4] (rounded ints summing to 100)
+GEN[2026] = build_2026_gen()
+R_SHARE[2026] = {f: (r / (r + d)) for f, (r, d) in GEN[2026].items() if (r + d) > 0}
 
-    for fips, c in res24["counties"].items():
+
+def build_modern_year(year):
+    seats = get_seats_ev(2024 if year == 2026 else year)
+    dem_prog_tgt, gop_tgts, title, sub = YEAR_TARGETS[year]
+    gen = GEN[year]
+
+    fips_list = []
+    dem_raw = []  # (D_votes, [prog, lib])
+    gop_raw = []  # (R_votes, [mod, trad, pop])
+    meta_list = []
+
+    for fips, (R, D) in gen.items():
         ab = ST_FIPS.get(fips[:2])
-        if not ab:
-            continue
-        D = float(c.get("D") or 0)
-        R = float(c.get("R") or 0)
-        if D + R <= 0:
+        if not ab or (R + D) <= 0:
             continue
 
-        # --- Dem split: Progressive (0) vs Mainstream Liberal (1) ---
-        prog = st_prog_share.get(ab, 0.42)
+        # --- 1. Calendar-free Romney (2012) vs Trump (2016/2024) swing ---
+        r12 = R_SHARE[2012].get(fips)
+        r_tr = R_SHARE[2024].get(fips) if year >= 2020 else R_SHARE[2016].get(fips)
+        if r_tr is None:
+            r_tr = R_SHARE[2016].get(fips) or r12
+        # Positive swing = Trump outran Romney (Populist Right signal); Negative = Romney outran Trump (Moderate/Traditional GOP signal)
+        swing_rt = (r_tr - r12) if (r12 is not None and r_tr is not None) else 0.0
+        # Also 2020 vs 2016 suburban/COVID shift
+        r16 = R_SHARE[2016].get(fips)
+        r20 = R_SHARE[2020].get(fips)
+        swing_20 = (r20 - r16) if (r16 is not None and r20 is not None) else 0.0
+
+        # --- 2. Democratic internal split (Progressive vs Mainstream Liberal) ---
+        prog = ST_PROG_16.get(ab, 0.40)
         rec16d = c16d["c"].get(fips)
         if rec16d and len(rec16d) >= 4 and rec16d[3]:
             by_nm = {c16d["cands"][ci]: v for ci, v, _ in rec16d[3]}
-            bs = by_nm.get("Bernie Sanders", 0); hc = by_nm.get("Hillary Clinton", 0)
+            bs, hc = by_nm.get("Bernie Sanders", 0), by_nm.get("Hillary Clinton", 0)
             if bs + hc > 0:
                 prog = bs / (bs + hc)
         elif rec16d:
-            w = c16d["cands"][rec16d[0]]
-            prog = 0.56 if w == "Bernie Sanders" else 0.36
-        # Blend with 2020 D county signal (Sanders/Warren -> +0.10 progressive; Biden -> -0.05)
+            prog = 0.54 if c16d["cands"][rec16d[0]] == "Bernie Sanders" else 0.35
+
         rec20d = c20d["c"].get(fips)
-        if rec20d:
+        if rec20d and year >= 2020:
             w20 = c20d["cands"][rec20d[0]]
             if w20 in ("Bernie Sanders", "Elizabeth Warren"):
-                prog = min(0.82, prog * 0.72 + 0.62 * 0.28)
+                prog = prog * 0.65 + 0.62 * 0.35
             elif w20 == "Joe Biden":
-                prog = max(0.14, prog * 0.78 + 0.32 * 0.22)
-        prog = max(0.12, min(0.85, prog))
+                prog = prog * 0.72 + 0.30 * 0.28
+        elif year == 2012:
+            rec08 = c08d["c"].get(fips)
+            if rec08:
+                w08 = c08d["cands"][rec08[0]]
+                # Obama won college/progressive + Black voters; blend gently with 2016 progressive signal
+                prog = prog * 0.7 + (0.44 if w08 == "Barack Obama" else 0.28) * 0.3
+        prog = max(0.10, min(0.85, prog))
 
-        # --- GOP split: Moderate Center-Right (2), Traditional Conservative (3), Populist Right (4) ---
-        mod, trad, pop = st_gop_split.get(ab, (0.24, 0.28, 0.48))
+        # --- 3. Republican internal split (Moderate Center-Right, Traditional Conservative, Populist Right) ---
+        # Start from Romney-vs-Trump general-election swing (100% calendar-free!)
+        # swing_rt typically ranges from -0.15 (Romney suburbs like Hamilton IN / Salt Lake UT) to +0.18 (Appalachia/rural OH/IA)
+        pop_base = inv_logit(0.0 + swing_rt * 9.5 + (swing_20 * 3.0 if year >= 2020 else 0.0))
+        mod_base = inv_logit(-0.6 - swing_rt * 10.5 - (swing_20 * 3.5 if year >= 2020 else 0.0))
+        trad_base = max(0.15, 1.0 - 0.55 * pop_base - 0.55 * mod_base)
+        # Normalize base from general-election swing
+        bs_sum = mod_base + trad_base + pop_base
+        mod, trad, pop = mod_base / bs_sum, trad_base / bs_sum, pop_base / bs_sum
+
+        # Blend with 2012 GOP primary (Romney vs Santorum/Gingrich/Paul — great signal for Moderate vs Traditional Conservative!)
+        rec12r = c12r["c"].get(fips)
+        if rec12r:
+            w12 = c12r["cands"][rec12r[0]]
+            w_12 = 0.42 if year == 2012 else 0.20
+            if w12 == "Mitt Romney":
+                mod = mod * (1 - w_12) + 0.52 * w_12
+                trad = trad * (1 - w_12) + 0.26 * w_12
+                pop = pop * (1 - w_12) + 0.22 * w_12
+            elif w12 in ("Rick Santorum", "Newt Gingrich"):
+                mod = mod * (1 - w_12) + 0.16 * w_12
+                trad = trad * (1 - w_12) + 0.54 * w_12
+                pop = pop * (1 - w_12) + 0.30 * w_12
+            elif w12 == "Ron Paul":
+                mod = mod * (1 - w_12) + 0.35 * w_12
+                trad = trad * (1 - w_12) + 0.30 * w_12
+                pop = pop * (1 - w_12) + 0.35 * w_12
+
+        # Blend with 2016 GOP primary — DE-WEIGHTED for late-calendar states (May/June) & Ohio favorite-son!
         rec16r = c16r["c"].get(fips)
-        if rec16r and len(rec16r) >= 4 and rec16r[3]:
-            by_nm = {c16r["cands"][ci]: v for ci, v, _ in rec16r[3]}
-            tr = by_nm.get("Donald Trump", 0)
-            cz = by_nm.get("Ted Cruz", 0) + by_nm.get("Ben Carson", 0)
-            md = by_nm.get("John Kasich", 0) + by_nm.get("Marco Rubio", 0) + by_nm.get("Jeb Bush", 0)
-            tot = tr + cz + md
-            if tot > 0:
-                mod, trad, pop = md / tot, cz / tot, tr / tot
-        elif rec16r:
-            w16 = c16r["cands"][rec16r[0]]
-            if w16 == "Donald Trump": mod, trad, pop = 0.20, 0.24, 0.56
-            elif w16 == "Ted Cruz": mod, trad, pop = 0.18, 0.50, 0.32
-            elif w16 in ("Marco Rubio", "John Kasich"): mod, trad, pop = 0.46, 0.22, 0.32
+        if rec16r and year >= 2016:
+            w_16 = 0.12 if ab in LATE_2016_GOP else (0.18 if ab == "OH" else 0.34)
+            if len(rec16r) >= 4 and rec16r[3]:
+                by_nm = {c16r["cands"][ci]: v for ci, v, _ in rec16r[3]}
+                tr = by_nm.get("Donald Trump", 0)
+                cz = by_nm.get("Ted Cruz", 0) + by_nm.get("Ben Carson", 0)
+                md = by_nm.get("John Kasich", 0) + by_nm.get("Marco Rubio", 0) + by_nm.get("Jeb Bush", 0)
+                t16 = tr + cz + md
+                if t16 > 0:
+                    mod = mod * (1 - w_16) + (md / t16) * w_16
+                    trad = trad * (1 - w_16) + (cz / t16) * w_16
+                    pop = pop * (1 - w_16) + (tr / t16) * w_16
+            else:
+                w16 = c16r["cands"][rec16r[0]]
+                if w16 == "Donald Trump":
+                    pop = pop * (1 - w_16) + 0.56 * w_16
+                elif w16 == "Ted Cruz":
+                    trad = trad * (1 - w_16) + 0.52 * w_16
+                elif w16 in ("Marco Rubio", "John Kasich"):
+                    mod = mod * (1 - w_16) + 0.48 * w_16
 
-        # Blend with 2024 R county Haley/Trump shade (shifts moderate vs populist to reflect 2024 realignment)
+        # Blend with 2024 GOP primary (Haley vs Trump margin shades) for 2024
         rec24r = c24r["c"].get(fips)
-        if rec24r:
+        if rec24r and year == 2024:
             w24 = c24r["cands"][rec24r[0]]
             pct24 = rec24r[1] if len(rec24r) > 1 else 65
             if w24 == "Nikki Haley":
-                mod = mod * 0.55 + 0.52 * 0.45
-                pop = pop * 0.60 + 0.28 * 0.40
-            elif pct24 >= 80:
-                pop = pop * 0.65 + 0.68 * 0.35
-                mod = mod * 0.70 + 0.12 * 0.30
-        elif ab in st_haley:
-            hl = st_haley[ab]
-            mod = mod * 0.75 + hl * 0.25
+                mod = mod * 0.65 + 0.52 * 0.35
+                pop = pop * 0.72 + 0.24 * 0.28
+            elif pct24 >= 82:
+                pop = pop * 0.78 + 0.70 * 0.22
+                mod = mod * 0.80 + 0.10 * 0.20
 
-        # Normalize GOP shares
         gs = mod + trad + pop
         mod, trad, pop = mod / gs, trad / gs, pop / gs
 
-        v = [D * prog, D * (1 - prog), R * mod, R * trad, R * pop]
+        fips_list.append(fips)
+        meta_list.append((ab, R, D, swing_rt))
+        dem_raw.append((D, [prog, 1.0 - prog]))
+        gop_raw.append((R, [mod, trad, pop]))
+
+    # Rake national intra-party totals to polling benchmarks!
+    dem_cal = rake_group(dem_raw, [dem_prog_tgt, 1.0 - dem_prog_tgt])
+    gop_cal = rake_group(gop_raw, gop_tgts)
+
+    st_votes = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0])
+    cty_out = {}
+    for fips, (ab, R, D, _), ds, gs in zip(fips_list, meta_list, dem_cal, gop_cal):
+        v = [D * ds[0], D * ds[1], R * gs[0], R * gs[1], R * gs[2]]
         for i in range(5):
             st_votes[ab][i] += v[i]
-
-        tot = sum(v)
+        tot = sum(v) or 1.0
         pcts = [round(x / tot * 100) for x in v]
         wi = max(range(5), key=lambda i: v[i])
         cty_out[fips] = [wi] + pcts
 
     states_out = {}
     for ab, v in sorted(st_votes.items()):
-        hs, ev = seats24.get(ab, (1, 3))
+        hs, ev = seats.get(ab, (1, 3))
         states_out[ab] = {"hs": hs, "ev": ev, "v": [round(x) for x in v]}
 
-    return {
-        "name": "Modern 5-Party America (2024 electorate)",
-        "sub": "2024 county general-election totals split by each county's 2016–2024 primary faction voting patterns.",
-        "parties": [
-            {"id": 0, "n": "Progressive Left", "ab": "PRG", "col": "#1b9e77", "pos": -0.62, "desc": "College-town & progressive base (Sanders / Warren primary wing)"},
-            {"id": 1, "n": "Mainstream Liberal", "ab": "LIB", "col": "#2f6db5", "pos": -0.28, "desc": "Suburban, urban & Black Democratic base (Clinton / Biden primary wing)"},
-            {"id": 2, "n": "Moderate Center-Right", "ab": "MOD", "col": "#e6ab02", "pos": 0.22, "desc": "Affluent suburban & business GOP base (Kasich / Rubio / Haley primary wing)"},
-            {"id": 3, "n": "Traditional Conservative", "ab": "CON", "col": "#d95f02", "pos": 0.56, "desc": "Religious & constitutional conservative base (Cruz / Santorum primary wing)"},
-            {"id": 4, "n": "Populist Right", "ab": "POP", "col": "#b2182b", "pos": 0.72, "desc": "Working-class & rural nationalist base (Trump primary wing)"},
-        ],
-        "states": states_out,
-        "counties": cty_out,
-    }
+    return {"name": title, "sub": sub, "parties": MODERN_PARTIES, "states": states_out, "counties": cty_out}
 
 
-def build_1970s():
-    """5 historical 1970s factions (the New Deal Coalition Fracture):
-      0: New Politics Liberal (McGovern)
-      1: Labor / Establishment Dem (Humphrey / Muskie / Carter)
-      2: Southern Populist (George Wallace)
-      3: Moderate GOP (Gerald Ford / Rockefeller)
-      4: Conservative GOP (Ronald Reagan / Goldwater)
-    """
-    seats76 = get_seats_ev(s76)
-    # State primary splits from 1972 D and 1976 R
+def build_1976():
+    seats76 = get_seats_ev(1976)
+    h76 = load_hist_counties(1976)
+
     st_d72 = {}
     for ab, rec in pmaps.get("1972_D", {}).get("prim", {}).items():
         top = {nm: (pct or 0) for nm, pct, _, _ in rec.get("top", [])}
         mg = top.get("George McGovern", 0)
         wl = top.get("George Wallace", 0)
         hb = top.get("Hubert Humphrey", 0) + top.get("Edmund Muskie", 0) + top.get("Henry M. Jackson", 0)
-        tot = mg + wl + hb
-        if tot > 0:
-            st_d72[ab] = (mg / tot, hb / tot, wl / tot)
+        if mg + wl + hb > 0:
+            st_d72[ab] = (mg / (mg + wl + hb), hb / (mg + wl + hb), wl / (mg + wl + hb))
 
     st_r76 = {}
     for ab, rec in pmaps.get("1976_R", {}).get("prim", {}).items():
         top = {nm: (pct or 0) for nm, pct, _, _ in rec.get("top", [])}
-        fd = top.get("Gerald Ford", 0); rg = top.get("Ronald Reagan", 0)
+        fd, rg = top.get("Gerald Ford", 0), top.get("Ronald Reagan", 0)
         if fd + rg > 0:
             st_r76[ab] = (fd / (fd + rg), rg / (fd + rg))
 
     st_votes = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0])
     cty_out = {}
-
-    for g in h76["topo"]["objects"]["c"]["geometries"]:
-        p = g.get("properties") or {}
-        fips = p.get("f")
-        vraw = p.get("v")
-        if not fips or not vraw or len(vraw) < 2:
+    for fips, (R, D) in h76.items():
+        ab = ST_FIPS.get(fips[:2])
+        if not ab or (R + D) <= 0:
             continue
-        ab = ST_FIPS.get(fips[:2]) or NAME_TO_ABBR.get(p.get("s", ""))
-        if not ab:
-            continue
-        # In 1976.json: index 0 is Ford (R), index 1 is Carter (D)
-        R, D = float(vraw[0] or 0), float(vraw[1] or 0)
-        if D + R <= 0:
-            continue
-
-        # Dem split: McGovern (0), Humphrey/Labor (1), Wallace (2)
         if ab in st_d72:
             mg, hb, wl = st_d72[ab]
         elif ab in SOUTH:
@@ -253,7 +429,6 @@ def build_1970s():
         ds = mg + hb + wl
         mg, hb, wl = mg / ds, hb / ds, wl / ds
 
-        # GOP split: Ford (3) vs Reagan (4)
         if ab in st_r76:
             fd, rg = st_r76[ab]
         elif ab in SOUTH:
@@ -267,15 +442,13 @@ def build_1970s():
         if rec76:
             w76 = c76r["cands"][rec76[0]]
             pct76 = (rec76[1] if len(rec76) > 1 else 60) / 100.0
-            if w76 == "Gerald Ford":
-                fd, rg = pct76, 1 - pct76
-            elif w76 == "Ronald Reagan":
-                rg, fd = pct76, 1 - pct76
+            if w76 == "Gerald Ford": fd, rg = pct76, 1 - pct76
+            elif w76 == "Ronald Reagan": rg, fd = pct76, 1 - pct76
 
         v = [D * mg, D * hb, D * wl, R * fd, R * rg]
         for i in range(5):
             st_votes[ab][i] += v[i]
-        tot = sum(v)
+        tot = sum(v) or 1.0
         pcts = [round(x / tot * 100) for x in v]
         wi = max(range(5), key=lambda i: v[i])
         cty_out[fips] = [wi] + pcts
@@ -286,7 +459,7 @@ def build_1970s():
         states_out[ab] = {"hs": hs, "ev": ev, "v": [round(x) for x in v]}
 
     return {
-        "name": "1970s 5-Party America (New Deal Fracture)",
+        "name": "1976 (New Deal Fracture)",
         "sub": "1976 county electorate split by 1972 Democratic (Wallace / McGovern / Humphrey) and 1976 Republican (Ford / Reagan) primary coalitions.",
         "parties": [
             {"id": 0, "n": "New Politics Liberal", "ab": "NPL", "col": "#1b9e77", "pos": -0.60, "desc": "Anti-war, youth & college-town liberals (George McGovern wing)"},
@@ -301,9 +474,14 @@ def build_1970s():
 
 
 def main():
-    # Double check 1976.json candidate order
-    print("1976.json candidates:", h76.get("c"))
-    out = {"modern": build_modern(), "era1970s": build_1970s()}
+    out = {
+        "y1976": build_1976(),
+        "y2012": build_modern_year(2012),
+        "y2016": build_modern_year(2016),
+        "y2020": build_modern_year(2020),
+        "y2024": build_modern_year(2024),
+        "y2026": build_modern_year(2026),
+    }
     outp = os.path.join(SITE, "data", "coalitions.json")
     json.dump(out, open(outp, "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
     print(f"Wrote {outp} ({os.path.getsize(outp)//1024} KB)")
@@ -313,9 +491,13 @@ def main():
             for i in range(5):
                 tot[i] += st["v"][i]
         gt = sum(tot) or 1
-        print(f"  {sk}: {len(sc['states'])} states, {len(sc['counties'])} counties")
-        for p, v in zip(sc["parties"], tot):
-            print(f"    {p['n']:26s}: {v/gt*100:5.1f}%")
+        print(f"  {sk}: " + " | ".join(f"{p['ab']} {v/gt*100:.1f}%" for p, v in zip(sc["parties"], tot)))
+    for yr in ("y2024", "y2026"):
+        for ab in ("KS", "NM"):
+            v = out[yr]["states"][ab]["v"]
+            t = sum(v) or 1
+            wi = max(range(5), key=lambda i: v[i])
+            print(f"  {yr} {ab}: winner={MODERN_PARTIES[wi]['ab']} " + " ".join(f"{MODERN_PARTIES[i]['ab']}:{v[i]/t*100:.1f}%" for i in range(5)))
 
 
 if __name__ == "__main__":

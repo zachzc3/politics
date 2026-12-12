@@ -38,6 +38,13 @@ h2.sec{font-size:17px;margin:22px 0 2px}
 .map-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px;align-items:start}
 @media (max-width:980px){.map-grid{grid-template-columns:1fr}}
 .map-stage{position:relative}
+.zoom-back{position:absolute;top:8px;left:8px;z-index:4;border:1px solid var(--line);background:rgba(255,255,255,.94);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);display:none}
+.zoom-back:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.race-note{font-size:11.5px;color:#5a4a1e;background:#fbf7ee;border:1px solid #ede2c8;border-radius:7px;padding:5px 8px;margin:6px 0}
+.st-box{background:#faf9f6;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:10px}
+.st-box h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.st-box h4 button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:1px 8px;font-size:11px;cursor:pointer;color:var(--muted)}
+.st-box h4 button:hover{color:var(--ink);border-color:var(--ink)}
 svg#pmap{width:100%;height:auto;display:block}
 svg#pmap path.st{stroke:#fff;stroke-width:.85;cursor:pointer;transition:opacity .12s}
 svg#pmap path.st:hover{stroke:var(--ink);stroke-width:1.7}
@@ -131,6 +138,7 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
     </div>
     <div class="map-grid">
       <div class="map-stage">
+        <button class="zoom-back" id="zoom-back">← Back to U.S. map</button>
         <svg id="pmap" viewBox="0 0 975 610"></svg>
         <div class="map-leg" id="map-leg"></div>
         <div class="map-note" id="map-note"></div>
@@ -160,7 +168,7 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261209d";
+const DV = "?v=20261210a";
 const CTY_AVAILABLE = new Set([
   "2024_R", "2024_D", "2020_D", "2020_R", "2016_D", "2016_R",
   "2012_R", "2012_D", "2008_D", "2004_D", "2004_R", "2000_D", "2000_R",
@@ -192,8 +200,9 @@ const ABBR_TO_NAME = {
 const FALLBACK_COLS = ["#2f6db5","#d95f02","#1b9e77","#7570b3","#e7298a","#66a61e","#e6ab02","#a6761d","#2b8cbe","#de2d26"];
 
 let D, MAPS = {}, PEOPLE = new Set(), GEO = null, STATES_FEAT = [], CTY_FEAT = [], ST_MESH = null;
-let PARTY = "all", CONT = false, CUR_KEY = "2016_D", MAP_MODE = "prim", HL_CAND = null;
+let PARTY = "all", CONT = false, CUR_KEY = "2016_D", MAP_MODE = "prim", HL_CAND = null, ZOOM_ST = null;
 const CTY_CACHE = {};
+const ABBR_TO_FIPS = Object.fromEntries(Object.entries(STATE_FIPS_TO_ABBR).map(([f, a]) => [a, f]));
 const tip = d3.select("#tip");
 const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
 const geoPath = d3.geoPath(proj);
@@ -264,9 +273,12 @@ d3.select("#contested").on("change", function () {
 d3.select("#race-sel").on("change", function () { selectRace(this.value); });
 d3.select("#prev-race").on("click", () => stepRace(1));
 d3.select("#next-race").on("click", () => stepRace(-1));
+d3.select("#zoom-back").on("click", () => { ZOOM_ST = null; HL_CAND = null; renderMap(); });
+window.addEventListener("keydown", e => { if (e.key === "Escape" && ZOOM_ST) { ZOOM_ST = null; HL_CAND = null; renderMap(); } });
 d3.selectAll("#map-mode button").on("click", function () {
   if (this.disabled) return;
   MAP_MODE = this.dataset.m;
+  ZOOM_ST = null;
   HL_CAND = null;
   renderMap();
 });
@@ -293,6 +305,7 @@ function selectRace(key, scroll) {
   if (!D.races.some(r => r.key === key)) return;
   CUR_KEY = key;
   HL_CAND = null;
+  ZOOM_ST = null;
   pickDefaultMode();
   history.replaceState(null, "", "#" + key);
   renderMap();
@@ -356,6 +369,7 @@ function renderQuickPicks() {
         }
         CUR_KEY = k;
         HL_CAND = null;
+        ZOOM_ST = null;
         if (lbl.includes("counties")) MAP_MODE = "cty";
         else if (lbl.includes("convention")) MAP_MODE = "conv";
         else pickDefaultMode();
@@ -402,6 +416,18 @@ async function renderMap() {
 
   const svg = d3.select("#pmap").html("");
   svg.append("defs").html('<pattern id="noprim" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eceae4"/><rect width="2" height="6" fill="#dedbd3"/></pattern>');
+  d3.select("#zoom-back").style("display", ZOOM_ST ? "inline-block" : "none");
+
+  if (ZOOM_ST) {
+    let cd = null;
+    if (hasCty) {
+      d3.select("#map-note").text(`Loading ${ABBR_TO_NAME[ZOOM_ST] || ZOOM_ST} county results…`);
+      cd = CTY_CACHE[CUR_KEY] || await d3.json(`data/prim_cty/${CUR_KEY}.json` + DV).catch(() => null);
+      CTY_CACHE[CUR_KEY] = cd;
+    }
+    drawZoomedState(svg, r, ZOOM_ST, m, cd);
+    return;
+  }
 
   if (MAP_MODE === "cty" && hasCty) {
     d3.select("#map-note").text("Loading county results…");
@@ -419,6 +445,77 @@ async function renderMap() {
     const data = MAP_MODE === "conv" ? (m.conv || {}) : (m.prim || {});
     drawStateMap(svg, r, data, m);
   }
+}
+
+function localProj(stFeat, abbr) {
+  if (abbr === "AK") {
+    return d3.geoAlbers().rotate([154, 0]).center([0, 62]).parallels([55, 65]).fitExtent([[32, 36], [943, 578]], stFeat);
+  }
+  const [cx, cy] = d3.geoCentroid(stFeat);
+  return d3.geoConicConformal().parallels([cy - 2, cy + 2]).rotate([-cx, 0]).center([0, cy]).fitExtent([[36, 36], [939, 578]], stFeat);
+}
+
+function drawZoomedState(svg, r, abbr, meta, cd) {
+  const stFips = ABBR_TO_FIPS[abbr];
+  const stFeat = STATES_FEAT.find(f => f.properties.a === abbr);
+  if (!stFeat) { ZOOM_ST = null; return renderMap(); }
+  const lp = localProj(stFeat, abbr);
+  const lpath = d3.geoPath(lp);
+  const stCounties = CTY_FEAT.filter(f => f.properties.i.slice(0, 2) === stFips);
+  const stRec = (MAP_MODE === "conv" ? meta.conv : meta.prim)?.[abbr] || meta.prim?.[abbr];
+  const counts = {};
+
+  if (cd && stCounties.some(f => cd.c[f.properties.i])) {
+    for (const f of stCounties) {
+      const rec = cd.c[f.properties.i];
+      if (rec) {
+        const nm = cd.cands[rec[0]];
+        counts[nm] = (counts[nm] || 0) + 1;
+      }
+    }
+    svg.append("g").selectAll("path")
+      .data(stCounties)
+      .join("path")
+      .attr("class", d => {
+        const rec = cd.c[d.properties.i];
+        const w = rec ? cd.cands[rec[0]] : null;
+        return "cty" + (HL_CAND && w !== HL_CAND ? " dim" : "");
+      })
+      .style("stroke", "#fff").style("stroke-width", "1px")
+      .attr("d", lpath)
+      .attr("fill", d => {
+        const rec = cd.c[d.properties.i];
+        if (!rec) return "#eae8e2";
+        const nm = cd.cands[rec[0]];
+        const base = candColor(r.key, nm, rec[0]);
+        if ((cd.mode === "votes" || cd.mode === "shade") && rec[1] != null) {
+          const k = Math.max(0.35, Math.min(1, (rec[1] - 20) / 55));
+          return d3.interpolateLab("#f3f1ec", base)(k);
+        }
+        return base;
+      })
+      .on("mousemove", (ev, d) => showTip(ev, countyTipHtml(r, d.properties, cd)))
+      .on("mouseleave", hideTip);
+
+    svg.append("path").datum(stFeat).attr("d", lpath).attr("fill", "none").attr("stroke", "var(--ink)").attr("stroke-width", 1.2).style("pointer-events", "none");
+    const winners = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    renderLegend(r.key, winners, "counties");
+    const n = d3.sum(winners, x => x[1]);
+    d3.select("#map-note").text(`${ABBR_TO_NAME[abbr] || abbr} — ${n} of ${stCounties.length} counties mapped (${r.y} ${r.p}). Hover any county for details, or click "Back to U.S. map" (or press Esc).`);
+  } else {
+    // No county data for this race/state: draw zoomed state with county outlines tinted by state winner
+    const fill = stRec ? d3.interpolateLab("#f3f1ec", candColor(r.key, stRec.w))(0.75) : "url(#noprim)";
+    svg.append("g").selectAll("path")
+      .data(stCounties.length ? stCounties : [stFeat])
+      .join("path")
+      .attr("d", lpath).attr("fill", fill).attr("stroke", "#fff").attr("stroke-width", 0.9)
+      .on("mousemove", ev => showTip(ev, stateTipHtml(r, abbr, ABBR_TO_NAME[abbr] || abbr, stRec)))
+      .on("mouseleave", hideTip);
+    svg.append("path").datum(stFeat).attr("d", lpath).attr("fill", "none").attr("stroke", "var(--ink)").attr("stroke-width", 1.2).style("pointer-events", "none");
+    d3.select("#map-leg").html("");
+    d3.select("#map-note").text(`${ABBR_TO_NAME[abbr] || abbr} (${r.y} ${r.p}) — county-level primary returns are not available for this race/state.`);
+  }
+  renderMapSide(r, abbr, stRec, counts);
 }
 
 function drawStateMap(svg, r, data, meta) {
@@ -439,6 +536,7 @@ function drawStateMap(svg, r, data, meta) {
       const rec = data[d.properties.a];
       return rec ? candColor(r.key, rec.w) : "url(#noprim)";
     })
+    .on("click", (ev, d) => { ZOOM_ST = d.properties.a; HL_CAND = null; hideTip(); renderMap(); })
     .on("mousemove", (ev, d) => showTip(ev, stateTipHtml(r, d.properties.a, d.properties.n, data[d.properties.a])))
     .on("mouseleave", hideTip);
 
@@ -464,7 +562,7 @@ function drawStateMap(svg, r, data, meta) {
   } else if (n < 30) {
     d3.select("#map-note").text(`Only ${n} states held ${r.y} ${r.p} presidential primaries; hatched states chose delegates through party conventions or caucuses.`);
   } else {
-    d3.select("#map-note").text(`${n} states/DC shown for the ${r.y} ${r.p} primaries & caucuses. Hover any state for the vote breakdown; click a candidate in the legend to highlight.`);
+    d3.select("#map-note").text(`${n} states/DC shown for the ${r.y} ${r.p} primaries & caucuses. Click any state to zoom in${CTY_AVAILABLE.has(r.key) ? " and see county results" : ""}; click a candidate in the legend to highlight.`);
   }
 }
 
@@ -497,6 +595,7 @@ function drawCountyMap(svg, r, cd) {
       }
       return base;
     })
+    .on("click", (ev, d) => { const ab = STATE_FIPS_TO_ABBR[d.properties.i.slice(0, 2)]; if (ab) { ZOOM_ST = ab; HL_CAND = null; hideTip(); renderMap(); } })
     .on("mousemove", (ev, d) => showTip(ev, countyTipHtml(r, d.properties, cd)))
     .on("mouseleave", hideTip);
 
@@ -554,14 +653,42 @@ function renderLegend(key, winners, unit) {
   }
 }
 
-function renderMapSide(r) {
+function renderMapSide(r, zoomAbbr, stRec, stCtyCounts) {
   const box = d3.select("#map-side").html("").style("--c", COL(r.p));
+  if (zoomAbbr) {
+    const sb = box.append("div").attr("class", "st-box");
+    const h4 = sb.append("h4");
+    h4.append("span").text(`${ABBR_TO_NAME[zoomAbbr] || zoomAbbr} · ${r.y} ${r.p}`);
+    h4.append("button").text("← U.S. map").on("click", () => { ZOOM_ST = null; HL_CAND = null; renderMap(); });
+    if (stRec && stRec.top && stRec.top.length) {
+      const stT = sb.append("table").attr("class", "c");
+      stT.append("tr").html(`<th>Candidate</th><th class="n">Share</th><th class="n">Votes</th>`);
+      for (const [nm, pct, votes] of stRec.top) {
+        const col = candColor(r.key, nm);
+        const tr = stT.append("tr");
+        tr.append("td").html(`<div class="nm"><span class="sw-dot" style="background:${col}"></span><span>${nm}</span></div>`);
+        tr.append("td").attr("class", "n").text(pct != null ? fmtP(pct) : "–");
+        tr.append("td").attr("class", "n").text(fmtN(votes));
+      }
+    } else if (stRec) {
+      sb.append("div").style("font-size", "12.5px").html(`Winner: <b>${stRec.w}</b>`);
+    } else {
+      sb.append("div").attr("class", "st").text("No state primary result recorded.");
+    }
+    const cEntries = Object.entries(stCtyCounts || {}).sort((a, b) => b[1] - a[1]);
+    if (cEntries.length) {
+      sb.append("div").attr("class", "st").style("margin-top", "6px")
+        .text("Counties won: " + cEntries.map(([nm, n]) => `${nm.split(" ").pop()} ${n}`).join(" · "));
+    }
+  }
   box.append("h3").html(`<span>${r.y} ${r.p}</span><small>nominee: <b>${r.nom}</b></small>`);
   const fl = box.append("div").attr("class", "flags");
   if (r.notLead) fl.append("span").attr("class", "flag").text(`Nominee did not lead primary vote (${r.lead.n} did)`);
   if (r.noMaj) fl.append("span").attr("class", "flag").text("No majority before convention");
   if (r.nomc && r.nomc.late) fl.append("span").attr("class", "flag").text(`${r.nom} was not on primary ballots`);
   if (!r.contested) fl.append("span").attr("class", "flag").style("background", "#eef2f7").style("color", "#3f5470").text("Uncontested");
+  const mNote = (MAPS[r.key] || {}).note;
+  if (mNote) box.append("div").attr("class", "race-note").text(mNote);
   buildCandTable(box, r);
 }
 
@@ -607,6 +734,7 @@ function renderCards() {
     if (r.noMaj) fl.append("span").attr("class", "flag").text("No majority before the convention");
     if (r.nomc && r.nomc.late) fl.append("span").attr("class", "flag").text(`${r.nom} was not among the primary candidates listed`);
     if (!r.contested) fl.append("span").attr("class", "flag").style("background", "#eef2f7").style("color", "#3f5470").text("Uncontested");
+    if (m.note) card.append("div").attr("class", "race-note").text(m.note);
     buildCandTable(card, r);
   }
   if (!list.length) el.append("div").attr("class", "secnote").text("No races match.");

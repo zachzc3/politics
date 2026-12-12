@@ -98,8 +98,12 @@ svg#ideo{width:100%;height:auto;display:block}
     <div class="ctl-bar">
       <div class="ctl-grp">
         <div class="seg" id="scen-seg">
-          <button data-s="modern" class="on">Modern 5-Party (2024)</button>
-          <button data-s="era1970s">1970s Fracture (1972–76)</button>
+          <button data-s="y1976">1976</button>
+          <button data-s="y2012">2012</button>
+          <button data-s="y2016">2016</button>
+          <button data-s="y2020">2020</button>
+          <button data-s="y2024">2024</button>
+          <button data-s="y2026" class="on">2026</button>
         </div>
         <div class="seg" id="sys-seg">
           <button data-v="fptp" class="on">First-Past-the-Post</button>
@@ -147,10 +151,10 @@ svg#ideo{width:100%;height:auto;display:block}
         </div>
         <div class="seg" id="era-flt">
           <button data-e="all" class="on">All eras</button>
-          <button data-e="modern">1968–2024</button>
-          <button data-e="newdeal">1932–1968</button>
-          <button data-e="gilded">1876–1928</button>
           <button data-e="early">1789–1872</button>
+          <button data-e="gilded">1876–1928</button>
+          <button data-e="newdeal">1932–1968</button>
+          <button data-e="modern">1968–2024</button>
         </div>
       </div>
       <div class="ctl-grp">
@@ -170,7 +174,7 @@ svg#ideo{width:100%;height:auto;display:block}
   </div>
 
   <div class="about">
-    <p><b>Methodology &amp; Sources — Multi-Party Model.</b> Inspired by political science frameworks such as the Pew Research Center Political Typology and Lee Drutman's multi-party studies (<i>Breaking the Two-Party Doom Loop</i>). Rather than inventing faction geography, each county's real general-election vote (2024 for Modern; 1976 for 1970s) is partitioned using that county's actual presidential primary vote shares (2016/2020/2024 primaries for Modern; 1972 Democratic and 1976 Republican primaries for 1970s). Under <b>Proportional Representation</b>, each state's House seats are allocated via the D'Hondt method; under <b>Ranked-Choice</b>, the lowest faction in each state is iteratively eliminated and transferred to its ideologically adjacent neighbor along the spectrum until a faction passes 50%.</p>
+    <p><b>Methodology &amp; Sources — Multi-Party Model.</b> Inspired by political science frameworks such as the <b>Pew Research Center Political Typology</b>, <b>YouGov's MAGA vs. Traditional Republican tracking</b> (~55% MAGA / 45% non-MAGA among Republicans), the <b>UMass Amherst National Public Opinion Poll (2026)</b>, and Lee Drutman's multi-party studies (<i>Breaking the Two-Party Doom Loop</i>). To avoid primary-calendar momentum bias (e.g., late-voting states in May–June 2016 like Indiana or West Virginia after rivals dropped out, or Ohio's home-state favorite-son effect), each county's Republican split combines its calendar-free <b>Romney (2012) vs. Trump (2016/2020/2024) general-election swing</b> with de-biased 2012/2016/2024 primary geography, and national intra-party totals are raked to published polling benchmarks for each year (1976, 2012, 2016, 2020, 2024). Under <b>Proportional Representation</b>, each state's House seats are allocated via D'Hondt; under <b>Ranked-Choice</b>, the lowest faction in each state is iteratively eliminated and transferred to its ideologically adjacent neighbor until a faction passes 50%.</p>
     <p><b>Methodology &amp; Sources — Ideological Spectrum.</b> All ideological scores come directly from <b>Voteview DW-NOMINATE</b> (Lewis, Poole, Rosenthal, Boche, Rudkin &amp; Sonnet, <a href="https://voteview.com" target="_blank" rel="noopener">voteview.com</a>). Non-congressional nominees who never served in Congress or as President (e.g., Wendell Willkie, Thomas Dewey, Adlai Stevenson II, Michael Dukakis) do not have DW-NOMINATE roll-call scores and are omitted rather than guessed. Era-relative percentiles compare each figure's Dimension 1 score against all members of Congress serving in that election's Congress.</p>
   </div>
 </div>
@@ -178,7 +182,7 @@ svg#ideo{width:100%;height:auto;display:block}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261209e";
+const DV = "?v=20261212b";
 const ST_FIPS = {
   "01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL",
   "13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME",
@@ -198,7 +202,7 @@ const ABBR_NAME = {
 const SPOTLIGHT = ["Barry Goldwater","George McGovern","Bill Clinton","Dwight D. Eisenhower","Ronald Reagan","Richard Russell Jr.","Strom Thurmond","Bernie Sanders","Barack Obama","Donald Trump","Joe Biden","Ted Cruz"];
 
 let COAL = null, IDEO = null, STATES_FEAT = [], CTY_FEAT = [], ST_MESH = null;
-let SCEN = "modern", SYS = "fptp", GEOM = "state", MULTS = [1,1,1,1,1], PICKED_COAL = new Set([0, 1]);
+let SCEN = "y2026", SYS = "fptp", GEOM = "state", MULTS = [1,1,1,1,1], PICKED_COAL = new Set([0, 1]);
 let IDEO_MODE = "2d", ERA_FLT = "all", SHOW_TRAJ = true, HL_PERSON = null;
 
 const tip = d3.select("#tip");
@@ -242,7 +246,7 @@ d3.selectAll("#scen-seg button").on("click", function () {
   SCEN = this.dataset.s;
   d3.selectAll("#scen-seg button").classed("on", function () { return this.dataset.s === SCEN; });
   MULTS = [1, 1, 1, 1, 1];
-  PICKED_COAL = SCEN === "modern" ? new Set([0, 1]) : new Set([0, 1, 2]);
+  PICKED_COAL = SCEN === "y1976" ? new Set([0, 1, 2]) : new Set([0, 1]);
   buildSliders();
   renderCoalitions();
 });
@@ -510,6 +514,43 @@ function eraFilter(p) {
   return p.y <= 1872;
 }
 
+function placeLabels(g, items, getX, getY, W, H, m) {
+  // Greedy collision-avoiding label placer: prioritizes highlighted person, presidents, spotlight figures, then all others
+  const prio = d => (d.n === HL_PERSON ? 4 : 0) + (d.pres ? 2 : 0) + (SPOTLIGHT.includes(d.n) ? 1 : 0);
+  const sorted = items.slice().sort((a, b) => prio(b) - prio(a) || b.y - a.y);
+  const placed = [];
+  const offsets = [
+    [8, 3.5, "start"], [-8, 3.5, "end"], [0, -10, "middle"], [0, 15, "middle"],
+    [8, -7, "start"], [-8, -7, "end"], [8, 13, "start"], [-8, 13, "end"]
+  ];
+  const showAll = items.length <= 45;
+  for (const d of sorted) {
+    const px = getX(d), py = getY(d), txt = shortLbl(d.n);
+    const lw = txt.length * 6.0 + 4, lh = 11.5;
+    let best = null;
+    for (const [dx, dy, anc] of offsets) {
+      const lx = px + dx, ly = py + dy;
+      const x0 = anc === "start" ? lx : anc === "end" ? lx - lw : lx - lw / 2;
+      const x1 = x0 + lw, y0 = ly - lh + 2, y1 = ly + 2;
+      if (x0 < m.l || x1 > W - m.r || y0 < m.t || y1 > H - m.b) continue;
+      const hit = placed.some(b => !(x1 < b[0] || x0 > b[2] || y1 < b[1] || y0 > b[3]));
+      if (!hit) { best = {lx, ly, anc, box: [x0, y0, x1, y1]}; break; }
+    }
+    if (!best && (d.n === HL_PERSON || showAll)) {
+      // Fall back to small offset if all 8 slots collided when showing single-era view
+      const dx = 8, dy = 3.5;
+      best = {lx: px + dx, ly: py + dy, anc: "start", box: [px + dx, py - 8, px + dx + lw, py + 4]};
+    }
+    if (best) {
+      placed.push(best.box);
+      g.append("text").attr("class", "pt-lbl")
+        .attr("x", best.lx).attr("y", best.ly).attr("text-anchor", best.anc)
+        .attr("opacity", HL_PERSON && d.n !== HL_PERSON ? 0.22 : 1)
+        .text(txt);
+    }
+  }
+}
+
 function renderIdeo() {
   const svg = d3.select("#ideo").html("");
   const W = 1040, H = 500, m = {l: 56, r: 28, t: 24, b: 40};
@@ -557,13 +598,7 @@ function renderIdeo() {
       .on("mousemove", (ev, d) => showTip(ev, personTip(d)))
       .on("mouseleave", hideTip);
 
-    // Smart labels for key figures (avoid clutter)
-    const labelSet = new Set(SPOTLIGHT.concat(["Abraham Lincoln","Franklin D. Roosevelt","Theodore Roosevelt","Woodrow Wilson","Lyndon B. Johnson","Richard Nixon","Gerald Ford","Jimmy Carter","George W. Bush","Hillary Clinton","John McCain","Mitt Romney","Kamala Harris","Henry Clay","William Jennings Bryan","Robert M. La Follette"]));
-    g.selectAll("text").data(people.filter(d => labelSet.has(d.n) || d.n === HL_PERSON || people.length <= 26)).join("text")
-      .attr("class", "pt-lbl")
-      .attr("x", d => x(d.d1) + 7).attr("y", d => y(d.d2) + 3.5)
-      .attr("opacity", d => HL_PERSON && d.n !== HL_PERSON ? 0.22 : 1)
-      .text(d => shortLbl(d.n));
+    placeLabels(g, people, d => x(d.d1), d => y(d.d2), W, H, m);
   } else {
     // Era-relative timeline (x = year, y = percentile in Congress during their era, 0=far left, 50=median, 100=far right)
     const yMin = d3.min(people, d => d.y) || 1789, yMax = d3.max(people, d => d.y) || 2024;
@@ -590,12 +625,7 @@ function renderIdeo() {
       .on("mousemove", (ev, d) => showTip(ev, personTip(d)))
       .on("mouseleave", hideTip);
 
-    const labelSet = new Set(SPOTLIGHT.concat(["Abraham Lincoln","Franklin D. Roosevelt","Theodore Roosevelt","Lyndon B. Johnson","Richard Nixon","George W. Bush","Hillary Clinton","John McCain","Mitt Romney","Kamala Harris"]));
-    g.selectAll("text").data(people.filter(d => labelSet.has(d.n) || d.n === HL_PERSON || people.length <= 26)).join("text")
-      .attr("class", "pt-lbl")
-      .attr("x", d => x(d.y) + 7).attr("y", d => y(d.pct) + 3.5)
-      .attr("opacity", d => HL_PERSON && d.n !== HL_PERSON ? 0.2 : 1)
-      .text(d => shortLbl(d.n));
+    placeLabels(g, people, d => x(d.y), d => y(d.pct), W, H, m);
   }
 }
 

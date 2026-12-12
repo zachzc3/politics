@@ -110,6 +110,7 @@ svg#ideo{width:100%;height:auto;display:block}
           <button data-v="pr">Proportional (PR)</button>
           <button data-v="rcv">Ranked-Choice (RCV)</button>
         </div>
+        <label id="strat-lbl" title="Under First-Past-the-Post, ~55% of voters for non-viable 3rd/4th/5th-place parties in each state tactically consolidate behind the closest of the top 2 contenders (Duverger's Law)." style="font-size:12.5px;color:var(--muted);display:inline-flex;gap:5px;align-items:center;cursor:pointer"><input type="checkbox" id="strat-chk"> Strategic voting</label>
       </div>
       <div class="ctl-grp">
         <div class="seg" id="geo-seg">
@@ -182,7 +183,7 @@ svg#ideo{width:100%;height:auto;display:block}
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261212b";
+const DV = "?v=20261212c";
 const ST_FIPS = {
   "01":"AL","02":"AK","04":"AZ","05":"AR","06":"CA","08":"CO","09":"CT","10":"DE","11":"DC","12":"FL",
   "13":"GA","15":"HI","16":"ID","17":"IL","18":"IN","19":"IA","20":"KS","21":"KY","22":"LA","23":"ME",
@@ -202,7 +203,7 @@ const ABBR_NAME = {
 const SPOTLIGHT = ["Barry Goldwater","George McGovern","Bill Clinton","Dwight D. Eisenhower","Ronald Reagan","Richard Russell Jr.","Strom Thurmond","Bernie Sanders","Barack Obama","Donald Trump","Joe Biden","Ted Cruz"];
 
 let COAL = null, IDEO = null, STATES_FEAT = [], CTY_FEAT = [], ST_MESH = null;
-let SCEN = "y2026", SYS = "fptp", GEOM = "state", MULTS = [1,1,1,1,1], PICKED_COAL = new Set([0, 1]);
+let SCEN = "y2026", SYS = "fptp", GEOM = "state", STRAT = false, MULTS = [1,1,1,1,1], PICKED_COAL = new Set([0, 1]);
 let IDEO_MODE = "2d", ERA_FLT = "all", SHOW_TRAJ = true, HL_PERSON = null;
 
 const tip = d3.select("#tip");
@@ -253,8 +254,11 @@ d3.selectAll("#scen-seg button").on("click", function () {
 d3.selectAll("#sys-seg button").on("click", function () {
   SYS = this.dataset.v;
   d3.selectAll("#sys-seg button").classed("on", function () { return this.dataset.v === SYS; });
+  d3.select("#strat-lbl").style("opacity", SYS === "fptp" ? 1 : 0.4);
+  d3.select("#strat-chk").property("disabled", SYS !== "fptp");
   renderCoalitions();
 });
+d3.select("#strat-chk").on("change", function () { STRAT = this.checked; renderCoalitions(); });
 d3.selectAll("#geo-seg button").on("click", function () {
   GEOM = this.dataset.g;
   d3.selectAll("#geo-seg button").classed("on", function () { return this.dataset.g === GEOM; });
@@ -276,6 +280,23 @@ d3.select("#show-traj").on("change", function () { SHOW_TRAJ = this.checked; ren
 
 // ---------- PART 1: MULTI-PARTY SIMULATOR ----------
 function adjVotes(v) { return v.map((x, i) => x * MULTS[i]); }
+
+function applyStrategic(v, parties) {
+  // Duverger's Law under FPTP: ~55% of voters for non-top-2 parties in a state tactically shift to the closest top-2 contender
+  const order = v.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).map(p => p[1]);
+  const top2 = [order[0], order[1]];
+  const out = v.slice();
+  for (let k = 2; k < order.length; k++) {
+    const i = order[k];
+    const shift = out[i] * 0.55;
+    const d0 = Math.abs(parties[i].pos - parties[top2[0]].pos);
+    const d1 = Math.abs(parties[i].pos - parties[top2[1]].pos);
+    const tgt = d0 <= d1 ? top2[0] : top2[1];
+    out[i] -= shift;
+    out[tgt] += shift;
+  }
+  return out;
+}
 
 function rcvWinner(v, parties) {
   // Iteratively eliminate smallest active faction and transfer to nearest active faction by ideological pos
@@ -340,7 +361,8 @@ function renderCoalitions() {
   const stateRes = {};
 
   for (const [ab, st] of Object.entries(sc.states)) {
-    const v = adjVotes(st.v);
+    const rawV = adjVotes(st.v);
+    const v = (SYS === "fptp" && STRAT) ? applyStrategic(rawV, parties) : rawV;
     const tot = d3.sum(v) || 1;
     v.forEach((x, i) => natVotes[i] += x);
     let w, wpct;
@@ -385,7 +407,7 @@ function renderCoalitions() {
   bar.append("span").attr("class", "mid");
 
   const leadI = d3.maxIndex(houseSeats);
-  const sysLabel = SYS === "fptp" ? "First-Past-the-Post (winner-take-all by state)" : SYS === "pr" ? "Proportional Representation (D'Hondt by state)" : "Ranked-Choice Runoff (instant runoff by state)";
+  const sysLabel = SYS === "fptp" ? (STRAT ? "First-Past-the-Post (with strategic voting)" : "First-Past-the-Post (sincere plurality by state)") : SYS === "pr" ? "Proportional Representation (D'Hondt by state)" : "Ranked-Choice Runoff (instant runoff by state)";
   d3.select("#parl-cap").html(
     `<span><b>${sysLabel}</b> · ${needSeats} of ${grandSeats} House seats for a majority</span>` +
     `<span>Leader: <b style="color:${parties[leadI].col}">${parties[leadI].n}</b> (${houseSeats[leadI]} seats · ${evTally[leadI]} EV)</span>`
@@ -449,7 +471,8 @@ function renderCoalitions() {
       .attr("fill", d => {
         const rec = sc.counties[d.properties.i];
         if (!rec) return "#eae8e2";
-        const v = rec.slice(1).map((x, i) => x * MULTS[i]);
+        const rawV = rec.slice(1).map((x, i) => x * MULTS[i]);
+        const v = (SYS === "fptp" && STRAT) ? applyStrategic(rawV, parties) : rawV;
         const tot = d3.sum(v) || 1;
         const w = SYS === "rcv" ? rcvWinner(v, parties).w : d3.maxIndex(v);
         const pct = v[w] / tot * 100;
@@ -460,7 +483,8 @@ function renderCoalitions() {
         const rec = sc.counties[d.properties.i];
         const st = ABBR_NAME[ST_FIPS[d.properties.i.slice(0,2)]] || "";
         if (!rec) return showTip(ev, `<div class="th">${d.properties.n}, ${st}</div><div class="st-muted">No data</div>`);
-        const v = rec.slice(1).map((x, i) => x * MULTS[i]);
+        const rawV = rec.slice(1).map((x, i) => x * MULTS[i]);
+        const v = (SYS === "fptp" && STRAT) ? applyStrategic(rawV, parties) : rawV;
         const tot = d3.sum(v) || 1;
         const rows = parties.map((p, i) => [p, v[i] / tot * 100]).sort((a, b) => b[1] - a[1])
           .map(([p, pct]) => `<div class="tr"><span class="tl"><span class="dot" style="background:${p.col}"></span>${p.n}</span><span>${pct.toFixed(1)}%</span></div>`).join("");

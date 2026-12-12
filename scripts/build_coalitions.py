@@ -155,27 +155,28 @@ for ab, rec in pmaps.get("2016_R", {}).get("prim", {}).items():
         ST_GOP_16[ab] = (md / (tr + cz + md), cz / (tr + cz + md), tr / (tr + cz + md))
 
 MODERN_PARTIES = [
-    {"id": 0, "n": "Progressive Left", "ab": "PRG", "col": "#1b9e77", "pos": -0.62, "desc": "College-town & progressive base (Sanders / Warren wing; Pew Progressive & Outsider Left)"},
-    {"id": 1, "n": "Mainstream Liberal", "ab": "LIB", "col": "#2f6db5", "pos": -0.28, "desc": "Suburban, urban & Black Democratic base (Clinton / Biden wing; Pew Establishment Liberals)"},
-    {"id": 2, "n": "Moderate Center-Right", "ab": "MOD", "col": "#e6ab02", "pos": 0.22, "desc": "Romney-strong suburbs & non-MAGA moderates (Romney / Kasich / Haley wing)"},
-    {"id": 3, "n": "Traditional Conservative", "ab": "CON", "col": "#d95f02", "pos": 0.56, "desc": "Religious & institutional conservatives (Cruz / Santorum wing; YouGov non-MAGA GOP)"},
-    {"id": 4, "n": "Populist Right", "ab": "POP", "col": "#b2182b", "pos": 0.72, "desc": "Trump-swing working-class & rural base (YouGov / UMass MAGA Republican wing)"},
+    {"id": 0, "n": "Progressive Left", "ab": "PRG", "col": "#1b9e77", "pos": -0.68, "desc": "College-town & progressive left (Sanders / Warren wing; Pew Progressive Left)"},
+    {"id": 1, "n": "Mainstream Liberal", "ab": "LIB", "col": "#2f6db5", "pos": -0.32, "desc": "Core Democratic coalition (urban, Black & union base; Pew Establishment Liberals)"},
+    {"id": 2, "n": "Moderate / Centrist", "ab": "MOD", "col": "#e6ab02", "pos": 0.02, "desc": "Cross-partisan center: pulls from BOTH moderate Democrats and Romney/Haley Republicans"},
+    {"id": 3, "n": "Traditional Conservative", "ab": "CON", "col": "#d95f02", "pos": 0.48, "desc": "Religious, suburban & institutional conservatives (Cruz / Romney-conservative / non-MAGA GOP)"},
+    {"id": 4, "n": "Populist Right", "ab": "POP", "col": "#b2182b", "pos": 0.74, "desc": "Working-class & rural nationalist base (Trump-swing / YouGov & UMass MAGA GOP)"},
 ]
 
-# Polling-calibrated intra-party national targets: (dem_prog_share, [gop_mod, gop_trad, gop_pop])
-# Anchored to Pew Political Typology (2014, 2017, 2021), YouGov MAGA Poll (2025/2026: ~55% MAGA / 45% non-MAGA GOP),
-# and UMass Amherst National Poll (2026).
+# Symmetric 3-way split inside BOTH parties!
+# Each party splits into 3 wings, with the middle wing of BOTH Democrats (moderate Dems) and Republicans (moderate/Romney GOP)
+# feeding the cross-partisan Moderate / Centrist party!
+# Format: year -> ([d_prog, d_lib, d_mod], [r_mod, r_trad, r_pop], title, sub)
 YEAR_TARGETS = {
-    2012: (0.32, [0.38, 0.38, 0.24], "2012 (Romney–Obama Era)",
-           "Pre-MAGA electorate: 2012 county returns + 2012 GOP primary (Romney/Santorum/Gingrich) + Romney-vs-Trump baseline, calibrated to Pew 2014 Political Typology."),
-    2016: (0.42, [0.24, 0.32, 0.44], "2016 (Trump & Sanders Disruption)",
-           "2016 county returns + Romney-to-Trump general-election swing (removing May–June primary momentum bias) + early primary geography, calibrated to 2016/2017 polling."),
-    2020: (0.36, [0.20, 0.29, 0.51], "2020 (COVID & Suburban Realignment)",
-           "2020 county returns + 2012→2020 suburban vs. rural swing + 2020 Democratic primary geography; Mainstream Liberals surge in suburbs while Populist Right holds rural floor."),
-    2024: (0.39, [0.18, 0.27, 0.55], "2024 (Presidential Electorate · Polling-Calibrated)",
-           "2024 county returns + Romney-to-Trump 2012→2024 general-election swing + de-biased primary geography, calibrated to YouGov (~55% MAGA / 45% non-MAGA GOP) & Pew Typology."),
-    2026: (0.41, [0.22, 0.31, 0.47], "2026 (Midterm-Informed · UMass Sept 2026 Poll)",
-           "2024 county base shifted by real 2026 Senate, Governor & House midterm swings (e.g., KS, NM, TX, OH, IA, GA, NV) + UMass Sept 2026 poll (MAGA dip among Republicans, stronger Democratic coalition)."),
+    2012: ([0.24, 0.50, 0.26], [0.34, 0.42, 0.24], "2012 (Romney–Obama Era)",
+           "Pre-MAGA electorate with a cross-partisan Moderate/Centrist party drawing from both moderate Democrats and Romney Republicans; calibrated to Pew 2014 Typology."),
+    2016: ([0.32, 0.44, 0.24], [0.22, 0.34, 0.44], "2016 (Trump & Sanders Disruption)",
+           "2016 county returns + Romney-to-Trump general-election swing + de-biased primaries, with moderate Democrats and moderate Republicans feeding a cross-partisan Center party."),
+    2020: ([0.28, 0.46, 0.26], [0.20, 0.30, 0.50], "2020 (COVID & Suburban Realignment)",
+           "2020 county returns + 2012→2020 suburban vs. rural swing; Moderate/Centrist and Mainstream Liberal surge in suburbs while Populist Right holds its rural floor."),
+    2024: ([0.31, 0.46, 0.23], [0.18, 0.28, 0.54], "2024 (Presidential Electorate · Polling-Calibrated)",
+           "Symmetric 5-party model: 3 Democratic wings + 3 Republican wings where moderate Dems & Romney/Haley Republicans unite in a cross-partisan Center; calibrated to YouGov (~54% MAGA GOP) & Pew Typology."),
+    2026: ([0.33, 0.44, 0.23], [0.22, 0.31, 0.47], "2026 (Midterm-Informed · UMass Sept 2026 Poll)",
+           "2024 county base shifted by real 2026 Senate, Governor & House midterm swings + UMass Sept 2026 poll (MAGA dip among Republicans, stronger Center & Democratic wings)."),
 }
 
 
@@ -240,12 +241,12 @@ R_SHARE[2026] = {f: (r / (r + d)) for f, (r, d) in GEN[2026].items() if (r + d) 
 
 def build_modern_year(year):
     seats = get_seats_ev(2024 if year == 2026 else year)
-    dem_prog_tgt, gop_tgts, title, sub = YEAR_TARGETS[year]
+    dem_tgts, gop_tgts, title, sub = YEAR_TARGETS[year]
     gen = GEN[year]
 
     fips_list = []
-    dem_raw = []  # (D_votes, [prog, lib])
-    gop_raw = []  # (R_votes, [mod, trad, pop])
+    dem_raw = []  # (D_votes, [d_prog, d_lib, d_mod])
+    gop_raw = []  # (R_votes, [r_mod, r_trad, r_pop])
     meta_list = []
 
     for fips, (R, D) in gen.items():
@@ -265,31 +266,41 @@ def build_modern_year(year):
         r20 = R_SHARE[2020].get(fips)
         swing_20 = (r20 - r16) if (r16 is not None and r20 is not None) else 0.0
 
-        # --- 2. Democratic internal split (Progressive vs Mainstream Liberal) ---
-        prog = ST_PROG_16.get(ab, 0.40)
+        # --- 2. Democratic 3-way internal split (Progressive, Mainstream Liberal, Moderate Dem) ---
+        # Cap extreme caucus-state Sanders skew (e.g., UT 79% caucus) by dampening toward state/national prior!
+        prog = ST_PROG_16.get(ab, 0.36) * 0.55 + 0.36 * 0.45
         rec16d = c16d["c"].get(fips)
         if rec16d and len(rec16d) >= 4 and rec16d[3]:
             by_nm = {c16d["cands"][ci]: v for ci, v, _ in rec16d[3]}
             bs, hc = by_nm.get("Bernie Sanders", 0), by_nm.get("Hillary Clinton", 0)
             if bs + hc > 0:
-                prog = bs / (bs + hc)
+                prog = (bs / (bs + hc)) * 0.65 + 0.36 * 0.35
         elif rec16d:
-            prog = 0.54 if c16d["cands"][rec16d[0]] == "Bernie Sanders" else 0.35
+            prog = 0.46 if c16d["cands"][rec16d[0]] == "Bernie Sanders" else 0.30
 
         rec20d = c20d["c"].get(fips)
+        d_mod_boost = 0.0
         if rec20d and year >= 2020:
             w20 = c20d["cands"][rec20d[0]]
             if w20 in ("Bernie Sanders", "Elizabeth Warren"):
-                prog = prog * 0.65 + 0.62 * 0.35
+                prog = prog * 0.70 + 0.54 * 0.30
+            elif w20 in ("Pete Buttigieg", "Amy Klobuchar", "Michael Bloomberg"):
+                d_mod_boost = 0.10
+                prog = prog * 0.78 + 0.28 * 0.22
             elif w20 == "Joe Biden":
-                prog = prog * 0.72 + 0.30 * 0.28
+                prog = prog * 0.78 + 0.28 * 0.22
         elif year == 2012:
             rec08 = c08d["c"].get(fips)
             if rec08:
                 w08 = c08d["cands"][rec08[0]]
-                # Obama won college/progressive + Black voters; blend gently with 2016 progressive signal
-                prog = prog * 0.7 + (0.44 if w08 == "Barack Obama" else 0.28) * 0.3
-        prog = max(0.10, min(0.85, prog))
+                prog = prog * 0.7 + (0.38 if w08 == "Barack Obama" else 0.24) * 0.3
+
+        # Moderate Dem share is higher in suburban Romney-to-Dem swing counties (-swing_rt) & competitive counties
+        d_mod = max(0.10, min(0.45, 0.24 + max(-0.12, min(0.14, -swing_rt * 1.1)) + d_mod_boost))
+        # Split remaining (1 - d_mod) between Progressive and Mainstream Liberal
+        prog_rel = max(0.15, min(0.68, prog))
+        d_prog = (1.0 - d_mod) * prog_rel
+        d_lib = (1.0 - d_mod) * (1.0 - prog_rel)
 
         # --- 3. Republican internal split (Moderate Center-Right, Traditional Conservative, Populist Right) ---
         # Start from Romney-vs-Trump general-election swing (100% calendar-free!)
@@ -359,17 +370,18 @@ def build_modern_year(year):
 
         fips_list.append(fips)
         meta_list.append((ab, R, D, swing_rt))
-        dem_raw.append((D, [prog, 1.0 - prog]))
+        dem_raw.append((D, [d_prog, d_lib, d_mod]))
         gop_raw.append((R, [mod, trad, pop]))
 
     # Rake national intra-party totals to polling benchmarks!
-    dem_cal = rake_group(dem_raw, [dem_prog_tgt, 1.0 - dem_prog_tgt])
+    dem_cal = rake_group(dem_raw, dem_tgts)
     gop_cal = rake_group(gop_raw, gop_tgts)
 
     st_votes = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0])
     cty_out = {}
     for fips, (ab, R, D, _), ds, gs in zip(fips_list, meta_list, dem_cal, gop_cal):
-        v = [D * ds[0], D * ds[1], R * gs[0], R * gs[1], R * gs[2]]
+        # Cross-partisan Moderate/Centrist (index 2) combines moderate Dems (D * ds[2]) + moderate GOP (R * gs[0])!
+        v = [D * ds[0], D * ds[1], D * ds[2] + R * gs[0], R * gs[1], R * gs[2]]
         for i in range(5):
             st_votes[ab][i] += v[i]
         tot = sum(v) or 1.0
@@ -493,7 +505,7 @@ def main():
         gt = sum(tot) or 1
         print(f"  {sk}: " + " | ".join(f"{p['ab']} {v/gt*100:.1f}%" for p, v in zip(sc["parties"], tot)))
     for yr in ("y2024", "y2026"):
-        for ab in ("KS", "NM"):
+        for ab in ("UT", "KS", "NM", "IN", "VT"):
             v = out[yr]["states"][ab]["v"]
             t = sum(v) or 1
             wi = max(range(5), key=lambda i: v[i])

@@ -38,7 +38,7 @@ line.cur{stroke:#1d1f24;pointer-events:none}
 .court div{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:12.5px;border-left-width:5px}
 .court small{display:block;color:var(--muted);font-size:11.5px}
 .about{margin-top:14px;font-size:12.5px;color:#3d4048}
-#people svg,#state svg,#seats svg{touch-action:pan-y;cursor:crosshair}
+#people svg,#state svg,#seats svg,#control svg{touch-action:pan-y;cursor:crosshair}
 .yr{display:flex;align-items:center;gap:8px;margin:8px 0 2px;flex-wrap:wrap}
 .yr input{flex:1 1 140px;min-width:120px;height:32px;accent-color:var(--ink)}
 .yr button{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:13px;min-width:40px;min-height:36px;padding:0 10px;cursor:pointer}
@@ -48,13 +48,13 @@ line.cur{stroke:#1d1f24;pointer-events:none}
 .now{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:6px}
 .now div{border:1px solid var(--line);border-left-width:5px;border-radius:7px;padding:7px 10px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .now small{display:block;color:var(--muted);font-size:12px;font-weight:400}
-#people .seg button,#seats .seg button{min-height:36px;font-size:13px;padding:3px 12px}
+#people .seg button,#seats .seg button,#control .seg button{min-height:36px;font-size:13px;padding:3px 12px}
 .yr b{font-size:17px;min-width:118px;font-variant-numeric:tabular-nums}
 .ptab{border-collapse:collapse;width:100%;max-width:760px;font-size:13.5px;font-variant-numeric:tabular-nums}
 .ptab th{font-weight:600;font-size:12px;color:var(--muted);text-align:right;padding:4px 6px}
 .ptab th:first-child,.ptab td:first-child{text-align:left}
 .ptab td{border-top:1px solid var(--line);padding:6px;text-align:right}
-.ptab td small{display:block;color:var(--muted);font-size:11.5px}
+.ptab td small{display:block;white-space:nowrap;color:var(--muted);font-size:11.5px}
 .ptab td.n{font-weight:700;font-size:15px}
 .ptab tr.on td{background:var(--soft)}
 @media(max-width:760px){.card>svg{display:block}.card:has(>svg){overflow-x:auto}}
@@ -87,18 +87,24 @@ line.cur{stroke:#1d1f24;pointer-events:none}
   <div class="card"><h2>Senate</h2><div class="ds">Seats by party at the start of each Congress; the dashed line is half the chamber.</div><svg id="senate"></svg><div class="read" id="r1"></div></div>
   <div class="card"><h2>House of Representatives</h2><div class="ds">Seats by party at the start of each Congress.</div><svg id="house"></svg><div class="read" id="r2"></div></div>
   <div class="card"><h2>Supreme Court</h2><div class="ds">Sitting justices, colored by the party of the president who appointed them (George Washington had no party). Hover a year to see the Court then.</div><div class="legend"><span><i style="background:#8d8a83"></i>Washington (no party)</span><span><i style="background:#7a5c99"></i>Federalist</span><span><i style="background:#2b8a7e"></i>Democratic-Republican</span><span><i style="background:#2f6db5"></i>Democratic</span><span><i style="background:#d08a1e"></i>Whig</span><span><i style="background:#d03f3a"></i>Republican</span></div><svg id="court"></svg><div class="read" id="r3"></div><div class="court" id="bench"></div></div>
-  <div class="card"><h2>Governors and state legislatures</h2><div class="ds"><span class="seg" id="stseg"><button data-k="gov" class="on">Governorships (1922–)</button><button data-k="leg">Legislatures (1938–)</button><button data-k="tri">Trifectas (1977–)</button></span></div><div class="legend" id="leg4"></div><svg id="states"></svg><div class="read" id="r4"></div></div>
+  <div class="card" id="control"><h2>Living under one party</h2><div class="ds">The share of Americans in states where one party holds the governorship and both chambers of the legislature (a trifecta), or just the legislature. Drag across the chart or use the slider to pick a year.</div>
+    <span class="seg" id="cseg" role="group" aria-label="Measure"><button data-k="t" class="on">Trifectas</button><button data-k="l">Legislatures</button></span>
+    <div class="legend" id="cleg"></div><svg id="cchart" role="img" aria-label="Share of Americans by the party in control of their state government, 1939 to 2027"></svg>
+    <div class="yr"><button id="cprev" aria-label="Previous year">◀</button><b id="cyear"></b><button id="cnext" aria-label="Next year">▶</button><input id="crange" type="range" min="1939" max="2027" aria-label="Year"></div>
+    <div style="overflow-x:auto"><table class="ptab" id="ctab"></table></div><div class="now" id="cnow"></div><div class="read" id="cfact" style="margin-top:8px"></div></div>
+  <div class="card"><h2>Governors and state legislatures</h2><div class="ds"><span class="seg" id="stseg"><button data-k="gov" class="on">Governorships (1922–)</button><button data-k="leg">Legislatures (1939–)</button><button data-k="tri">Trifectas (1939–)</button></span></div><div class="legend" id="leg4"></div><svg id="states"></svg><div class="read" id="r4"></div></div>
   <div class="about"><b>Who represents Americans.</b> Each year is a snapshot on December 31 (2026: December 20). January 2027 is after the winners of the 2026 elections take office, with senators who weren't up kept as they are. Population is everyone the census counted in what are now the 50 states and D.C., including enslaved people, who had no vote, and people in territories; years between censuses are straight-line estimates, and 2025 on uses the 2024 estimate. Puerto Rico and the other island territories are not included. A state's people are divided equally among its House members, which is an estimate, and a rough one before the 1960s, when districts could differ widely in size. Independents count as "other" even when they sit with a party (Bernie Sanders, Angus King). "Other" also includes members whose party isn't recorded, common in the 1790s and 1820s, and the coalition that opposed the Democrats in 1855–57. In 1861–64 the governors of the 11 seceding states are shown as "seceded or vacant", as are governors installed by the army after the war; those states have no members of Congress from the war's end until they were readmitted. Sources: <a href="https://github.com/unitedstates/congress-legislators">congress-legislators</a> (public domain), Wikipedia's "List of governors" page for each state (CC BY-SA 4.0) and the population history in the <a href="https://zachzc3.github.io/state-migration/#history">U.S. State Atlas</a>.</div>
   <div class="about"><b>Senate seats vs. people.</b> Each senator is counted as representing half of their state's people, including everyone who voted for someone else; this is not a count of votes. Shares leave out vacant seats, D.C. and the territories. Independents are counted with the party they sat with where the source says so (1971 on); others and third parties are left out of both sides. "Leading" means more seats at the end of the year, and with equal seats neither side leads, even if the vice president's vote gave one control. In 1953 Democrats ended the year one seat ahead, but Republicans still ran the Senate. Where the two shares of people are within about a point (1969, 1999, 2005 and 2006, for example), the population estimates could tip the result. The chart starts in 1871, once every seceded state was back in Congress. Populations between censuses are estimates. Sources as above.</div>
   <div class="about"><b>Your state through time.</b> Governors and senators are drawn from their actual dates in office; the slider shows who held office at the end of each year (January 2027 for the last one). House delegations are counted on December 31. Before 1935, when the source starts a senator's term at the first meeting of Congress rather than on March 4, the term is drawn from March 4, so a short real vacancy in the same months can be hidden. Some early dates are known only to the year. In January 2027 the seats of Amy Klobuchar (Minnesota) and Marsha Blackburn (Tennessee), who are leaving to become governors, are assumed to stay with their party until successors are named. Sources as above.</div>
-  <div class="about">Sources (Wikipedia, CC BY-SA 4.0): "Party divisions of United States Congresses" (seats at the start of each Congress; where a Congress changed hands mid-term the starting figure is shown), "List of justices of the Supreme Court of the United States" and "Political party strength in U.S. states" (which draws on the Census Bureau's Statistical Abstract). The 120th Congress (2027–2029) and the 2027 state figures are the results of the November 2026 elections as listed there; two House races were still undecided. Justices' appointing parties come from the Presidents page. Legislatures: "split" means the two chambers are held by different parties (Nebraska's is nonpartisan). Trifecta: one party holds the governorship and both legislative chambers.</div>
+  <div class="about"><b>Living under one party.</b> Each year is July 1 (2027: January 31, after the 2026 winners take office). "Divided" means the offices are split between the parties, a chamber is tied or run by a cross-party coalition (Alaska's two chambers in 2027, for example), or the governor belongs to neither party. Control is judged by who ran a chamber, not only by who had more seats, and sources sometimes disagree about coalitions. Nebraska's one-chamber legislature is officially nonpartisan, as Minnesota's was through 1972, so neither counts for a party; counts elsewhere usually call Nebraska a Republican trifecta. D.C. is never counted, and Alaska and Hawaii start when they became states. Populations between censuses are estimates. Sources: Carl Klarner, <a href="https://doi.org/10.7910/DVN/LZHMG3">State Partisan Balance Data</a> (public domain) for 1939–2011; <a href="https://ballotpedia.org/State_government_trifectas">Ballotpedia</a> for 2012–2026, with tied and coalition chambers settled from Wikipedia's "Political party strength" page for each state; Wikipedia (CC BY-SA 4.0) for 2027. The chart of governors and state legislatures uses the same figures for legislatures and trifectas.</div>
+  <div class="about">Sources (Wikipedia, CC BY-SA 4.0): "Party divisions of United States Congresses" (seats at the start of each Congress; where a Congress changed hands mid-term the starting figure is shown), "List of justices of the Supreme Court of the United States" and "Political party strength in U.S. states" (for governorships; it draws on the Census Bureau's Statistical Abstract). The 120th Congress (2027–2029) and the 2027 state figures are the results of the November 2026 elections as listed there; two House races were still undecided. Justices' appointing parties come from the Presidents page.</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261222b";
+const DV = "?v=20261222c";
 const PC = {"Pro-Administration": "#7a5c99", "Federalist": "#7a5c99", "Anti-Administration": "#2b8a7e", "Democratic-Republican": "#2b8a7e", "Jacksonian": "#2f6db5", "Democratic": "#2f6db5", "Democrats": "#2f6db5",
   "National Republican": "#d08a1e", "Anti-Jackson": "#d08a1e", "Whig": "#d08a1e", "Opposition": "#c0763a", "Republican": "#d03f3a", "Republicans": "#d03f3a", "National Union": "#9a6a3a", "None": "#8d8a83",
-  "Other": "#b9b5ac", "Others": "#b9b5ac", "Vacant": "#e3e0d9", "Split": "#b9b5ac", "Independent": "#7b4fa6", "Coalition": "#b9b5ac"};
+  "Other": "#b9b5ac", "Others": "#b9b5ac", "Vacant": "#e3e0d9", "Split": "#b9b5ac", "Nonpartisan": "#e3e0d9", "Independent": "#7b4fa6", "Coalition": "#b9b5ac"};
 const pc = p => PC[p] || "#b9b5ac";
 const W = () => Math.max(700, document.querySelector(".wrap").clientWidth - 78);
 let D, PRES;
@@ -289,10 +295,43 @@ d3.json("data/power.json" + DV).then(async d => {
   };
   d3.selectAll("#vseg button").on("click", function () { d3.selectAll("#vseg button").classed("on", false); d3.select(this).classed("on", true); vk = this.dataset.k; drawSeats(); });
   d3.select("#vrange").on("input", function () { vpick(+this.value); }); d3.select("#vprev").on("click", () => vpick(vy - 1)); d3.select("#vnext").on("click", () => vpick(vy + 1));
-  const all = () => { draw0(); drawPeople(); drawState(); drawSeats(); stacked("senate", rowsOf("s"), 1789, 2029, "r1"); stacked("house", rowsOf("h"), 1789, 2029, "r2"); drawCourt(); drawStates(d3.select("#stseg button.on").attr("data-k")); };
+  // state legislatures and trifectas by population (data/legislatures.json)
+  const LG = await d3.json("data/legislatures.json" + DV), CR = LG.rows;
+  for (const [k, n] of [["leg", "nl"], ["tri", "nt"]]) D[k] = CR.map(r => ({y: r.y, Democrats: r[n].D || 0, Republicans: r[n].R || 0, Split: r[n].S || 0, Nonpartisan: r[n].N || 0}));
+  const CB = [["D", ["D"], PK.D], ["S", ["S"], PK.S], ["N", ["N", "T"], PK.N], ["R", ["R"], PK.R]];
+  let ck = "t", cy = 2026, cx = null, ccur = null;
+  const ctl = (ab, y) => { const i = y - LG.y0, {g, s, h} = LG.st[ab], l = s[i] === "N" || s[i] === "-" ? s[i] : s[i] === h[i] && "DR".includes(s[i]) ? s[i] : "S"; return ck === "l" || l === "N" || l === "-" ? l : l === g[i] ? l : "S"; };
+  const cpick = y => {
+    cy = Math.max(1939, Math.min(2027, Math.round(y))); const r = CR[cy - 1939], n = r[ck === "t" ? "nt" : "nl"];
+    if (ccur) ccur.attr("x1", cx(cy + 0.5)).attr("x2", cx(cy + 0.5));
+    d3.select("#crange").property("value", cy); d3.select("#cyear").text(cy === 2027 ? "January 2027" : cy);
+    const row = (k, q, lab) => `<tr class="${k === ck ? "on" : ""}"><td>${lab}</td>${["D", "R", "S"].map(p => `<td class="n">${pct(r[k][p])}<small>${r[q][p] || 0} state${r[q][p] === 1 ? "" : "s"}</small></td>`).join("")}</tr>`;
+    d3.select("#ctab").html(`<tr><th>Share of Americans under…</th>${[["D", "Democrats"], ["R", "Republicans"], ["S", "Divided"]].map(([k, t]) => `<th><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:${PK[k]}"></i>${t}</th>`).join("")}</tr>` + row("t", "nt", "Trifecta") + row("l", "nl", "Whole legislature"));
+    const list = p => Object.keys(LG.st).filter(a => ctl(a, cy) === p).map(a => SD[a].n).sort().join(", ") || "None";
+    d3.select("#cnow").html([["D", ck === "t" ? "Democratic trifectas" : "Democratic legislatures"], ["R", ck === "t" ? "Republican trifectas" : "Republican legislatures"], ["S", "Divided"]].map(([p, t]) => `<div style="border-left-color:${PK[p]}">${t} (${n[p] || 0})<small>${list(p)}</small></div>`).join(""));
+  };
+  const drawControl = () => {
+    const el = document.getElementById("control"), cs = getComputedStyle(el), w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = w < 500 ? 210 : 260, M = {l: 38, r: 6, t: 6, b: 22};
+    const x = cx = d3.scaleLinear().domain([1939, 2028]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 100]).range([H - M.b, M.t]), svg = d3.select("#cchart").attr("width", w).attr("height", H).html(""), bw = x(1940) - x(1939) + 0.15;
+    const val = (r, ks) => d3.sum(ks, k => r[ck][k] || 0);
+    CB.forEach(([, ks, col], i) => svg.append("path").attr("fill", col).attr("d", CR.map(r => { const a = d3.sum(CB.slice(0, i), b => val(r, b[1])), v = val(r, ks); return v ? `M${x(r.y).toFixed(2)},${y(a + v).toFixed(2)}h${bw.toFixed(2)}V${y(a).toFixed(2)}h${(-bw).toFixed(2)}Z` : ""; }).join("")));
+    svg.append("line").attr("class", "half").attr("x1", M.l).attr("x2", w - M.r).attr("y1", y(50)).attr("y2", y(50));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(w / 70).tickFormat(d3.format("d")));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(v => v + "%"));
+    ccur = svg.append("line").attr("class", "cur").attr("y1", M.t).attr("y2", H - M.b).attr("stroke-width", 1.5);
+    const at = e => cpick(Math.floor(x.invert(d3.pointer(e)[0])));
+    svg.on("pointermove", e => { if (e.pointerType === "mouse" || e.buttons) at(e); }).on("pointerdown", at);
+    d3.select("#cleg").html(["Democratic", "Divided", "Nonpartisan, D.C. or territory", "Republican"].map((t, i) => `<span><i style="background:${CB[i][2]}"></i>${t}${ck === "t" && i % 3 === 0 ? " trifecta" : ""}</span>`).join(""));
+    const hi = p => CR.reduce((a, r) => (r[ck][p] || 0) > (a[ck][p] || 0) ? r : a), a = hi("D"), b = hi("R"), one = r => (r[ck].D || 0) + (r[ck].R || 0), lo = CR.reduce((m, r) => one(r) < one(m) ? r : m), what = ck === "t" ? "trifectas" : "legislatures";
+    d3.select("#cfact").html(`<b class="D">Democratic</b> ${what} peaked at ${pct(a[ck].D)} of Americans in ${a.y}, <b class="R">Republican</b> ones at ${pct(b[ck].R)} in ${b.y}. One-party control was rarest in ${lo.y}, covering ${pct(one(lo))}; in 2026 it covered ${pct(one(CR[87]))}.`);
+    cpick(cy);
+  };
+  d3.selectAll("#cseg button").on("click", function () { d3.selectAll("#cseg button").classed("on", false); d3.select(this).classed("on", true); ck = this.dataset.k; drawControl(); });
+  d3.select("#crange").on("input", function () { cpick(+this.value); }); d3.select("#cprev").on("click", () => cpick(cy - 1)); d3.select("#cnext").on("click", () => cpick(cy + 1));
+  const all = () => { draw0(); drawPeople(); drawState(); drawSeats(); drawControl(); stacked("senate", rowsOf("s"), 1789, 2029, "r1"); stacked("house", rowsOf("h"), 1789, 2029, "r2"); drawCourt(); drawStates(d3.select("#stseg button.on").attr("data-k")); };
   d3.selectAll("#stseg button").on("click", function () { d3.selectAll("#stseg button").classed("on", false); d3.select(this).classed("on", true); drawStates(this.dataset.k); });
   all();
-  const jump = () => { const m = location.hash.match(/^#(people|state|seats)(?:\/([A-Z]{2}))?$/); if (!m) return; if (m[2] && SD[m[2]] && m[2] !== st) { st = m[2]; drawState(); } document.getElementById(m[1]).scrollIntoView(); };
+  const jump = () => { const m = location.hash.match(/^#(people|state|seats|control)(?:\/([A-Z]{2}))?$/); if (!m) return; if (m[2] && SD[m[2]] && m[2] !== st) { st = m[2]; drawState(); } document.getElementById(m[1]).scrollIntoView(); };
   jump(); addEventListener("hashchange", jump);
   let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(all, 150); });
 });

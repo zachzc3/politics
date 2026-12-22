@@ -186,14 +186,17 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261222a";
+const DV = "?v=20261222d";
 const CTY_AVAILABLE = new Set([
   "2024_R", "2024_D", "2020_D", "2020_R", "2016_D", "2016_R",
   "2012_R", "2012_D", "2008_D", "2004_D", "2004_R", "2000_D", "2000_R",
   "1976_R", "1972_D", "1968_D"
 ]);
-const TIME_AVAILABLE = new Set(["2008_D"]);   // races with data/prim_time/<race>.json
+const TIME_AVAILABLE = new Set(["2008_D", "2016_D", "2016_R", "2020_D"]);   // races with data/prim_time/<race>.json
 const QUICK_RACES = [
+  ["2020_D", "2020 D · timeline"],
+  ["2016_R", "2016 R · timeline"],
+  ["2016_D", "2016 D · timeline"],
   ["2008_D", "2008 D · timeline"],
   ["2024_R", "2024 R · counties"], ["2020_D", "2020 D · counties"], ["2016_D", "2016 D · counties"],
   ["2016_R", "2016 R · counties"], ["2012_R", "2012 R · counties"], ["2008_D", "2008 D · counties"],
@@ -687,15 +690,17 @@ function drawTimeline(svg, r, t) {
   const dates = [...new Set([...t.contests.map(c => c.d), ...t.ev.map(e => e.d)])].sort(), N = dates.length;
   const day = s => new Date(s + "T12:00"), fmtD = s => d3.timeFormat("%B %-d")(day(s)), fmtS = s => d3.timeFormat("%b %-d")(day(s));
   const half = v => { const i = Math.floor(v); return d3.format(",")(i) + (v % 1 ? "½" : ""); };
-  const last = n => n.split(" ").pop(), sum = (c, d) => d3.sum(t.contests, x => (x.held || x.d) <= d ? x.del[c] || 0 : 0);
+  const last = n => /^Uncom/.test(n) ? n : n.split(" ").pop(), pc = v => v + "%", sum = (c, d) => d3.sum(t.contests, x => (x.held || x.d) <= d ? x.del[c] || 0 : 0);
   if (TL_KEY !== r.key) { TL_KEY = r.key; TL_I = 0; }
-  const winner = {}, voted = {};
-  for (const c of t.contests) if (c.ab && !winner[c.ab]) { winner[c.ab] = c.p[0][0]; voted[c.ab] = c.d; }
+  const winner = {}, voted = {}, known = r.c.map(c => c.n).concat(t.c);
+  const color = n => known.includes(n) || Object.keys((MAPS[r.key] || {}).cols || {}).some(k => k.includes(last(n)) && !/^Uncom/.test(n)) ? candColor(r.key, n) : "#8a8f99";
+  const everyone = [...new Set(t.contests.flatMap(c => Object.keys(c.del)))].filter(n => !t.c.includes(n));
+  for (const c of t.contests) if (c.ab && !voted[c.ab]) { winner[c.ab] = c.w; voted[c.ab] = c.d; }
 
   const go = i => { TL_I = Math.max(0, Math.min(N - 1, i)); show(); };
   const paths = svg.append("g").selectAll("path").data(STATES_FEAT).join("path").attr("class", "st").attr("d", geoPath)
     .on("click", (ev, d) => { const v = voted[d.properties.a]; if (v) { stopPlay(); go(dates.indexOf(v)); } })
-    .on("mousemove", (ev, d) => { const cs = t.contests.filter(c => c.ab === d.properties.a); showTip(ev, `<b>${d.properties.n}</b>` + cs.map(c => `<br>${fmtD(c.d)}, ${c.k}${c.d <= dates[TL_I] ? ": " + c.p.slice(0, 3).map(p => `${last(p[0])} ${p[1]}%`).join(", ") : " (still to vote)"}`).join("")); })
+    .on("mousemove", (ev, d) => { const cs = t.contests.filter(c => c.ab === d.properties.a); showTip(ev, `<b>${d.properties.n}</b>` + cs.map(c => `<br>${fmtD(c.d)}, ${c.k}${c.d <= dates[TL_I] ? ": " + ((c.p || []).slice(0, 3).map(p => `${last(p[0])} ${pc(p[1])}`).join(", ") || "no public vote") : " (still to vote)"}`).join("")); })
     .on("mouseleave", hideTip);
   const dc = svg.append("g").attr("transform", "translate(838, 268)");
   const dcBox = dc.append("rect").attr("class", "dc-box").attr("width", 18).attr("height", 18).attr("rx", 3).on("click", () => { stopPlay(); go(dates.indexOf(voted.DC)); });
@@ -723,19 +728,18 @@ function drawTimeline(svg, r, t) {
   el.append("g").attr("class", "ax").attr("transform", `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(d3.timeMonth).tickFormat(d3.timeFormat("%b")).tickSize(3));
   const outs = d3.groups(t.ev.filter(e => e.t === "out"), e => e.d);
   for (const [d, es] of outs) el.append("text").attr("x", x(day(d))).attr("y", M.t - 6).attr("text-anchor", "middle").text("✕").append("title").text(es.map(e => `${e.w} ${e.x}`).join("; "));
-  const ends = t.c.map(c => ({c, v: sum(c, dates[N - 1])})).sort((a, b) => b.v - a.v); let ly = -99;
+  const ends = t.c.map(c => ({c, v: sum(c, dates[N - 1])})).sort((a, b) => a.v - b.v); let ly = H - M.b + 13;
   for (const {c, v} of ends) {
     const col = candColor(r.key, c), pts = dates.map(d => [x(day(d)), y(sum(c, d))]);
     el.append("path").attr("fill", "none").attr("stroke", col).attr("stroke-width", 2).attr("d", d3.line().curve(d3.curveStepAfter)(pts));
-    ly = Math.max(ly + 13, y(v) + 4); el.append("text").attr("x", W - M.r + 5).attr("y", Math.min(ly, H - M.b)).text(last(c));
+    ly = Math.min(ly - 12, y(v) + 4); el.append("text").attr("x", W - M.r + 5).attr("y", ly).text(last(c));
   }
   const cur = el.append("line").attr("y1", M.t).attr("y2", H - M.b).attr("stroke", "#1d1f24").attr("stroke-width", 1.5);
   el.on("click", ev => { stopPlay(); const q = x.invert(d3.pointer(ev, el.node())[0]); go(d3.minIndex(dates, d => Math.abs(day(d) - q))); });
 
   const side = d3.select("#map-side").insert("div", ":first-child").attr("class", "st-box");
   d3.select("#map-leg").html(t.c.map(c => `<span class="leg-item" style="cursor:default"><span class="leg-sw" style="background:${candColor(r.key, c)}"></span>${c}</span>`).join("") + `<span class="leg-item" style="cursor:default"><span class="leg-sw" style="background:#eceae4;border:1px solid #cfcbc1"></span>Still to vote</span>`);
-  const E = t.end, f = c => half(E[c]);
-  d3.select("#map-note").html(`States are colored by who won the vote; dark outlines mark the states voting on the date shown. Click a state to jump to its date. Delegates are pledged delegates as estimated on the night, without superdelegates. Florida and Michigan voted early against party rules, and their delegates count from May 31, at half a vote each. The source's final estimate, after later conventions and switches and with both states' delegates counted in full, was ${t.c.slice(0, 2).map(c => `${last(c)} ${f(c)}`).join(", ")}. ✕ on the chart marks a withdrawal. Source: Wikipedia (CC BY-SA 4.0).`);
+  d3.select("#map-note").html(`States are colored by who won the vote; dark outlines mark the states voting on the date shown. Click a state to jump to its date. ${t.note} ✕ on the chart marks a withdrawal. Source: Wikipedia (CC BY-SA 4.0).`);
 
   function show() {
     const d = dates[TL_I];
@@ -745,13 +749,14 @@ function drawTimeline(svg, r, t) {
     paths.filter(f => voted[f.properties.a] === d).raise();
     dcBox.attr("fill", fill("DC")).style("stroke", voted.DC === d ? "#1d1f24" : null);
     cur.attr("x1", x(day(d))).attr("x2", x(day(d)));
-    score.html(`<span style="color:var(--muted)">Pledged delegates so far</span>` + t.c.map(c => `<span><span class="leg-sw" style="background:${candColor(r.key, c)};margin-right:4px"></span>${last(c)}<b>${half(sum(c, d))}</b></span>`).join(""));
+    score.html(`<span style="color:var(--muted)">Pledged delegates so far</span>` + t.c.map(c => `<span><span class="leg-sw" style="background:${candColor(r.key, c)};margin-right:4px"></span>${last(c)}<b>${half(sum(c, d))}</b></span>`).join("") + (d3.sum(everyone, c => sum(c, d)) ? `<span style="color:var(--muted)">Others<b>${half(d3.sum(everyone, c => sum(c, d)))}</b></span>` : ""));
     const cs = t.contests.filter(c => c.d === d), es = t.ev.filter(e => e.d === d);
     side.html(`<h4><span>${fmtD(d)}, ${r.y}</span><span style="font-weight:400;color:var(--muted);font-size:12px">${cs.length ? `${cs.length} contest${cs.length > 1 ? "s" : ""}` : "no contests"}</span></h4>` +
-      es.map(e => `<div class="tl-ev" style="border-color:${e.w ? candColor(r.key, e.w) : "#6b6f78"}">${e.w ? `<b>${e.w}</b> ${e.x}` : e.x}.</div>`).join("") +
+      es.map(e => `<div class="tl-ev" style="border-color:${e.w ? color(e.w) : "#6b6f78"}">${e.w ? `<b>${e.w}</b> ${e.x}` : e.x}.</div>`).join("") +
       `<div style="max-height:380px;overflow-y:auto">` + cs.map(c => {
-        const ds = Object.entries(c.del).sort((a, b) => b[1] - a[1]), tie = c.p[1] && c.p[0][1] === c.p[1][1];
-        return `<div class="tl-c"><b>${c.n}</b> ${c.k}<br>${tie ? "" : `<span class="leg-sw" style="background:${candColor(r.key, c.p[0][0])};margin-right:4px"></span>`}${c.p.slice(0, 3).map(p => `${last(p[0])} ${p[1]}%`).join(" · ")}<small>${c.held ? `No delegates at first; from ${fmtS(c.held)}: ` : "Delegates: "}${ds.map(([n, v]) => `${last(n)} ${half(v)}`).join(", ")}${!c.held && !tie && ds[0][0] !== c.p[0][0] && ds[0][1] > (c.del[c.p[0][0]] || 0) ? ` (${last(ds[0][0])} lost the vote but won more delegates)` : ""}</small></div>`; }).join("") + `</div>`);
+        const ds = Object.entries(c.del).sort((a, b) => b[1] - a[1]), p = c.p || [];
+        return `<div class="tl-c"><b>${c.n}</b> ${c.k}${c.was ? ` <span style="color:var(--muted)">(moved from ${fmtS(c.was)})</span>` : ""}<br>${c.w ? `<span class="leg-sw" style="background:${color(c.w)};margin-right:4px"></span>` : ""}${p.length ? p.slice(0, 4).map(q => `${last(q[0])} ${pc(q[1])}`).join(" · ") : "No public vote recorded"}<small>${!ds.length ? "No delegates at stake" : c.held ? `No delegates at first; from ${fmtS(c.held)}: ` : "Delegates: "}${ds.map(([n, v]) => `${last(n)} ${half(v)}`).join(", ")}${ds.length && !c.held && p.length && c.w && !/^Uncom/.test(c.w) && ds[0][1] > (c.del[c.w] || 0) ? ` (${last(ds[0][0])} lost the vote but won more delegates)` : ""}</small></div>`; }).join("") + `</div>` +
+      (TL_I === 0 && t.early && t.early.length ? `<details style="margin-top:8px;font-size:13px"><summary style="cursor:pointer;padding:8px 0">${t.early.length} more left before voting began</summary>${t.early.map(q => `<div style="padding:3px 0">${q[0]}, ${d3.timeFormat("%b %-d, %Y")(day(q[1]))}${q[2] ? `<span style="color:var(--muted)"> (${q[2]})</span>` : ""}</div>`).join("")}</details>` : ""));
   }
   go(TL_I);
 }

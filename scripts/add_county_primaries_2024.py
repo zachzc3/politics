@@ -340,6 +340,44 @@ for pg in list(pymupdf.open(P("mo.pdf")))[:16]:
                     add(rec(o, "MO", party(centers[k][1]), "Missouri Secretary of State", "https://www.sos.mo.gov/elections/results"), "MO", lab, " ".join(hn[k]), num(w[2]))
 
 
+# --- Ohio and New Hampshire workbooks (downloaded by hand: both sites refuse scripts)
+for p in "dr":
+    rows = list(openpyxl.load_workbook(P(f"oh_{p}.xlsx"), data_only=True)["U.S. Congress"].iter_rows(values_only=True))
+    # A heading in the first row covers the columns up to the next heading.
+    k = next(i for i, h in enumerate(rows[0]) if h and str(h).strip() == "U.S. Senator")
+    end = next((i for i in range(k + 1, len(rows[0])) if rows[0][i]), len(rows[0]))
+    for row in rows[2:]:
+        if row[0] and row[0] not in ("Total", "Percentage"):
+            for n, v in zip(rows[1][k:end], row[k:end]):
+                add(rec("sen", "OH", p.upper(), "Ohio Secretary of State", "https://www.ohiosos.gov/data"), "OH", row[0], re.sub(r"\s*\([A-Z]\)\*?$", "", n), num(v))
+for p in "dr":
+    names = None
+    for row in openpyxl.load_workbook(P(f"nh_{p}.xlsx"), data_only=True)["Sum Gov"].iter_rows(values_only=True):
+        if row[0] and str(row[0]).startswith("Summary"):
+            names = row
+        elif names and row[0] and B.lookup_fips("33", str(row[0]).strip(), "", CTY, CSET, ALIAS):
+            for n, v in zip(names[1:], row[1:]):
+                if n:
+                    # The other party's candidates here are write-ins
+                    m = re.fullmatch(r"(.+), ([dr])", str(n).strip())
+                    n = n if not m else m[1] if m[2] == p else "Write-in " + m[1]
+                    add(rec("gov", "NH", p.upper(), "New Hampshire Secretary of State", "https://www.sos.nh.gov/2024-state-primary-election-results"), "NH", str(row[0]), n, num(v))
+
+
+# --- Wisconsin canvass report (downloaded by hand): total, each candidate, then scattering
+wi = pymupdf.open(P("wi.pdf"))
+for p, first, who in (("D", 0, ["Tammy Baldwin"]), ("R", 3, ["Eric Hovde", "Charles Barman", "Rejani Raveendran"])):
+    assert f"SENATOR - {'Democratic' if p == 'D' else 'Republican'}" in wi[first].get_text() and "2024 Partisan Primary" in wi[first].get_text()
+    for pg in list(wi)[first:first + 3]:
+        for L in lines(pg):
+            v = [num(w[2]) for w in L if isnum(w[2]) and w[0] > 100]
+            lab = " ".join(w[2] for w in L if not isnum(w[2]))
+            if len(v) == len(who) + 2 and lab and "Total" not in lab:
+                assert v[0] == sum(v[1:]), ("Wisconsin row does not add up", lab)
+                for n, x in zip(who + ["Scattering"], v[1:]):
+                    add(rec("sen", "WI", p, "Wisconsin Elections Commission", "https://elections.wi.gov/elections/election-results/results-all"), "WI", lab, n, x)
+
+
 # --- Match to the site's races, check and write -------------------------------------------------
 report = []
 for o, fn in (("sen", "sen_2024.json"), ("gov", "gov_2024.json")):

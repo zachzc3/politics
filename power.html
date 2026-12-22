@@ -38,7 +38,7 @@ line.cur{stroke:#1d1f24;pointer-events:none}
 .court div{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:12.5px;border-left-width:5px}
 .court small{display:block;color:var(--muted);font-size:11.5px}
 .about{margin-top:14px;font-size:12.5px;color:#3d4048}
-#people svg,#state svg{touch-action:pan-y;cursor:crosshair}
+#people svg,#state svg,#seats svg{touch-action:pan-y;cursor:crosshair}
 .yr{display:flex;align-items:center;gap:8px;margin:8px 0 2px;flex-wrap:wrap}
 .yr input{flex:1 1 140px;min-width:120px;height:32px;accent-color:var(--ink)}
 .yr button{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:13px;min-width:40px;min-height:36px;padding:0 10px;cursor:pointer}
@@ -48,7 +48,7 @@ line.cur{stroke:#1d1f24;pointer-events:none}
 .now{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:6px}
 .now div{border:1px solid var(--line);border-left-width:5px;border-radius:7px;padding:7px 10px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .now small{display:block;color:var(--muted);font-size:12px;font-weight:400}
-#people .seg button{min-height:36px;font-size:13px;padding:3px 12px}
+#people .seg button,#seats .seg button{min-height:36px;font-size:13px;padding:3px 12px}
 .yr b{font-size:17px;min-width:118px;font-variant-numeric:tabular-nums}
 .ptab{border-collapse:collapse;width:100%;max-width:760px;font-size:13.5px;font-variant-numeric:tabular-nums}
 .ptab th{font-weight:600;font-size:12px;color:var(--muted);text-align:right;padding:4px 6px}
@@ -79,17 +79,23 @@ line.cur{stroke:#1d1f24;pointer-events:none}
     <div class="legend" id="sleg"></div><svg id="schart" role="img" aria-label="Party of the state's governors, senators and House members over time"></svg>
     <div class="yr"><button id="sprev" aria-label="Previous year">◀</button><b id="syear"></b><button id="snext" aria-label="Next year">▶</button><input id="srange" type="range" min="1789" max="2027" aria-label="Year"></div>
     <div class="now" id="snow"></div><div class="read" id="sfact" style="margin-top:8px"></div></div>
+  <div class="card" id="seats"><h2>Senate seats vs. people</h2><div class="ds">Every state gets two senators whatever its size, so a party's share of the seats can differ from the share of people its senators represent. Drag across the chart or use the slider to pick a year.</div>
+    <span class="seg" id="vseg" role="group" aria-label="Party"><button data-k="D">Democrats</button><button data-k="R" class="on">Republicans</button></span>
+    <div class="legend" id="vleg"></div><svg id="vchart" role="img" aria-label="A party's share of Senate seats and of the people its senators represent, 1871 to 2027"></svg>
+    <div class="yr"><button id="vprev" aria-label="Previous year">◀</button><b id="vyear"></b><button id="vnext" aria-label="Next year">▶</button><input id="vrange" type="range" min="1871" max="2027" aria-label="Year"></div>
+    <div style="overflow-x:auto"><table class="ptab" id="vtab"></table></div><div class="read" id="vsay" style="margin-top:8px"></div><div class="read" id="vfact"></div></div>
   <div class="card"><h2>Senate</h2><div class="ds">Seats by party at the start of each Congress; the dashed line is half the chamber.</div><svg id="senate"></svg><div class="read" id="r1"></div></div>
   <div class="card"><h2>House of Representatives</h2><div class="ds">Seats by party at the start of each Congress.</div><svg id="house"></svg><div class="read" id="r2"></div></div>
   <div class="card"><h2>Supreme Court</h2><div class="ds">Sitting justices, colored by the party of the president who appointed them (George Washington had no party). Hover a year to see the Court then.</div><div class="legend"><span><i style="background:#8d8a83"></i>Washington (no party)</span><span><i style="background:#7a5c99"></i>Federalist</span><span><i style="background:#2b8a7e"></i>Democratic-Republican</span><span><i style="background:#2f6db5"></i>Democratic</span><span><i style="background:#d08a1e"></i>Whig</span><span><i style="background:#d03f3a"></i>Republican</span></div><svg id="court"></svg><div class="read" id="r3"></div><div class="court" id="bench"></div></div>
   <div class="card"><h2>Governors and state legislatures</h2><div class="ds"><span class="seg" id="stseg"><button data-k="gov" class="on">Governorships (1922–)</button><button data-k="leg">Legislatures (1938–)</button><button data-k="tri">Trifectas (1977–)</button></span></div><div class="legend" id="leg4"></div><svg id="states"></svg><div class="read" id="r4"></div></div>
   <div class="about"><b>Who represents Americans.</b> Each year is a snapshot on December 31 (2026: December 20). January 2027 is after the winners of the 2026 elections take office, with senators who weren't up kept as they are. Population is everyone the census counted in what are now the 50 states and D.C., including enslaved people, who had no vote, and people in territories; years between censuses are straight-line estimates, and 2025 on uses the 2024 estimate. Puerto Rico and the other island territories are not included. A state's people are divided equally among its House members, which is an estimate, and a rough one before the 1960s, when districts could differ widely in size. Independents count as "other" even when they sit with a party (Bernie Sanders, Angus King). "Other" also includes members whose party isn't recorded, common in the 1790s and 1820s, and the coalition that opposed the Democrats in 1855–57. In 1861–64 the governors of the 11 seceding states are shown as "seceded or vacant", as are governors installed by the army after the war; those states have no members of Congress from the war's end until they were readmitted. Sources: <a href="https://github.com/unitedstates/congress-legislators">congress-legislators</a> (public domain), Wikipedia's "List of governors" page for each state (CC BY-SA 4.0) and the population history in the <a href="https://zachzc3.github.io/state-migration/#history">U.S. State Atlas</a>.</div>
+  <div class="about"><b>Senate seats vs. people.</b> Each senator is counted as representing half of their state's people, including everyone who voted for someone else; this is not a count of votes. Shares leave out vacant seats, D.C. and the territories. Independents are counted with the party they sat with where the source says so (1971 on); others and third parties are left out of both sides. "Leading" means more seats at the end of the year, and with equal seats neither side leads, even if the vice president's vote gave one control. In 1953 Democrats ended the year one seat ahead, but Republicans still ran the Senate. Where the two shares of people are within about a point (1969, 1999, 2005 and 2006, for example), the population estimates could tip the result. The chart starts in 1871, once every seceded state was back in Congress. Populations between censuses are estimates. Sources as above.</div>
   <div class="about"><b>Your state through time.</b> Governors and senators are drawn from their actual dates in office; the slider shows who held office at the end of each year (January 2027 for the last one). House delegations are counted on December 31. Before 1935, when the source starts a senator's term at the first meeting of Congress rather than on March 4, the term is drawn from March 4, so a short real vacancy in the same months can be hidden. Some early dates are known only to the year. In January 2027 the seats of Amy Klobuchar (Minnesota) and Marsha Blackburn (Tennessee), who are leaving to become governors, are assumed to stay with their party until successors are named. Sources as above.</div>
   <div class="about">Sources (Wikipedia, CC BY-SA 4.0): "Party divisions of United States Congresses" (seats at the start of each Congress; where a Congress changed hands mid-term the starting figure is shown), "List of justices of the Supreme Court of the United States" and "Political party strength in U.S. states" (which draws on the Census Bureau's Statistical Abstract). The 120th Congress (2027–2029) and the 2027 state figures are the results of the November 2026 elections as listed there; two House races were still undecided. Justices' appointing parties come from the Presidents page. Legislatures: "split" means the two chambers are held by different parties (Nebraska's is nonpartisan). Trifecta: one party holds the governorship and both legislative chambers.</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261222a";
+const DV = "?v=20261222b";
 const PC = {"Pro-Administration": "#7a5c99", "Federalist": "#7a5c99", "Anti-Administration": "#2b8a7e", "Democratic-Republican": "#2b8a7e", "Jacksonian": "#2f6db5", "Democratic": "#2f6db5", "Democrats": "#2f6db5",
   "National Republican": "#d08a1e", "Anti-Jackson": "#d08a1e", "Whig": "#d08a1e", "Opposition": "#c0763a", "Republican": "#d03f3a", "Republicans": "#d03f3a", "National Union": "#9a6a3a", "None": "#8d8a83",
   "Other": "#b9b5ac", "Others": "#b9b5ac", "Vacant": "#e3e0d9", "Split": "#b9b5ac", "Independent": "#7b4fa6", "Coalition": "#b9b5ac"};
@@ -244,10 +250,49 @@ d3.json("data/power.json" + DV).then(async d => {
   };
   d3.select("#ssel").on("change", function () { st = this.value; try { localStorage.setItem("power-state", st); } catch (e) {} history.replaceState(null, "", "#state/" + st); drawState(); });
   d3.select("#srange").on("input", function () { spick(+this.value); }); d3.select("#sprev").on("click", () => spick(sy - 1)); d3.select("#snext").on("click", () => spick(sy + 1));
-  const all = () => { draw0(); drawPeople(); drawState(); stacked("senate", rowsOf("s"), 1789, 2029, "r1"); stacked("house", rowsOf("h"), 1789, 2029, "r2"); drawCourt(); drawStates(d3.select("#stseg button.on").attr("data-k")); };
+  // Senate seats against the people those senators represent
+  const VS = RP.filter(r => r.sv).map(r => { const n = d3.sum(Object.values(r.sv), v => v[0]), g = k => { const v = r.sv[k] || [0, 0]; return {n: v[0], s: 100 * v[0] / n, p: v[1]}; }, D = g("D"), R = g("R"), lead = D.n > R.n ? "D" : R.n > D.n ? "R" : ""; return {y: r.y, n, D, R, lead, odd: lead && r.sv[lead][1] < (lead === "D" ? R : D).p ? lead : ""}; });
+  const VN = {D: "Democrats", R: "Republicans"};
+  let vk = "R", vy = 2026, vx = null, vcur = null;
+  const vpick = y => {
+    vy = Math.max(1871, Math.min(2027, Math.round(y))); const r = VS[vy - 1871], when = vy === 2027 ? "January 2027" : vy === 2026 ? "December 2026" : vy;
+    if (vcur) vcur.attr("x1", vx(vy + 0.5)).attr("x2", vx(vy + 0.5));
+    d3.select("#vrange").property("value", vy); d3.select("#vyear").text(when);
+    const row = (lab, f) => `<tr><td>${lab}</td>${["D", "R"].map(k => `<td class="n">${f(r[k])}</td>`).join("")}</tr>`, gap = v => { const g = v.s - v.p; return Math.abs(g) < 0.05 ? "even" : `${g > 0 ? "+" : "−"}${Math.abs(g).toFixed(1)} points`; };
+    d3.select("#vtab").html(`<tr><th></th>${["D", "R"].map(k => `<th><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;background:${PK[k]}"></i>${VN[k]}</th>`).join("")}</tr>` +
+      row("Share of seats", v => `${v.s.toFixed(1)}%<small>${v.n} of ${r.n}</small>`) + row("Share of people represented", v => v.p.toFixed(1) + "%") + row("Seats compared with people", gap));
+    const o = r.lead === "D" ? "R" : "D";
+    d3.select("#vsay").html(!r.lead ? `The two sides had equal seats, and <b class="${r.D.p > r.R.p ? "D" : "R"}">${VN[r.D.p > r.R.p ? "D" : "R"]}</b> represented more people.` :
+      `<b class="${r.lead}">${VN[r.lead]}</b> had more seats and represented ${r.odd ? "<b>fewer</b>" : "more"} people than ${VN[o]}.`);
+  };
+  const drawSeats = () => {
+    const el = document.getElementById("seats"), cs = getComputedStyle(el), w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h = w < 500 ? 210 : 260, M = {l: 38, r: 6, t: 8}, sy0 = h + 40, H = sy0 + 16;
+    const x = vx = d3.scaleLinear().domain([1871, 2028]).range([M.l, w - M.r]), y = d3.scaleLinear().domain([0, 100]).range([h, M.t]), svg = d3.select("#vchart").attr("width", w).attr("height", H).html("");
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(v => v + "%"));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).ticks(w / 70).tickFormat(d3.format("d")));
+    svg.append("line").attr("class", "half").attr("x1", M.l).attr("x2", w - M.r).attr("y1", y(50)).attr("y2", y(50));
+    const P = [...VS, {...VS[VS.length - 1], y: 2028}], step = f => d3.line().curve(d3.curveStepAfter).x(d => x(d.y)).y(d => y(f(d[vk])))(P);
+    const band = more => VS.filter(d => (d[vk].s > d[vk].p) === more).map(d => `M${x(d.y).toFixed(2)},${y(d[vk].s).toFixed(2)}H${x(d.y + 1).toFixed(2)}V${y(d[vk].p).toFixed(2)}H${x(d.y).toFixed(2)}Z`).join("");
+    svg.append("path").attr("d", band(true)).attr("fill", PK[vk]).attr("opacity", 0.3); svg.append("path").attr("d", band(false)).attr("fill", "#b9b6ae").attr("opacity", 0.5);
+    svg.append("path").attr("d", step(d => d.s)).attr("fill", "none").attr("stroke", PK[vk]).attr("stroke-width", 2);
+    svg.append("path").attr("d", step(d => d.p)).attr("fill", "none").attr("stroke", "#1d1f24").attr("stroke-width", 1.5);
+    svg.append("text").attr("x", M.l).attr("y", sy0 - 5).text("Years the leading party represented fewer people");
+    svg.append("rect").attr("x", M.l).attr("y", sy0).attr("width", w - M.r - M.l).attr("height", 14).attr("fill", "#efede8");
+    for (const d of VS) if (d.odd) svg.append("rect").attr("x", x(d.y)).attr("y", sy0).attr("width", x(d.y + 1) - x(d.y) + 0.2).attr("height", 14).attr("fill", PK[d.odd]);
+    vcur = svg.append("line").attr("class", "cur").attr("y1", M.t).attr("y2", H).attr("stroke-width", 1.5);
+    const at = e => vpick(Math.floor(x.invert(d3.pointer(e)[0])));
+    svg.on("pointermove", e => { if (e.pointerType === "mouse" || e.buttons) at(e); }).on("pointerdown", at);
+    d3.select("#vleg").html(`<span><i style="background:${PK[vk]};height:3px;vertical-align:3px"></i>Share of seats</span><span><i style="background:#1d1f24;height:3px;vertical-align:3px"></i>Share of people represented</span><span><i style="background:${PK[vk]};opacity:.3"></i>More seats than people</span><span><i style="background:#b9b6ae;opacity:.5"></i>Fewer seats than people</span>`);
+    const past = VS.filter(d => d.y < 2027), c = k => past.filter(d => d.odd === k).length;
+    d3.select("#vfact").html(`At the end of ${c("D") + c("R")} of the ${past.length} years from 1871 to 2026, the leading party represented fewer people than the other: <b class="R">Republicans</b> in ${c("R")} and <b class="D">Democrats</b> in ${c("D")}.`);
+    vpick(vy);
+  };
+  d3.selectAll("#vseg button").on("click", function () { d3.selectAll("#vseg button").classed("on", false); d3.select(this).classed("on", true); vk = this.dataset.k; drawSeats(); });
+  d3.select("#vrange").on("input", function () { vpick(+this.value); }); d3.select("#vprev").on("click", () => vpick(vy - 1)); d3.select("#vnext").on("click", () => vpick(vy + 1));
+  const all = () => { draw0(); drawPeople(); drawState(); drawSeats(); stacked("senate", rowsOf("s"), 1789, 2029, "r1"); stacked("house", rowsOf("h"), 1789, 2029, "r2"); drawCourt(); drawStates(d3.select("#stseg button.on").attr("data-k")); };
   d3.selectAll("#stseg button").on("click", function () { d3.selectAll("#stseg button").classed("on", false); d3.select(this).classed("on", true); drawStates(this.dataset.k); });
   all();
-  const jump = () => { const m = location.hash.match(/^#(people|state)(?:\/([A-Z]{2}))?$/); if (!m) return; if (m[2] && SD[m[2]] && m[2] !== st) { st = m[2]; drawState(); } document.getElementById(m[1]).scrollIntoView(); };
+  const jump = () => { const m = location.hash.match(/^#(people|state|seats)(?:\/([A-Z]{2}))?$/); if (!m) return; if (m[2] && SD[m[2]] && m[2] !== st) { st = m[2]; drawState(); } document.getElementById(m[1]).scrollIntoView(); };
   jump(); addEventListener("hashchange", jump);
   let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(all, 150); });
 });

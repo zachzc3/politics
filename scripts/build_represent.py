@@ -143,13 +143,14 @@ def cparty(p, start):
     if p == "adams republican" or (p in ("federalist",) and y >= 1825): return "W"
     if p in ("republican", "ind. republican", "conservative republican", "progressive republican", "republican conservative") and y >= 1854: return "R"
     return "O"
-unk = collections.Counter()
+unk = collections.Counter(); CAUCUS = {}   # the side an independent senator sat with, where the source says (1971 on)
 for L in load(SRC, "legislators-historical.json") + load(SRC, "legislators-current.json"):
     nm = L["name"].get("official_full") or L["name"]["first"] + " " + L["name"]["last"]
     for t in L["terms"]:
         for a in t.get("party_affiliations") or [t]:
             c = cparty(a.get("party"), a["start"])
             if c == "O": unk[(a.get("party"), a["start"][:3] + "0s")] += 1
+            if c == "O" and t["type"] == "sen" and a.get("caucus"): CAUCUS[t["state"], a["start"], t["class"]] = a["caucus"][0]
             (SEN if t["type"] == "sen" else HOU)[t["state"]].append((a["start"], a["end"], c, nm, t.get("class") if t["type"] == "sen" else t.get("district"), a.get("party") or "no party recorded"))
 print("Congress terms counted as other:", unk.most_common(25))
 
@@ -297,6 +298,19 @@ for y, races in load(SITE, "data", "cong", "gov.json")["hist"].items():
         if let(wn[1]) != (t[2] if t[2] in "DR" else "O"): bad.append((y, r["s"], wn[0], wn[1], t[3], t[2]))
 print("Governor races 1914-2025:", tot, "winner's party differs from the holder a year later:", len(bad))
 for b in bad: print("  ", b)
+# Senate seats against people, by side: [seats, % of the people in states whose seats were filled, each senator given half
+# the state]. From 1871, when every seceded state was back; independents are counted with the side they sat with.
+def side(ab, y, codes):
+    when = "2026-12-20" if y >= 2026 else f"{y}-12-31"
+    ind = [CAUCUS.get((ab, t[0], t[4]), "O") for t in {t[4]: t for t in sorted(at(SEN[ab], when))}.values() if t[2] == "O"]
+    if codes.count("O") != len(ind): raise SystemExit(f"independents in {ab} {y}: {codes} {ind}")
+    return [c for c in codes if c != "O"] + ind
+for r in rows:
+    if r["y"] < 1871: continue
+    c, p = collections.Counter(), collections.Counter()
+    for ab, v in STATE[r["y"]].items():
+        for q in side(ab, r["y"], v[2]): c[q] += 1; p[q] += v[0] / 2
+    r["sv"] = {k: [c[k], round(100 * p[k] / sum(p.values()), 3)] for k in sorted(c)}
 json.dump({"rows": rows}, open(os.path.join(SITE, "data", "represent.json"), "w", encoding="utf-8"), separators=(",", ":"))
 if len(sys.argv) > 3: json.dump(STATE, open(sys.argv[3], "w"))
 

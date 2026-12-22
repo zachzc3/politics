@@ -68,7 +68,9 @@ Live page: https://zachzc3.github.io/politics/
   (`power.html#people`): the share of the population, 1790 to January 2027, with a governor, senators or a House member of
   each party. Snapshots are December 31 of each year; a state's people are divided equally among its House members (an
   estimate). **Your state through time** (`power.html#state/OH`): every governor, both Senate seats and the House
-  delegation of a state by party, with names and dates. Both built by `scripts/build_represent.py`.
+  delegation of a state by party, with names and dates. **Senate seats vs. people** (`power.html#seats`): each party's share of Senate seats against the
+  share of people its senators represent, 1871 on, with independents counted on the side they sat with. All built by
+  `scripts/build_represent.py`.
 - **Senate & House** (`congress.html`): every Senate and governor race since 1914 on a state map (regular and special
   elections, runoffs), by county with exact vote counts for nearly every race since 1914 (MEDSL precinct files for
   2018, 2022 and 2024 Senate and 2022 MA governor, Algara & Amlani's Harvard Dataverse county returns for 1914–2020

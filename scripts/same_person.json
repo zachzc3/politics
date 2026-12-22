@@ -1,5 +1,5 @@
 {
- "_about": "Reviewed by hand. 'same': an earlier spelling that is the same person as a 2026 candidate. Surname-only names carry the district they ran in. 'different': namesakes the name match would wrongly join; the rule applies only to the race label given.",
+ "_about": "Reviewed by hand. 'same': an earlier spelling that is the same person as a 2026 candidate. Surname-only names carry the district they ran in. 'different': namesakes the name match would wrongly join; the rule applies only to the race label given. 'eras': namesakes who ran in different years, mostly fathers and sons: races up to 'until' belong to the person in 'as'; 'later' is the name printed for the other one. 'long_gap': one person who really did run again after 20-30+ years, so the script's gap rule skips them.",
  "same": [
   {
    "from": "ST:AL:terrycina_sewell_",
@@ -650,6 +650,405 @@
    "race": "1990 NC-3 House",
    "name": "Don Davis",
    "to": "ST:NC:Don Davis 1992"
+  }
+ ],
+ "eras": [
+  {
+   "id": "ST:MD:Larry Hogan",
+   "until": 1982,
+   "as": "ST:MD:Larry Hogan~to1982",
+   "show": "Lawrence Hogan"
+  },
+  {
+   "id": "ST:NJ:Tom Kean",
+   "until": 1990,
+   "as": "ST:NJ:Tom Kean~to1990",
+   "show": "Thomas Kean",
+   "later": "Tom Kean Jr."
+  },
+  {
+   "id": "ST:NE:lee_terry_",
+   "until": 1980,
+   "as": "ST:NE:lee_terry_~to1980",
+   "show": "Lee Terry Sr."
+  },
+  {
+   "id": "ST:ND:george_sinner_",
+   "until": 1990,
+   "as": "ST:ND:george_sinner_~to1990",
+   "show": "George A. Sinner",
+   "later": "George B. Sinner"
+  },
+  {
+   "id": "ST:AR:winthrop_rockefeller_",
+   "until": 1980,
+   "as": "ST:AR:winthrop_rockefeller_~to1980",
+   "show": "Winthrop Rockefeller",
+   "later": "Winthrop Paul Rockefeller"
+  },
+  {
+   "id": "ST:SD:george_mickelson_",
+   "until": 1950,
+   "as": "ST:SD:george_mickelson_~to1950",
+   "show": "George T. Mickelson",
+   "later": "George S. Mickelson"
+  },
+  {
+   "id": "ST:AL:john_mcduffie_",
+   "until": 1892,
+   "as": "ST:AL:john_mcduffie_~to1892",
+   "show": "John V. McDuffie",
+   "later": "John McDuffie"
+  },
+  {
+   "id": "ST:IN:john_boehne_",
+   "until": 1915,
+   "as": "ST:IN:john_boehne_~to1915",
+   "show": "John W. Boehne Sr.",
+   "later": "John W. Boehne Jr."
+  },
+  {
+   "id": "ST:NC:charles_thomas_",
+   "until": 1880,
+   "as": "ST:NC:charles_thomas_~to1880",
+   "show": "Charles R. Thomas Sr.",
+   "later": "Charles R. Thomas Jr."
+  },
+  {
+   "id": "ST:OH:grant_mouser_",
+   "until": 1910,
+   "as": "ST:OH:grant_mouser_~to1910",
+   "show": "Grant E. Mouser Sr.",
+   "later": "Grant E. Mouser Jr."
+  },
+  {
+   "id": "ST:GA:charles_crisp_",
+   "until": 1894,
+   "as": "ST:GA:charles_crisp_~to1894",
+   "show": "Charles F. Crisp",
+   "later": "Charles R. Crisp"
+  },
+  {
+   "id": "ST:UT:Mike Lee",
+   "until": 1990,
+   "as": "ST:UT:Mike Lee~to1990",
+   "show": "Mike Lee"
+  },
+  {
+   "id": "ST:OH:james_ashley_",
+   "until": 1900,
+   "as": "ST:OH:james_ashley_~to1900",
+   "show": "James M. Ashley"
+  },
+  {
+   "id": "ST:IN:albert_beveridge_",
+   "until": 1930,
+   "as": "ST:IN:albert_beveridge_~to1930",
+   "show": "Albert J. Beveridge",
+   "later": "Albert J. Beveridge Jr."
+  },
+  {
+   "id": "ST:CA:bill_jones_",
+   "until": 1980,
+   "as": "ST:CA:bill_jones_~to1980",
+   "show": "Bill Jones"
+  },
+  {
+   "id": "ST:CO:alva_adams_",
+   "until": 1902,
+   "as": "ST:CO:alva_adams_~to1902",
+   "show": "Alva Adams"
+  },
+  {
+   "id": "ST:CO:alva_adams_",
+   "until": 1940,
+   "as": "ST:CO:alva_adams_~to1940",
+   "show": "Alva B. Adams",
+   "later": "Alva B. Adams Jr."
+  },
+  {
+   "id": "ST:GA:roscoe_pickett_",
+   "until": 1950,
+   "as": "ST:GA:roscoe_pickett_~to1950",
+   "show": "Roscoe Pickett Sr.",
+   "later": "Roscoe Pickett Jr."
+  },
+  {
+   "id": "ST:TX:joseph_bailey_",
+   "until": 1900,
+   "as": "ST:TX:joseph_bailey_~to1900",
+   "show": "Joseph W. Bailey Sr.",
+   "later": "Joseph W. Bailey Jr."
+  },
+  {
+   "id": "ST:PA:john_cadwalader_",
+   "until": 1860,
+   "as": "ST:PA:john_cadwalader_~to1860",
+   "show": "John Cadwalader"
+  },
+  {
+   "id": "ST:IL:owen_lovejoy_",
+   "until": 1870,
+   "as": "ST:IL:owen_lovejoy_~to1870",
+   "show": "Owen Lovejoy",
+   "later": "Owen G. Lovejoy"
+  },
+  {
+   "id": "ST:CT:john_smith_",
+   "until": 1820,
+   "as": "ST:CT:john_smith_~to1820",
+   "show": "John Cotton Smith"
+  },
+  {
+   "id": "ST:VA:george_wise_",
+   "until": 1900,
+   "as": "ST:VA:george_wise_~to1900",
+   "show": "George D. Wise",
+   "later": "George N. Wise"
+  },
+  {
+   "id": "ST:MI:james_mclaughlin_",
+   "until": 1940,
+   "as": "ST:MI:james_mclaughlin_~to1940",
+   "show": "James C. McLaughlin",
+   "later": "James H. McLaughlin"
+  },
+  {
+   "id": "ST:NC:william_kitchin_",
+   "until": 1890,
+   "as": "ST:NC:william_kitchin_~to1890",
+   "show": "William H. Kitchin",
+   "later": "William W. Kitchin"
+  },
+  {
+   "id": "ST:CA:william_thomas_",
+   "until": 1970,
+   "as": "ST:CA:william_thomas_~to1970",
+   "show": "William R. Thomas",
+   "later": "William M. Thomas"
+  },
+  {
+   "id": "ST:NH:john_sununu_",
+   "until": 1990,
+   "as": "ST:NH:john_sununu_~to1990",
+   "show": "John H. Sununu",
+   "later": "John E. Sununu"
+  },
+  {
+   "id": "ST:NC:charles_jonas_",
+   "until": 1945,
+   "as": "ST:NC:charles_jonas_~to1945",
+   "show": "Charles A. Jonas",
+   "later": "Charles Raper Jonas"
+  },
+  {
+   "id": "ST:IA:clyde_herring_",
+   "until": 1945,
+   "as": "ST:IA:clyde_herring_~to1945",
+   "show": "Clyde L. Herring",
+   "later": "Clyde E. Herring"
+  },
+  {
+   "id": "ST:NY:charles_knapp_",
+   "until": 1895,
+   "as": "ST:NY:charles_knapp_~to1895",
+   "show": "Charles J. Knapp",
+   "later": "Charles L. Knapp"
+  },
+  {
+   "id": "ST:MO:william_stone_",
+   "until": 1880,
+   "as": "ST:MO:william_stone_~to1880",
+   "show": "William H. Stone",
+   "later": "William J. Stone"
+  },
+  {
+   "id": "ST:MA:james_burns_",
+   "until": 1950,
+   "as": "ST:MA:james_burns_~to1950",
+   "show": "James D. Burns",
+   "later": "James MacGregor Burns"
+  },
+  {
+   "id": "ST:IL:edward_king_",
+   "until": 1900,
+   "as": "ST:IL:edward_king_~to1900",
+   "show": "Edward G. King",
+   "later": "Edward J. King"
+  },
+  {
+   "id": "ST:TN:Howard Baker",
+   "until": 1963,
+   "as": "ST:TN:Howard Baker~to1963",
+   "show": "Howard Baker Sr.",
+   "later": "Howard Baker"
+  },
+  {
+   "id": "ST:MA:levi_lincoln_",
+   "until": 1815,
+   "as": "ST:MA:levi_lincoln_~to1815",
+   "show": "Levi Lincoln Sr.",
+   "later": "Levi Lincoln Jr."
+  },
+  {
+   "id": "ST:PA:andrew_stewart_",
+   "until": 1870,
+   "as": "ST:PA:andrew_stewart_~to1870",
+   "show": "Andrew Stewart",
+   "later": "Andrew Stewart"
+  },
+  {
+   "id": "ST:SC:william_butler_",
+   "until": 1820,
+   "as": "ST:SC:william_butler_~to1820",
+   "show": "William Butler Sr.",
+   "later": "William Butler Jr."
+  },
+  {
+   "id": "ST:NY:john_taylor_",
+   "until": 1794,
+   "as": "ST:NY:john_taylor_~to1794",
+   "show": "John Taylor"
+  }
+ ],
+ "long_gap": [
+  {
+   "id": "ST:LA:Edwin Edwards"
+  },
+  {
+   "id": "ST:MD:robin_ficker_"
+  },
+  {
+   "id": "ST:MN:harold_stassen_"
+  },
+  {
+   "id": "ST:NY:robert_zimmerman_"
+  },
+  {
+   "id": "ST:MI:thomas_weadock_"
+  },
+  {
+   "id": "ST:CO:thomas_patterson_"
+  },
+  {
+   "id": "ST:KS:scott_morgan_"
+  },
+  {
+   "id": "ST:NJ:robert_shapiro_"
+  },
+  {
+   "id": "ST:NV:joel_hansen_"
+  },
+  {
+   "id": "ST:NY:david_mcreynolds_"
+  },
+  {
+   "id": "ST:NY:herbert_ryan_"
+  },
+  {
+   "id": "ST:VA:howard_carwile_"
+  },
+  {
+   "id": "ST:SC:i_leevy_"
+  },
+  {
+   "id": "ST:HI:john_carroll_"
+  },
+  {
+   "id": "ST:IL:frank_regan_"
+  },
+  {
+   "id": "ST:MN:richard_nolan_"
+  },
+  {
+   "id": "ST:NE:w_andrews_"
+  },
+  {
+   "id": "ST:NY:daniel_sickles_"
+  },
+  {
+   "id": "ST:NY:joseph_schlossberg_"
+  },
+  {
+   "id": "ST:FL:george_sheldon_"
+  },
+  {
+   "id": "ST:IL:babette_peyton_"
+  },
+  {
+   "id": "ST:IL:chad_koppie_"
+  },
+  {
+   "id": "ST:LA:cleo_fields_"
+  },
+  {
+   "id": "ST:MA:john_adams_"
+  },
+  {
+   "id": "ST:MN:knute_nelson_"
+  },
+  {
+   "id": "ST:NY:richard_mccormick_"
+  },
+  {
+   "id": "ST:OH:jeremiah_morrow_"
+  },
+  {
+   "id": "ST:OR:a_lafferty_"
+  },
+  {
+   "id": "ST:PA:charles_eckert_"
+  },
+  {
+   "id": "ST:PA:galusha_grow_"
+  },
+  {
+   "id": "ST:VT:william_dillingham_"
+  },
+  {
+   "id": "ST:AL:edmund_dryer_"
+  },
+  {
+   "id": "ST:CA:thomas_shannon_"
+  },
+  {
+   "id": "ST:CO:charles_thomas_"
+  },
+  {
+   "id": "ST:IN:evans_woollen_"
+  },
+  {
+   "id": "ST:MA:samuel_hoar_"
+  },
+  {
+   "id": "ST:MD:robert_mclane_"
+  },
+  {
+   "id": "ST:NC:willis_briggs_"
+  },
+  {
+   "id": "ST:NJ:charles_ely_"
+  },
+  {
+   "id": "ST:NY:gerrit_smith_"
+  },
+  {
+   "id": "ST:OH:jacob_coxey_"
+  },
+  {
+   "id": "ST:WI:edwin_kerswill_"
+  },
+  {
+   "id": "ST:WI:peter_barca_"
+  },
+  {
+   "id": "ST:OR:james_slater_"
+  },
+  {
+   "id": "ST:VT:ahiman_miner_"
+  },
+  {
+   "id": "ST:CT:elisha_ellis_"
   }
  ]
 }

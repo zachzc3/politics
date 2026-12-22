@@ -120,7 +120,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261221b";
+const DV = "?v=20261221c";
 const fmt = d3.format(","), fmtS = x => x >= 1e6 ? (x / 1e6).toFixed(x >= 10e6 ? 1 : 2).replace(/\.0+$/, "") + "M" : x >= 1e3 ? Math.round(x / 1e3) + "k" : String(x);
 const pct = d3.format(".1%"), pct2 = d3.format(".2%"), pct4 = x => (x * 100).toFixed(x < 0.001 ? 4 : x < 0.01 ? 3 : 2) + "%";
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -364,7 +364,7 @@ const psSugg = document.getElementById("polSugg");
 let psList = null;
 psInput.addEventListener("focus", () => {
   loadPol().then(d => {
-    if (!psList) psList = Object.entries(d).map(([pid, v]) => ({pid, n: v.n, nl: v.n.toLowerCase(), p: v.p, st: v.st, pv: v.pv, l: v.l})).sort((a, b) => b.pv - a.pv);
+    if (!psList) psList = Object.entries(d).map(([pid, v]) => ({pid, n: v.n, nl: v.n.toLowerCase(), p: v.p, st: v.st, pv: v.pv, l: v.l, yr: v.g[0][0] === v.g[v.g.length - 1][0] ? `${v.g[0][0]}` : `${v.g[0][0]}–${v.g[v.g.length - 1][0]}`})).sort((a, b) => b.pv - a.pv);
   });
 });
 psInput.addEventListener("input", () => {
@@ -372,7 +372,7 @@ psInput.addEventListener("input", () => {
   if (!q || !psList) { psSugg.classList.remove("open"); return; }
   const hits = psList.filter(x => x.nl.includes(q)).slice(0, 14);
   if (!hits.length) { psSugg.classList.remove("open"); return; }
-  psSugg.innerHTML = hits.map(x => `<button data-pid="${esc(x.pid)}"><span><span class="chip" style="background:${col(x.p)}"></span><b>${esc(x.n)}</b> (${esc(x.p)}, ${esc(x.st)})<small>${esc(x.l)}</small></span><span style="font-variant-numeric:tabular-nums;color:var(--muted)">${fmt(x.pv)}</span></button>`).join("");
+  psSugg.innerHTML = hits.map(x => `<button data-pid="${esc(x.pid)}"><span><span class="chip" style="background:${col(x.p)}"></span><b>${esc(x.n)}</b> (${esc(x.p)}, ${esc(x.st)})<small>${x.yr} · ${esc(x.l)}</small></span><span style="font-variant-numeric:tabular-nums;color:var(--muted)">${fmt(x.pv)}</span></button>`).join("");
   psSugg.classList.add("open");
 });
 psSugg.addEventListener("click", e => {
@@ -662,7 +662,7 @@ function renderAll(A) {
     drawSW();
   });
 
-  main.append("div").attr("class", "about").html(`Sources &amp; method: combines this site's presidential data (1788–2024), U.S. Senate data (1914–2026), governor data (1914–2026), exact-vote U.S. House data (1788–1824 MEAE, 1840–1974 Tamas / Clerk of the House &amp; Dubin, 1976–2024 MEDSL &amp; FEC, 2026 Wikipedia), and statewide executive general-election returns parsed from Wikipedia's U.S. state constitutional officer archives (Attorney General, Secretary of State, Lieutenant Governor, State Treasurer, Auditor/Comptroller, and Commissioners). Candidates who ran across multiple offices are linked by normalized name and state/era disambiguation. Where an election went to a runoff, only the final round counts toward lifetime vote totals. The 2026 results are as Wikipedia listed them in December 2026. 216 House races since 1976 are known here only as percentages (many were uncontested), so they are left out of careers and vote totals.`);
+  main.append("div").attr("class", "about").html(`Sources &amp; method: combines this site's presidential data (1788–2024), U.S. Senate data (1914–2026), governor data (1914–2026), exact-vote U.S. House data (1788–1824 MEAE, 1840–1974 Tamas / Clerk of the House &amp; Dubin, 1976–2024 MEDSL &amp; FEC, 2026 Wikipedia), and statewide executive general-election returns parsed from Wikipedia's U.S. state constitutional officer archives (Attorney General, Secretary of State, Lieutenant Governor, State Treasurer, Auditor/Comptroller, and Commissioners). Candidates who ran across multiple offices are matched by name and state. The same name with 30 or more years between races (20 or more if the middle initials differ) counts as two people, unless a check by hand found one person who came back. That is a judgment call: some namesakes who ran closer together may still be joined, and a few long comebacks may be split. Where an election went to a runoff, only the final round counts toward lifetime vote totals. The 2026 results are as Wikipedia listed them in December 2026. 216 House races since 1976 are known here only as percentages (many were uncontested), so they are left out of careers and vote totals.`);
 }
 
 async function drawMode() {

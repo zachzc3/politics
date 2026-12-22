@@ -839,7 +839,7 @@ def canonicalize_person(raw_name, state_po, year, office, party):
         return f"ST:{state_po}:{s}", s
 
     # Explicit Presidential aliases
-    if s in PRES_ALIAS:
+    if s in PRES_ALIAS and not (toks[0] == "adlai" and year <= 1900):
         can = PRES_ALIAS[s]
         return f"NAT:{can}", can
 
@@ -847,7 +847,7 @@ def canonicalize_person(raw_name, state_po, year, office, party):
     if toks[0] == "john" and toks[-1] == "kennedy":
         if state_po == "LA":
             return "ST:LA:John Kennedy", "John Kennedy (LA)"
-        if state_po in ("MA", "US") or year <= 1962:
+        if office == "P" or (state_po == "MA" and 1946 <= year <= 1962):
             return "NAT:John F. Kennedy", "John F. Kennedy"
 
     # John Adams vs John Quincy Adams
@@ -856,14 +856,19 @@ def canonicalize_person(raw_name, state_po, year, office, party):
     if toks == ["john", "adams"] and (office == "P" or year < 1830):
         return "NAT:John Adams", "John Adams"
 
-    # Robert M. La Follette Sr. (<=1924) vs Jr. (>=1925)
-    if "follette" in toks[-1] or (len(toks) >= 2 and toks[-2] == "la" and toks[-1] == "follette"):
-        if "jr" in toks or year >= 1925:
-            return "ST:WI:Robert M. La Follette Jr.", "Robert M. La Follette Jr."
-        return "NAT:Robert M. La Follette", "Robert M. La Follette"
+    # The La Follettes: Robert Sr. (<=1924) and Jr. (>=1925) of Wisconsin; Philip, Bronson, Doug and others go by their own names
+    fam = [x for x in toks if x not in ("jr", "sr")]
+    if fam[-1] == "lafollette" or fam[-2:] == ["la", "follette"]:
+        if fam[0] == "robert" and state_po in ("WI", "US"):
+            if "jr" in toks or year >= 1925:
+                return "ST:WI:Robert M. La Follette Jr.", "Robert M. La Follette Jr."
+            return "NAT:Robert M. La Follette", "Robert M. La Follette"
+        return f"ST:{state_po}:{fam[0]}_lafollette_", s
 
     # Al Gore Sr. (<=1970) vs Al Gore Jr. (>=1976)
     if toks[0] in ("al", "albert") and "gore" in toks:
+        if state_po not in ("TN", "US"):
+            return f"ST:{state_po}:albert_gore_", s
         if "sr" in toks or year <= 1972:
             return "ST:TN:Albert Gore Sr.", "Albert Gore Sr."
         return "NAT:Al Gore", "Al Gore"
@@ -892,11 +897,25 @@ def canonicalize_person(raw_name, state_po, year, office, party):
             return "ST:GA:Richard Russell Sr.", "Richard Russell Sr."
         return "ST:GA:Richard Russell Jr.", "Richard Russell Jr."
 
-    # Adlai Stevenson II (Pres/IL Gov <=1956) vs Adlai Stevenson III (IL Sen/Gov >=1970)
+    # Adlai Stevenson I (IL House <=1882), II (Pres/IL Gov <=1956) and III (IL Sen/Gov >=1970)
     if toks[0] == "adlai" and "stevenson" in toks:
+        if year <= 1900:
+            return "ST:IL:Adlai Stevenson I", "Adlai Stevenson I"
         if "iii" in toks or year >= 1968:
             return "ST:IL:Adlai Stevenson III", "Adlai Stevenson III"
         return "NAT:Adlai Stevenson II", "Adlai Stevenson II"
+
+    # Fathers, sons and grandsons whose names map to one national figure
+    if state_po == "NY" and toks[0] == "theodore" and "roosevelt" in toks and year >= 1920:
+        return "ST:NY:Theodore Roosevelt Jr.", "Theodore Roosevelt Jr."
+    if state_po == "MA" and toks[0] == "henry" and "lodge" in toks and year <= 1924:
+        return "ST:MA:Henry Cabot Lodge", "Henry Cabot Lodge"
+    if state_po == "MN" and toks[0] == "hubert" and "humphrey" in toks and year >= 1980:
+        if "iv" in toks:
+            return "ST:MN:Hubert H. Humphrey IV", "Hubert H. Humphrey IV"
+        return "ST:MN:skip_humphrey_", "Hubert \"Skip\" Humphrey III"
+    if state_po == "AL" and toks[0] == "george" and "wallace" in toks and year >= 1990:
+        return "ST:AL:George Wallace Jr.", "George Wallace Jr."
 
     # Robert A. Taft (<=1952) vs Robert Taft Jr. (1964-1976) vs Bob Taft (OH Gov 1998-2002)
     if state_po == "OH" and toks[0] in ("robert", "bob") and "taft" in toks:
@@ -983,7 +1002,7 @@ def canonicalize_person(raw_name, state_po, year, office, party):
         nat_name = MULTI_NAT[(first, last)]
         # Guard against unrelated namesakes in wrong state/era
         ok_nat = True
-        if nat_name == "Charles Evans Hughes" and office != "P" and (state_po != "NY" or year > 1920):
+        if nat_name == "Charles Evans Hughes" and office != "P" and (state_po != "NY" or year < 1900 or year > 1920):
             ok_nat = False
         if nat_name == "Jimmy Carter" and office != "P" and (state_po != "GA" or year < 1966 or year > 1982):
             ok_nat = False
@@ -991,7 +1010,7 @@ def canonicalize_person(raw_name, state_po, year, office, party):
             ok_nat = False
         if nat_name == "John Edwards" and office != "P" and (state_po != "NC" or year < 1996 or year > 2008):
             ok_nat = False
-        if nat_name == "John B. Anderson" and office != "P" and (state_po != "IL" or year > 1982):
+        if nat_name == "John B. Anderson" and office != "P" and (state_po != "IL" or year > 1982 or "t" in toks):
             ok_nat = False
         if nat_name == "Michael Dukakis" and office != "P" and state_po != "MA":
             ok_nat = False
@@ -1104,23 +1123,29 @@ def canonicalize_person(raw_name, state_po, year, office, party):
     if state_po == "IL" and first == "richard" and last == "yates":
         return ("ST:IL:Richard Yates Sr.", "Richard Yates Sr.") if year <= 1870 else ("ST:IL:Richard Yates Jr.", "Richard Yates Jr.")
     if state_po == "MA" and first == "leverett" and last == "saltonstall":
+        if 1861 <= year <= 1900:
+            return "ST:MA:leverett_saltonstall_", "Leverett Saltonstall"
         return ("ST:MA:Leverett Saltonstall I", "Leverett Saltonstall I") if year <= 1860 else ("ST:MA:Leverett Saltonstall", "Leverett Saltonstall")
     if state_po == "CA" and first == "george" and last == "miller":
         return ("ST:CA:George P. Miller", "George P. Miller") if year <= 1972 else ("ST:CA:George Miller", "George Miller")
     if state_po == "NC" and first == "walter" and last == "jones":
         return ("ST:NC:Walter B. Jones Sr.", "Walter B. Jones Sr.") if year <= 1992 else ("ST:NC:Walter B. Jones Jr.", "Walter B. Jones Jr.")
     if state_po == "NY" and first == "hamilton" and last == "fish":
+        if year <= 1850:
+            return "ST:NY:Hamilton Fish", "Hamilton Fish"
+        if year <= 1910:
+            return "ST:NY:Hamilton Fish II", "Hamilton Fish II"
         return ("ST:NY:Hamilton Fish III", "Hamilton Fish III") if year <= 1950 else ("ST:NY:Hamilton Fish IV", "Hamilton Fish IV")
     if state_po == "IL" and first == "william" and last == "springer":
         return ("ST:IL:William M. Springer", "William M. Springer") if year <= 1900 else ("ST:IL:William L. Springer", "William L. Springer")
     if state_po == "MS" and first == "john" and last == "williams":
         return ("ST:MS:John Sharp Williams", "John Sharp Williams") if year <= 1930 else ("ST:MS:John Bell Williams", "John Bell Williams")
+    if state_po == "NY" and first == "james" and last == "wadsworth" and year <= 1864:
+        return "ST:NY:James S. Wadsworth", "James S. Wadsworth"
     if state_po == "NY" and first == "james" and last == "wadsworth":
         return ("ST:NY:James W. Wadsworth Sr.", "James W. Wadsworth Sr.") if year <= 1908 else ("ST:NY:James W. Wadsworth Jr.", "James W. Wadsworth Jr.")
     if state_po == "TX" and first == "martin" and last == "dies":
         return ("ST:TX:Martin Dies Sr.", "Martin Dies Sr.") if year <= 1920 else ("ST:TX:Martin Dies Jr.", "Martin Dies Jr.")
-    if state_po == "IL" and first == "adlai" and last == "stevenson" and year <= 1900:
-        return ("ST:IL:Adlai Stevenson I", "Adlai Stevenson I")
 
     # Presidential candidate without multi-state override
     if office == "P":
@@ -1157,6 +1182,14 @@ SHOW = _sp["show"]   # name to print for each joined person
 DIFFERENT = collections.defaultdict(list)
 for _r in _sp["different"]:
     DIFFERENT[_r["race"]].append(_r)
+ERAS = collections.defaultdict(list)   # namesakes in different eras: races up to "until" belong to "as"
+for _r in sorted(_sp["eras"], key=lambda r: r["until"]):
+    ERAS[_r["id"]].append(_r)
+    SHOW[_r["as"]] = _r["show"]
+    if "later" in _r:
+        SHOW[_r["id"]] = _r["later"]
+LONG_GAP = {r["id"] for r in _sp["long_gap"]}   # one person who really did come back after 20-30+ years
+RAW_NAME = {}   # (pid, race) -> the name as the source prints it
 
 def person_for(raw_name, state_po, year, office, party, race_label):
     """canonicalize_person, plus the hand-reviewed joins and splits."""
@@ -1166,10 +1199,20 @@ def person_for(raw_name, state_po, year, office, party, race_label):
             return r["to"], r.get("show", disp)
     for r in SAME.get(pid, ()):
         if year >= r.get("since", 0) and ("district" not in r or f" {r['district']} " in race_label):
-            return r["to"], SHOW.get(r["to"], disp)
+            pid, disp = r["to"], SHOW.get(r["to"], disp)
+            break
+    for r in ERAS.get(pid, ()):
+        if year <= r["until"]:
+            pid, disp = r["as"], r["show"]
+            break
+    RAW_NAME[(pid, race_label)] = raw_name
     return pid, disp
 
-def add_entry(pid, disp, party, votes, total, won, year, office, state_po, race_label, is_unopp=False, is_pres_state=False, opp=""):
+entries = []   # every add_entry call, held until split_eras() has seen all of a name's races
+def add_entry(*a, **k):
+    entries.append((a, k))
+
+def record_entry(pid, disp, party, votes, total, won, year, office, state_po, race_label, is_unopp=False, is_pres_state=False, opp=""):
     if not pid or votes <= 0:
         return
     # Per-state vote credit
@@ -1450,6 +1493,62 @@ if os.path.exists(sw_path):
             })
         sw_count += 1
 print(f"Loaded {sw_count:,} statewide executive races into build_records_all.py")
+
+
+# ---------------- Split namesakes by gap, then record every race ----------------
+MAX_GAP = 30       # this many years between races means two people...
+MAX_GAP_MID = 20   # ...or this many, when the middle initials also disagree
+
+def middles(name):
+    n = re.sub(r"\([^)]*\)|\"[^\"]*\"", " ", str(name)).replace("'", "")
+    n = unicodedata.normalize("NFKD", n).encode("ascii", "ignore").decode().lower()
+    ts = [x for x in re.sub(r"[^a-z ]", " ", n).split() if x not in ("jr", "sr", "ii", "iii", "iv")]
+    return {x[0] for x in ts[1:-1]}
+
+def split_eras():
+    """{(pid, year): new pid} for state-scoped names whose races are too far apart to be one person.
+    The stretch with the most votes keeps the plain id; the others get '~<first year>'."""
+    runs = collections.defaultdict(list)
+    for a, k in entries:
+        if a[0] and a[3] > 0 and a[7] != "P" and not a[0].startswith("NAT:"):
+            runs[a[0]].append((a[6], a[3], RAW_NAME.get((a[0], a[9]), a[1])))
+    out = {}
+    for pid, rs in runs.items():
+        if pid in LONG_GAP:
+            continue
+        rs.sort(key=lambda r: r[0])
+        eras = [[rs[0]]]
+        for i in range(1, len(rs)):
+            y0, y1 = rs[i - 1][0], rs[i][0]
+            cut = y1 - y0 >= MAX_GAP
+            if not cut and y1 - y0 >= MAX_GAP_MID:
+                m0 = set().union(*(middles(r[2]) for r in rs[:i] if y0 - r[0] <= 10))
+                m1 = set().union(*(middles(r[2]) for r in rs[i:] if r[0] - y1 <= 10))
+                cut = bool(m0 and m1 and not m0 & m1)
+            if cut:
+                eras.append([])
+            eras[-1].append(rs[i])
+        if len(eras) > 1:
+            main = max(eras, key=lambda e: sum(r[1] for r in e))
+            for e in eras:
+                if e is not main:
+                    for r in e:
+                        out[(pid, r[0])] = f"{pid}~{e[0][0]}"
+    return out
+
+ERA_OF = split_eras()
+for a, k in entries:
+    npid = ERA_OF.get((a[0], a[6]))
+    if npid and a[7] != "P":
+        if " " in a[0].split(":", 2)[2]:   # a famous person's name was put on this namesake: go back to the source's
+            a = (a[0], re.sub(r"\s*[#*]+\s*", " ", str(RAW_NAME.get((a[0], a[9]), a[1]))).strip()) + a[2:]
+        a = (npid,) + a[1:]
+    record_entry(*a, **k)
+for x in closest_races:
+    if x["o"] != "P":
+        for f in ("wpid", "rpid"):
+            x[f] = ERA_OF.get((x[f], x["y"]), x[f])
+print(f"Split {len({p.split('~')[0] for p in ERA_OF.values()}):,} shared names into separate people by era")
 
 
 # ---------------- Build Final Compact Output ----------------

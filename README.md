@@ -57,8 +57,11 @@ Live page: https://zachzc3.github.io/politics/
   statewide offices such as attorney general (to 2026): lifetime votes,
   lifetime vote share, most career wins, closest elections by %, biggest single-election totals, and the most popular
   person by total votes cast in every state (with and without President). Built by `scripts/build_records.py` and
-  `scripts/build_records_all.py` from the site's own data. Candidates are matched by name and state;
-  `scripts/same_person.json` holds the hand-reviewed joins (one person, two spellings) and splits (namesakes).
+  `scripts/build_records_all.py` from the site's own data. Candidates are matched by name and state.
+  The same name with 30 or more years between races (20 or more if the middle initials differ) is split into separate
+  people. `scripts/same_person.json` holds the hand-reviewed joins (`same`), one-race splits (`different`), fathers, sons and
+  other namesakes closer together (`eras`), and people who really did run again after a long gap (`long_gap`). Namesakes with
+  smaller gaps that nobody has reviewed can still be joined.
 - **Congress, Court & Governors** (`power.html`): party control of the presidency, Senate and House for every Congress
   since 1789, the Supreme Court by the appointing president's party, and governorships, legislatures and trifectas.
   Built by `scripts/build_power.py` from Wikipedia tables (CC BY-SA 4.0).

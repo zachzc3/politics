@@ -421,10 +421,12 @@ def load_pres():
     return res
 
 
-def load_office(kind):
+def load_office(kind, max_year=2024):
     res = {}
     for p in sorted(glob.glob(os.path.join(SITE, "data", "cong", f"{kind}[12]*.json"))):
         y = int(re.search(r"(\d{4})\.json$", p).group(1))
+        if y > max_year:    # after the last presidential election: scripts/add_shifts_2026.py
+            continue
         for i, r in enumerate(json.load(open(p, encoding="utf8"))["races"]):
             parts = [c[1] for c in r["c"]]
             if "D" not in parts or "R" not in parts:

@@ -27,6 +27,7 @@ import pandas as pd
 warnings.simplefilter("ignore")
 RAW, SITE, OUT = sys.argv[1:4]
 YEARS = [1906, 1916, 1926, 1936, 1952, 1971, 1980, 1990, 2000, 2010, 2020]
+YEARS = [y for y in YEARS if os.path.exists(os.path.join(RAW, f"{y}.dta"))]    # 2000 and 2020 are enough for add_shifts_2026.py
 G = ["catholic", "jewish", "lds", "lutheran", "baptist", "methodist", "oldline", "pente", "orthodox", "muslim", "nocong"]
 BLACK = r"black baptist|african|colored|negro|national baptist|progressive national|lott carey|zion|union american|black protestant|church of god in christ\b"
 FAMILY = r"^\s*(evangelical protestant|mainline protestant|black protestant|catholic|orthodox|other|all denominations|total)\b"
@@ -180,16 +181,22 @@ for y in YEARS:
 # 1906-1926 counted only Jewish heads of families: keep each county's share of the nation's Jews, scaled to the
 # American Jewish Year Book estimates of the Jewish share of the population (1907 2.0%, 1917 3.3%, 1927 3.6%)
 for y, sh in ((1906, 0.020), (1916, 0.033), (1926, 0.036)):
+    if y not in res:
+        continue
     tj = sum(v[2] for v in res[y].values()); tp = sum(v[0] for v in res[y].values())
     for v in res[y].values():
         v[2] = round(v[2] / tj * sh * tp) if tj else 0
 # 2010 and 2020 count only synagogue adherents (about a third of Jews): carry the 2000 Jewish Estimate shares forward
 for y in (2010, 2020):
+    if y not in res:
+        continue
     for f, v in res[y].items():
         b = res[2000].get(f)
         v[2] = round(b[2] / b[0] * v[0]) if b and b[0] else v[2]
 # Jewish counts missing 1971-1990: carry each county's 1952 and 2000 shares across
 for y in (1971, 1980, 1990):
+    if y not in res:
+        continue
     w = (y - 1952) / (2000 - 1952)
     for f, v in res[y].items():
         a, b = res[1952].get(f), res[2000].get(f)

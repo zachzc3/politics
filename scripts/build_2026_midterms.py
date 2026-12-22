@@ -254,6 +254,9 @@ for kind, pre, stem in (("s", "sen_", "senate"), ("g", "gov_", "gov")):
             fd = feed(kind, st, r)
             if fd:
                 county.append({"s": st, "sp": r["sp"], "ro": 0, "c": [y[:2] for y in c], "cty": fd[0], "p": fd[1]})
+    want = 35 if kind == "s" else 36      # seats up in 2026; a page that was never downloaded leaves no other trace
+    if len(races) != want:
+        problems.append("%s: %d races, %d expected" % (stem, len(races), want))
     print(stem, len(races), "races", collections.Counter(r["c"][0][1] for r in races))
     print("  counties:", len(county), [(r["s"], r.get("p", "wiki")) for r in county])
     p = os.path.join(OUT, stem + ".json")

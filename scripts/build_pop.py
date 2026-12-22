@@ -31,8 +31,9 @@ def parse(tb):
         if not m: continue
         vals = []
         for c in cells[1:]:
+            # footnotes go first: they hold pipes and figures of their own (Oklahoma's 1890 and 1900 cells list both territories)
+            c = re.sub(r"\{\{(?:[^{}]|\{\{[^{}]*\}\})*\}\}|<ref.*?(?:/>|</ref>)|<.*?>", "", c)
             v = c.split("|")[-1].strip()
-            v = re.sub(r"\{\{.*?\}\}|<.*?>", "", v)
             d = re.sub(r"[^\d]", "", v)
             vals.append(int(d) if d else None)
         if len(vals) > len(years): vals = vals[len(vals) - len(years):]   # drop the "Admitted" column
@@ -47,6 +48,7 @@ for tb in tl[:5]:
     ys, rows = parse(tb)
     if tb is tl[1]: continue
     for n, d in rows.items():
+        if n == "United States": continue
         for y, v in d.items():
             if v is None: continue
             if y <= 1860:

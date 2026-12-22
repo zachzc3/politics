@@ -3,7 +3,7 @@
 Usage: python -I -X utf8 scripts/build_represent.py <folder> <site>
   <folder>  legislators-historical.json, legislators-current.json   unitedstates.github.io/congress-legislators (CC0)
             governors/<State>.html   Wikipedia "List of governors of <State>", api.php action=parse (CC BY-SA 4.0)
-Writes <site>/data/represent.json. One snapshot per year, December 31, 1790 on; the last row ("next") is January 2027, after
+Writes <site>/data/represent.json and <site>/data/represent_states.json (each state's officeholders with dates). One snapshot per year, December 31, 1790 on; the last row ("next") is January 2027, after
 the 2026 winners take office. Population: data/cty/pop.json (everyone counted by the census in what are now the 50 states
 and D.C.), straight lines between censuses, 2024 figures after 2024.
 House members: a state's people are divided equally among its members (true by law only since the 1960s).
@@ -116,15 +116,16 @@ for name, ab in AB.items():
         if not ms or (tx, nm) == last: continue
         last = (tx, nm); nm = re.sub(r"\s*\(.*", "", nm)
         end = "9999" if re.search("Incumbent|present|takes office", tx) or len(ms) < 2 else iso(ms[1])
-        pc = party(r[pi][0]); out.append([iso(ms[0]), end, pc, nm])
+        pc = party(r[pi][0]); raw = re.sub(r"\s+", " ", r[pi][0]).replace("- ", "-"); out.append([iso(ms[0]), end, pc, nm, raw])
         if pc == "O": other[r[pi][0]] += 1
     for st, n, when, new in SWITCH:
         if st != ab: continue
         hit = [t for t in out if t[3] == n and t[0] <= when < t[1]]
         assert len(hit) == 1, (st, n, [t for t in out if n.split()[-1] in t[3]])
         t = hit[0]; end = t[1]
-        if when > t[0]: t[1] = when; out.append([when, end, new, n])
-        else: t[2] = new
+        raw = {"Charlie Crist": "Independent", "Hiram Johnson": "Progressive", "John J. Jacob": "People's Independent", "Oliver P. Morton": "Union", "Samuel Adams": "No parties"}.get(n, "")
+        if when > t[0]: t[1] = when; out.append([when, end, new, n, raw])
+        else: t[2], t[4] = new, raw
     GOV[ab] = out
 print("governors counted as other:", dict(other))
 
@@ -149,7 +150,7 @@ for L in load(SRC, "legislators-historical.json") + load(SRC, "legislators-curre
         for a in t.get("party_affiliations") or [t]:
             c = cparty(a.get("party"), a["start"])
             if c == "O": unk[(a.get("party"), a["start"][:3] + "0s")] += 1
-            (SEN if t["type"] == "sen" else HOU)[t["state"]].append((a["start"], a["end"], c, nm, t.get("class") if t["type"] == "sen" else t.get("district")))
+            (SEN if t["type"] == "sen" else HOU)[t["state"]].append((a["start"], a["end"], c, nm, t.get("class") if t["type"] == "sen" else t.get("district"), a.get("party") or "no party recorded"))
 print("Congress terms counted as other:", unk.most_common(25))
 
 # --- population and statehood
@@ -298,3 +299,68 @@ print("Governor races 1914-2025:", tot, "winner's party differs from the holder 
 for b in bad: print("  ", b)
 json.dump({"rows": rows}, open(os.path.join(SITE, "data", "represent.json"), "w", encoding="utf-8"), separators=(",", ":"))
 if len(sys.argv) > 3: json.dump(STATE, open(sys.argv[3], "w"))
+
+# --- each state's officeholders: [start, end, party, name, the source's own label if the party is "other"], years as decimals
+def dec(d):
+    if d == "9999": return 2028
+    y, m, k = map(int, d.split("-")); return round(y + (m - 1) / 12 + (k - 1) / 365, 2)
+def timeline(L, lo, hi="2028-01-01"):
+    """One holder at a time: where terms overlap, the later arrival; the same person's back-to-back terms are joined."""
+    L = [t for t in L if t[1] > lo and t[0] < hi]; cuts = sorted({max(t[0], lo) for t in L} | {min(t[1], hi) for t in L}); out = []
+    for a, b in zip(cuts, cuts[1:]):
+        now = [t for t in L if t[0] <= a and t[1] >= b]
+        if not now: continue
+        t = max(now); seg = [dec(a), dec(b), t[2], t[3], t[4] if t[2] == "O" else ""]
+        if out and out[-1][2:] == seg[2:] and seg[0] - out[-1][1] < 0.35: out[-1][1] = seg[1]
+        elif seg[1] - seg[0] >= 0.01: out.append(seg)
+    return out
+leaving = {(ab, t[3].split()[-1]): t[0] for ab, L in GOV.items() for t in L if t[0] > "2026-12-20"}   # senators elected governor
+# Southern senators the source ends on a placeholder December 31, 1861: when they withdrew, or were expelled (July 11)
+LEFT = dict(AL="1861-01-21", MS="1861-01-21", GA="1861-01-28", LA="1861-02-04", TX="1861-07-11", AR="1861-07-11", NC="1861-07-11", TN="1861-07-11", VA="1861-07-11")
+SD = {}
+for name, ab in AB.items():
+    lo = ADM.get(ab, "1789-03-04"); G = []
+    for t in GOV[ab]:
+        if ab in CSA and t[0] < "1865-05-01" and t[1] > "1861-06-01":   # seceded or under military rule, as in the national chart
+            for a, b, p in ((t[0], min(t[1], "1861-06-01"), t[2]), (max(t[0], "1861-06-01"), min(t[1], "1865-05-01"), "V"), (max(t[0], "1865-05-01"), t[1], t[2])):
+                if a < b: G.append([a, b, p, t[3], t[4]])
+        else: G.append(t)
+    sen = {}
+    for cls in sorted({t[4] for t in SEN[ab]}):
+        L = []
+        for t in SEN[ab]:
+            if t[4] != cls: continue
+            if ab in LEFT and t[1] == "1861-12-31": t = (t[0], LEFT[ab]) + t[2:]
+            if t[0] < "1825-03-04" < t[1]: L += [[t[0], "1825-03-04", early(t[2], t[0]), t[3], t[5]], ["1825-03-04", t[1], t[2], t[3], t[5]]]
+            else: L.append([t[0], t[1], early(t[2], t[0]), t[3], t[5]])
+        if ab in BACK: L = [[max(t[0], BACK[ab]) if t[1] > BACK[ab] and t[0] > "1865-04" else t[0]] + t[1:] for t in L if not ("1865-04" < t[0] and t[1] <= BACK[ab])]
+        for sp, pt, who in win.get(ab, []):
+            if (2 if not sp else 3) == cls:
+                last = max(L)
+                if last[3].split()[-1] == who.split()[-1]: who = last[3]
+                L = [t if t[1] <= "2027-01-03" else [t[0], "2027-01-03"] + t[2:] for t in L] + [["2027-01-03", "2033-01-03", pt, who, "Independent"]]
+        # the source often starts a term when the Congress first met (December), not on March 4: close that gap
+        ends = {t[1] for t in L}
+        for t in L:
+            y = t[0][:4]
+            out_then = "1861" <= y <= BACK.get(ab, "0")[:4]
+            if y + "-03-04" < t[0] < "1935" and {y + "-03-03", y + "-03-04"} & ends and not out_then: t[0] = y + "-03-04"
+        last = max(L); go = leaving.get((ab, last[3].split()[-1]))
+        if go: L = [t for t in L if t is not last] + [[last[0], go] + last[2:], [go, "2033-01-03", last[2], "Successor not yet named", ""]]
+        sen[cls] = timeline(L, lo)
+    SD[ab] = {"n": name, "a": dec(lo) if ab in ADM else 1789, "g": timeline(G, lo), "s": [sen[c] for c in sen],
+              "h": {y: STATE[y][ab][3] for y in STATE if ab in STATE[y]}}
+json.dump(SD, open(os.path.join(SITE, "data", "represent_states.json"), "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)
+print("states", len(SD), "governors", sum(len(s["g"]) for s in SD.values()), "senators", sum(len(x) for s in SD.values() for x in s["s"]))
+# the timelines must agree with the national chart, every state and year
+bad, edge = [], 0
+for y in STATE:
+    w = 2027.08 if y == 2027 else 2026.96 if y == 2026 else y + 0.995
+    for ab, v in STATE[y].items():
+        on = lambda L: next((t[2] for t in L if t[0] <= w < t[1]), "V")
+        # a handover within days of December 31 can fall on either side of the snapshot
+        if any(abs(e - (y + 1)) < 0.02 for L in [SD[ab]["g"]] + SD[ab]["s"] for t in L for e in t[:2]): edge += 1; continue
+        if on(SD[ab]["g"]) != v[1]: bad.append((y, ab, "governor", on(SD[ab]["g"]), v[1]))
+        s = "".join(sorted(p for p in map(on, SD[ab]["s"]) if p != "V"))
+        if s != v[2]: bad.append((y, ab, "senators", s, v[2]))
+print("state-years checked", sum(map(len, STATE.values())), "skipped at a year-end handover", edge, "disagreeing", len(bad), bad[:30])

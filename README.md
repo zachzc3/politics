@@ -67,7 +67,8 @@ Live page: https://zachzc3.github.io/politics/
   Built by `scripts/build_power.py` from Wikipedia tables (CC BY-SA 4.0). **Who represents Americans**
   (`power.html#people`): the share of the population, 1790 to January 2027, with a governor, senators or a House member of
   each party. Snapshots are December 31 of each year; a state's people are divided equally among its House members (an
-  estimate). Built by `scripts/build_represent.py`.
+  estimate). **Your state through time** (`power.html#state/OH`): every governor, both Senate seats and the House
+  delegation of a state by party, with names and dates. Both built by `scripts/build_represent.py`.
 - **Senate & House** (`congress.html`): every Senate and governor race since 1914 on a state map (regular and special
   elections, runoffs), by county with exact vote counts for nearly every race since 1914 (MEDSL precinct files for
   2018, 2022 and 2024 Senate and 2022 MA governor, Algara & Amlani's Harvard Dataverse county returns for 1914–2020
@@ -279,7 +280,7 @@ python -X utf8 scripts/add_shifts_2026.py <dl>/dl_nhgis/nhgis0002_csv <dl>/relig
 python -I scripts/build_primaries.py <dl>/dl_prim .   # data/primaries.json from the 1912-2024 primaries articles (wikitext via action=raw)
 python -I scripts/build_connections.py <dl>/dl_pres2 <dl>/dl_conn . data/primaries.json   # data/connections.json: president/VP articles, cabinet lists and election articles; after build_primaries
 python -I scripts/build_power.py Party_divisions_of_United_States_Congresses.wiki List_of_justices_of_the_Supreme_Court_of_the_United_States.wiki Political_party_strength_in_U.S._states.wiki .   # data/power.json (wikitext via action=raw; presidents.json first)
-python -I -X utf8 scripts/build_represent.py <folder> .   # data/represent.json: share of Americans by the party of their governor, senators and House member; the folder's contents are listed in the script; after build_power, build_cty and the 2026 Congress files
+python -I -X utf8 scripts/build_represent.py <folder> .   # data/represent.json and represent_states.json: share of Americans by the party of their governor, senators and House member; the folder's contents are listed in the script; after build_power, build_cty and the 2026 Congress files
 python -I -X utf8 scripts/build_ces.py <dl>/dl_ces/cumulative_2006-2025.dta .   # data/ces.json; before build_swing
 python -I scripts/build_swing.py 2024 <dl>/dl_cps/vote04b_2024.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/County.csv   # data/swing.json
 python -I scripts/build_swing.py 2020 <dl>/dl_cps/p20_585_table04b.xlsx <dl>/dl_acs/acsdt5y2024-c15002h.dat . <dl>/dl_cvap/x2020/County.csv   # data/swing_2020.json

@@ -38,11 +38,16 @@ line.cur{stroke:#1d1f24;pointer-events:none}
 .court div{border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:12.5px;border-left-width:5px}
 .court small{display:block;color:var(--muted);font-size:11.5px}
 .about{margin-top:14px;font-size:12.5px;color:#3d4048}
-#people svg{touch-action:pan-y;cursor:crosshair}
+#people svg,#state svg{touch-action:pan-y;cursor:crosshair}
 .yr{display:flex;align-items:center;gap:8px;margin:8px 0 2px;flex-wrap:wrap}
 .yr input{flex:1 1 140px;min-width:120px;height:32px;accent-color:var(--ink)}
 .yr button{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:13px;min-width:40px;min-height:36px;padding:0 10px;cursor:pointer}
 .yr button:hover{background:var(--soft)}
+#state select{font:inherit;font-size:15px;font-weight:600;min-height:38px;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:var(--panel);max-width:100%}
+#schart text.nm{fill:#fff;font-size:10.5px;pointer-events:none}#schart text.lb{font-weight:600;font-size:12px;fill:var(--ink)}
+.now{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:6px}
+.now div{border:1px solid var(--line);border-left-width:5px;border-radius:7px;padding:7px 10px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.now small{display:block;color:var(--muted);font-size:12px;font-weight:400}
 #people .seg button{min-height:36px;font-size:13px;padding:3px 12px}
 .yr b{font-size:17px;min-width:118px;font-variant-numeric:tabular-nums}
 .ptab{border-collapse:collapse;width:100%;max-width:760px;font-size:13.5px;font-variant-numeric:tabular-nums}
@@ -69,16 +74,22 @@ line.cur{stroke:#1d1f24;pointer-events:none}
     <div class="legend" id="pleg"></div><svg id="pchart" role="img" aria-label="Share of the population by the party of its governor, senators or House member, by year"></svg>
     <div class="yr"><button id="pprev" aria-label="Previous year">◀</button><b id="pyear"></b><button id="pnext" aria-label="Next year">▶</button><input id="prange" type="range" min="1790" max="2027" aria-label="Year"></div>
     <table class="ptab" id="ptab"></table><div class="read" id="pfact"></div></div>
+  <div class="card" id="state"><h2>Your state through time</h2><div class="ds">Every governor, both Senate seats and the House delegation, by party. Drag across the chart or use the slider to see who held office.</div>
+    <select id="ssel" aria-label="State"></select>
+    <div class="legend" id="sleg"></div><svg id="schart" role="img" aria-label="Party of the state's governors, senators and House members over time"></svg>
+    <div class="yr"><button id="sprev" aria-label="Previous year">◀</button><b id="syear"></b><button id="snext" aria-label="Next year">▶</button><input id="srange" type="range" min="1789" max="2027" aria-label="Year"></div>
+    <div class="now" id="snow"></div><div class="read" id="sfact" style="margin-top:8px"></div></div>
   <div class="card"><h2>Senate</h2><div class="ds">Seats by party at the start of each Congress; the dashed line is half the chamber.</div><svg id="senate"></svg><div class="read" id="r1"></div></div>
   <div class="card"><h2>House of Representatives</h2><div class="ds">Seats by party at the start of each Congress.</div><svg id="house"></svg><div class="read" id="r2"></div></div>
   <div class="card"><h2>Supreme Court</h2><div class="ds">Sitting justices, colored by the party of the president who appointed them (George Washington had no party). Hover a year to see the Court then.</div><div class="legend"><span><i style="background:#8d8a83"></i>Washington (no party)</span><span><i style="background:#7a5c99"></i>Federalist</span><span><i style="background:#2b8a7e"></i>Democratic-Republican</span><span><i style="background:#2f6db5"></i>Democratic</span><span><i style="background:#d08a1e"></i>Whig</span><span><i style="background:#d03f3a"></i>Republican</span></div><svg id="court"></svg><div class="read" id="r3"></div><div class="court" id="bench"></div></div>
   <div class="card"><h2>Governors and state legislatures</h2><div class="ds"><span class="seg" id="stseg"><button data-k="gov" class="on">Governorships (1922–)</button><button data-k="leg">Legislatures (1938–)</button><button data-k="tri">Trifectas (1977–)</button></span></div><div class="legend" id="leg4"></div><svg id="states"></svg><div class="read" id="r4"></div></div>
   <div class="about"><b>Who represents Americans.</b> Each year is a snapshot on December 31 (2026: December 20). January 2027 is after the winners of the 2026 elections take office, with senators who weren't up kept as they are. Population is everyone the census counted in what are now the 50 states and D.C., including enslaved people, who had no vote, and people in territories; years between censuses are straight-line estimates, and 2025 on uses the 2024 estimate. Puerto Rico and the other island territories are not included. A state's people are divided equally among its House members, which is an estimate, and a rough one before the 1960s, when districts could differ widely in size. Independents count as "other" even when they sit with a party (Bernie Sanders, Angus King). "Other" also includes members whose party isn't recorded, common in the 1790s and 1820s, and the coalition that opposed the Democrats in 1855–57. In 1861–64 the governors of the 11 seceding states are shown as "seceded or vacant", as are governors installed by the army after the war; those states have no members of Congress from the war's end until they were readmitted. Sources: <a href="https://github.com/unitedstates/congress-legislators">congress-legislators</a> (public domain), Wikipedia's "List of governors" page for each state (CC BY-SA 4.0) and the population history in the <a href="https://zachzc3.github.io/state-migration/#history">U.S. State Atlas</a>.</div>
+  <div class="about"><b>Your state through time.</b> Governors and senators are drawn from their actual dates in office; the slider shows who held office at the end of each year (January 2027 for the last one). House delegations are counted on December 31. Before 1935, when the source starts a senator's term at the first meeting of Congress rather than on March 4, the term is drawn from March 4, so a short real vacancy in the same months can be hidden. Some early dates are known only to the year. In January 2027 the seats of Amy Klobuchar (Minnesota) and Marsha Blackburn (Tennessee), who are leaving to become governors, are assumed to stay with their party until successors are named. Sources as above.</div>
   <div class="about">Sources (Wikipedia, CC BY-SA 4.0): "Party divisions of United States Congresses" (seats at the start of each Congress; where a Congress changed hands mid-term the starting figure is shown), "List of justices of the Supreme Court of the United States" and "Political party strength in U.S. states" (which draws on the Census Bureau's Statistical Abstract). The 120th Congress (2027–2029) and the 2027 state figures are the results of the November 2026 elections as listed there; two House races were still undecided. Justices' appointing parties come from the Presidents page. Legislatures: "split" means the two chambers are held by different parties (Nebraska's is nonpartisan). Trifecta: one party holds the governorship and both legislative chambers.</div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261221c";
+const DV = "?v=20261222a";
 const PC = {"Pro-Administration": "#7a5c99", "Federalist": "#7a5c99", "Anti-Administration": "#2b8a7e", "Democratic-Republican": "#2b8a7e", "Jacksonian": "#2f6db5", "Democratic": "#2f6db5", "Democrats": "#2f6db5",
   "National Republican": "#d08a1e", "Anti-Jackson": "#d08a1e", "Whig": "#d08a1e", "Opposition": "#c0763a", "Republican": "#d03f3a", "Republicans": "#d03f3a", "National Union": "#9a6a3a", "None": "#8d8a83",
   "Other": "#b9b5ac", "Others": "#b9b5ac", "Vacant": "#e3e0d9", "Split": "#b9b5ac", "Independent": "#7b4fa6", "Coalition": "#b9b5ac"};
@@ -185,10 +196,59 @@ d3.json("data/power.json" + DV).then(async d => {
   };
   d3.selectAll("#pseg button").on("click", function () { d3.selectAll("#pseg button").classed("on", false); d3.select(this).classed("on", true); pk = this.dataset.k; drawPeople(); });
   d3.select("#prange").on("input", function () { pick(+this.value); }); d3.select("#pprev").on("click", () => pick(py - 1)); d3.select("#pnext").on("click", () => pick(py + 1));
-  const all = () => { draw0(); drawPeople(); stacked("senate", rowsOf("s"), 1789, 2029, "r1"); stacked("house", rowsOf("h"), 1789, 2029, "r2"); drawCourt(); drawStates(d3.select("#stseg button.on").attr("data-k")); };
+  // your state through time (data/represent_states.json)
+  const SD = await d3.json("data/represent_states.json" + DV), SN = {...PN, O: "Independent or other", V: "Vacant or seceded"};
+  let st = (location.hash.match(/^#state\/([A-Z]{2})/) || [])[1], sy = 2026, sx = null, scur = null;
+  try { st = st || localStorage.getItem("power-state"); } catch (e) {}
+  if (!SD[st]) st = "OH";
+  d3.select("#ssel").selectAll("option").data(Object.entries(SD).sort((a, b) => d3.ascending(a[1].n, b[1].n))).join("option").attr("value", d => d[0]).text(d => d[1].n);
+  const yr = v => Math.floor(v + 0.005), span = t => yr(t[0]) === yr(t[1]) ? `${yr(t[0])}` : `${yr(t[0])}–${t[1] >= 2028 ? "" : yr(t[1])}`, sname = t => t[2] === "V" ? "seceded or under military rule" : t[4] && t[2] === "O" ? t[4].replace(/^no party recorded$/, "No party recorded") : SN[t[2]];
+  const spick = y => {
+    const d = SD[st], y0 = Math.max(1790, Math.ceil(d.a)); sy = Math.max(y0, Math.min(2027, Math.round(y)));
+    const w = sy === 2027 ? 2027.08 : sy === 2026 ? 2026.965 : sy + 0.995, on = L => L.find(t => t[0] <= w && w < t[1]);
+    if (scur) scur.attr("x1", sx(w)).attr("x2", sx(w));
+    d3.select("#srange").attr("min", y0).property("value", sy); d3.select("#syear").text(sy === 2027 ? "January 2027" : sy === 2026 ? "December 2026" : sy);
+    const box = (lab, t) => t ? `<div style="border-left-color:${PK[t[2]]}">${t[3]}<small>${lab} · ${sname(t)} · ${span(t)}</small></div>` : `<div style="border-left-color:${PK.V}">Vacant<small>${lab}</small></div>`;
+    const h = d.h[sy] || {}, ks = PO.filter(k => h[k]), n = d3.sum(ks, k => h[k]);
+    d3.select("#snow").html(box("Governor", on(d.g)) + d.s.map(L => box("Senator", on(L))).join("") +
+      `<div style="border-left-color:${n ? PK[ks.reduce((a, k) => h[k] > h[a] ? k : a)] : PK.V}">${n ? ks.map(k => `${h[k]} <span style="color:${"DRFJW".includes(k) ? PK[k] : "var(--muted)"}">${SN[k]}</span>`).join(", ") : "No members"}<small>House delegation</small></div>`);
+  };
+  const drawState = () => {
+    const d = SD[st], el = document.getElementById("state"), cs = getComputedStyle(el), w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), bh = 30, hh = 90, gap = 24;
+    const rows = [["Governor", d.g], ...d.s.map((L, i) => [`Senate seat ${i + 1}`, L])], H = 16 + rows.length * (bh + gap) + hh + 24;
+    const x = sx = d3.scaleLinear().domain([Math.floor(d.a), 2028]).range([0, w]).clamp(true), svg = d3.select("#schart").attr("width", w).attr("height", H).html("");
+    rows.forEach(([lab, L], i) => {
+      const y = 16 + i * (bh + gap); svg.append("text").attr("class", "lb").attr("x", 0).attr("y", y - 4).text(lab);
+      svg.append("rect").attr("x", x(d.a)).attr("width", w - x(d.a)).attr("y", y).attr("height", bh).attr("fill", PK.V);
+      for (const t of L) {
+        const a = x(t[0]), b = x(t[1]), last = t[3].replace(/,? (Jr|Sr|II|III|IV)\.?$/, "").split(" ").pop();
+        svg.append("rect").attr("x", a).attr("width", Math.max(0.8, b - a - 0.7)).attr("y", y).attr("height", bh).attr("fill", PK[t[2]]);
+        if (t[2] !== "V" && t[3] !== "Successor not yet named" && b - a > last.length * 6.6 + 8) svg.append("text").attr("class", "nm").attr("x", (a + b) / 2).attr("y", y + bh / 2 + 4).attr("text-anchor", "middle").text(last);
+      }
+    });
+    const y1 = 16 + rows.length * (bh + gap), hy = d3.scaleLinear().domain([0, 1]).range([y1 + hh, y1]);
+    svg.append("text").attr("class", "lb").attr("x", 0).attr("y", y1 - 4).text("House delegation (share of members)");
+    svg.append("rect").attr("x", x(d.a)).attr("width", w - x(d.a)).attr("y", y1).attr("height", hh).attr("fill", PK.V);
+    for (const [y, h] of Object.entries(d.h)) { const n = d3.sum(Object.values(h)); let a = 0; if (!n) continue; for (const k of PO) if (h[k]) { svg.append("rect").attr("x", x(+y)).attr("width", x(+y + 1) - x(+y) + 0.3).attr("y", hy((a + h[k]) / n)).attr("height", hy(a / n) - hy((a + h[k]) / n)).attr("fill", PK[k]); a += h[k]; } }
+    svg.append("line").attr("class", "half").attr("x1", x(d.a)).attr("x2", w).attr("y1", hy(0.5)).attr("y2", hy(0.5));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${y1 + hh})`).call(d3.axisBottom(x).ticks(w / 70).tickFormat(d3.format("d"))).selectAll(".tick").filter(v => x(v) < 14 || x(v) > w - 14).select("text").remove();
+    scur = svg.append("line").attr("class", "cur").attr("y1", 0).attr("y2", y1 + hh).attr("stroke-width", 1.5);
+    svg.on("pointermove", e => { if (e.pointerType === "mouse" || e.buttons) spick(Math.floor(x.invert(d3.pointer(e)[0]))); }).on("pointerdown", e => spick(Math.floor(x.invert(d3.pointer(e)[0]))));
+    const used = PO.filter(k => d.g.some(t => t[2] === k) || d.s.some(L => L.some(t => t[2] === k)) || Object.values(d.h).some(h => h[k]) || k === "V");
+    d3.select("#sleg").html(used.map(k => `<span><i style="background:${PK[k]}"></i>${SN[k]}</span>`).join(""));
+    // how long the party now holding each office has held it, and who held it last for the other
+    const run = (lab, L) => { const T = L.filter(t => t[0] <= 2026.965), c = T[T.length - 1]; let i = T.length - 1; while (i > 0 && T[i - 1][2] === c[2] && T[i][0] - T[i - 1][1] < 1) i--; const o = c[2] === "R" ? "D" : "R", p = T.slice(0, i).reverse().find(t => t[2] === o);
+      return "DR".includes(c[2]) ? `<b class="${c[2]}">${PN[c[2]]}</b> ${lab} since ${yr(T[i][0])}${p ? `; the last ${o === "D" ? "Democrat" : "Republican"} was ${p[3]} (${span(p)})` : `; there has never been a ${o === "D" ? "Democrat" : "Republican"}`}.` : ""; };
+    d3.select("#sfact").html([run("governors", d.g), ...d.s.map((L, i) => run(`hold on Senate seat ${i + 1}`, L))].filter(Boolean).join("<br>"));
+    d3.select("#ssel").property("value", st); spick(sy);
+  };
+  d3.select("#ssel").on("change", function () { st = this.value; try { localStorage.setItem("power-state", st); } catch (e) {} history.replaceState(null, "", "#state/" + st); drawState(); });
+  d3.select("#srange").on("input", function () { spick(+this.value); }); d3.select("#sprev").on("click", () => spick(sy - 1)); d3.select("#snext").on("click", () => spick(sy + 1));
+  const all = () => { draw0(); drawPeople(); drawState(); stacked("senate", rowsOf("s"), 1789, 2029, "r1"); stacked("house", rowsOf("h"), 1789, 2029, "r2"); drawCourt(); drawStates(d3.select("#stseg button.on").attr("data-k")); };
   d3.selectAll("#stseg button").on("click", function () { d3.selectAll("#stseg button").classed("on", false); d3.select(this).classed("on", true); drawStates(this.dataset.k); });
   all();
-  if (location.hash === "#people") document.getElementById("people").scrollIntoView();
+  const jump = () => { const m = location.hash.match(/^#(people|state)(?:\/([A-Z]{2}))?$/); if (!m) return; if (m[2] && SD[m[2]] && m[2] !== st) { st = m[2]; drawState(); } document.getElementById(m[1]).scrollIntoView(); };
+  jump(); addEventListener("hashchange", jump);
   let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(all, 150); });
 });
 </script>

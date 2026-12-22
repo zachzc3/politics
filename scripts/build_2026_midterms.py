@@ -211,6 +211,7 @@ def table(text, race, sf):
     """county votes from the page's own table, if they agree with the statewide result"""
     # a period typed for the thousands comma ("24.945" votes) would drop the whole row
     text = re.sub(r"(\|\s*'*\d{1,3})\.(\d{3})(?='*\s*(?:\n|\|\|))", r"\1,\2", text)
+    text = re.sub(r"(\]\])\|\|\|(?=\d)", r"\1||", text)      # a stray third pipe hides Sagadahoc on Maine's page
     for ct in W.county_tables(text):
         cty = {}
         for lab, link, v in ct["rows"]:

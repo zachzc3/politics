@@ -114,6 +114,10 @@ svg#pmap .dc-lbl{font-size:10px;font-weight:700;fill:var(--muted);pointer-events
 .cty-pin h5 button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px}
 .cty-pin .tr{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums;line-height:1.45}
 .cty-pin .tl{display:inline-flex;align-items:center;gap:5px}
+.cty-list{max-height:380px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;padding:0 8px}
+.cty-list th{position:sticky;top:0;background:var(--panel)}
+.cty-list th button{border:0;background:none;padding:6px 0;font:inherit;color:inherit;cursor:pointer}
+.cty-list th button.on{color:var(--ink);text-decoration:underline}
 .src-badge{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin:4px 0 6px}
 .src-badge.votes{background:#e7f5ee;color:#1f6142}
 .src-badge.band{background:#eaf2fb;color:#235284}
@@ -205,7 +209,7 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 
   <div id="db-wrap" style="display:none">
     <h2 class="sec" id="db-sec">Senate &amp; governor primary map</h2>
-    <div class="secnote" id="db-sub">Pick a year and click any highlighted state (or choose a race from the menu) to explore its county-level primary map. Exact county vote counts are shown where Wikipedia publishes county tables; other mapped races show county winners and vote-share bands from Wikimedia Commons maps.</div>
+    <div class="secnote" id="db-sub">Pick a year and click any highlighted state (or choose a race from the menu) to explore its county-level primary map. Most races show every county's vote, from official state results; the few without a usable county file show county winners and vote-share bands from Wikimedia Commons maps. Each race names its source.</div>
     <div class="panel" id="db-panel">
       <div class="map-ctl">
         <div class="race-nav">
@@ -239,14 +243,14 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
   <div class="about">
     <p><b>Primaries then and now.</b> The first presidential primaries were held in 1912. Until 1968 only about a dozen states held them, often non-binding, and most convention delegates were chosen by state party leaders, so a candidate could sweep the primaries and lose the nomination (Estes Kefauver in 1952) or win it without entering any (Adlai Stevenson in 1952, Hubert Humphrey in 1968). After the 1968 convention, the Democrats' McGovern–Fraser reforms moved both parties to choosing nearly all delegates in primaries and caucuses from 1972 on.</p>
     <p><b>Flags.</b> "Nominee did not lead the primary vote": someone else got more primary votes. "No majority before the convention": no candidate had the majority of delegates needed to win going into the convention, where the summary gives that number.</p>
-    <p><b>Sources.</b> Presidential summary tables and state-by-state primary results from each "<i>year</i> Democratic/Republican Party presidential primaries" and "Results of the <i>year</i> … primaries" article on Wikipedia (CC BY-SA 4.0). Pre-1972 convention roll-call maps from each national convention's first-ballot or roll-call record on Wikipedia / Wikimedia Commons (CC BY-SA 4.0). Presidential county maps (16 races, 1968–2024): 2016 Democratic and Republican county vote returns from CNN/AP via <code>benhamner/2016-us-election</code> with caucus and New England states from Wikipedia; 2024 Democratic and Republican county maps upgraded with exact county vote counts from Wikipedia state primary tables where published (CO, IA, MA, OK, SC, TN, UT, VT) and Wikimedia Commons county maps elsewhere; 1968 D, 1972 D, 1976 R, 2000–2020 county maps from Wikimedia Commons (CC BY-SA 4.0 / CC BY 4.0 / CC0). Senate and Governor primary results and county breakdowns from Wikipedia's state election articles (exact county vote tables where available, and Wikimedia Commons county results maps showing winner and vote-share bands otherwise; CC BY-SA 4.0).</p>
+    <p><b>Sources.</b> Presidential summary tables and state-by-state primary results from each "<i>year</i> Democratic/Republican Party presidential primaries" and "Results of the <i>year</i> … primaries" article on Wikipedia (CC BY-SA 4.0). Pre-1972 convention roll-call maps from each national convention's first-ballot or roll-call record on Wikipedia / Wikimedia Commons (CC BY-SA 4.0). Presidential county maps (16 races, 1968–2024): 2016 Democratic and Republican county vote returns from CNN/AP via <code>benhamner/2016-us-election</code> with caucus and New England states from Wikipedia; 2024 Democratic and Republican county maps upgraded with exact county vote counts from Wikipedia state primary tables where published (CO, IA, MA, OK, SC, TN, UT, VT) and Wikimedia Commons county maps elsewhere; 1968 D, 1972 D, 1976 R, 2000–2020 county maps from Wikimedia Commons (CC BY-SA 4.0 / CC BY 4.0 / CC0). Senate and Governor primaries: statewide results from Wikipedia's state election articles (CC BY-SA 4.0), corrected where a state's final count is higher. County votes from each state's election office, or from <a href="https://github.com/openelections" target="_blank" rel="noopener">OpenElections</a>' transcriptions of them, checked against the statewide result; each race links its source. Delaware and the Montana Senate race use Wikipedia's county tables. The Ohio Republican Senate, Montana governor and New Hampshire governor maps show winners and vote-share bands from Wikimedia Commons. Pennsylvania's two uncontested Senate primaries cover only the counties OpenElections has. Hawaii counts Kalawao County's votes with Maui's. Connecticut's towns are added up to today's planning regions.</p>
   </div>
 </div>
 <div class="tip" id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261222e";
+const DV = "?v=20261222f";
 const CTY_AVAILABLE = new Set([
   "2024_R", "2024_D", "2020_D", "2020_R", "2016_D", "2016_R",
   "2012_R", "2012_D", "2008_D", "2004_D", "2004_R", "2000_D", "2000_R",
@@ -1198,7 +1202,7 @@ function drawDbNationalMap(svg, filtered, allRaces, officeLabel) {
     `<span class="leg-item" style="cursor:default"><span class="leg-sw" style="background:${cLight}"></span>Statewide only (e.g. uncontested) <span class="leg-cnt">${nStates - nCtyStates} states</span></span>` +
     `<span class="leg-item" style="cursor:default"><span class="leg-sw" style="background:#6e479c"></span>Top-two / blanket primary</span>`
   );
-  d3.select("#db-note").text(`${DB_YEAR} ${officeLabel} primaries: ${filtered.length} races across ${nStates} states (${filtered.filter(r => r.mode === "votes").length} with exact county vote tables, ${filtered.filter(r => r.mode === "band").length} with Wikimedia county share-band maps). Click any shaded state to open its county map.`);
+  d3.select("#db-note").text(`${DB_YEAR} ${officeLabel} primaries: ${filtered.length} races across ${nStates} states (${filtered.filter(r => r.mode === "votes").length} with county vote counts, ${filtered.filter(r => r.mode === "band").length} with county share-band maps). Click any shaded state to open its county map.`);
 
   // Side summary: overview stats + quick jump list of contested county-mapped races
   const side = d3.select("#db-side").html("");
@@ -1221,6 +1225,10 @@ function drawDbNationalMap(svg, filtered, allRaces, officeLabel) {
   if (!featured.length) side.append("div").attr("class", "st").text("No contested county-mapped races match this filter.");
 }
 
+function dbSourceName(r) {
+  return (r.src || "").replace(/^Wikipedia county table:.*/, "Wikipedia county table");
+}
+
 function dbCountyTipHtml(r, props) {
   const stName = ABBR_TO_NAME[r.s] || r.s;
   const rec = r.cty[props.i];
@@ -1230,7 +1238,7 @@ function dbCountyTipHtml(r, props) {
       const nm = r.c[ci]?.[0] || "Other", col = dbCandColor(r, ci);
       return `<div class="tr"><span class="tl"><span class="sw-dot" style="background:${col}"></span>${nm}</span><span>${fmtP(pct)} (${fmtN(votes)})</span></div>`;
     }).join("");
-    return `<div class="th">${props.n}, ${stName}</div>${rows}<div class="st" style="margin-top:3px">Total votes: ${fmtN(rec[2])} · Wikipedia county table</div>`;
+    return `<div class="th">${props.n}, ${stName}</div>${rows}<div class="st" style="margin-top:3px">Total votes: ${fmtN(rec[2])} · ${dbSourceName(r)}</div>`;
   }
   // Band mode: [ci, lo, hi]
   const [ci, lo, hi] = rec;
@@ -1312,11 +1320,11 @@ function drawDbZoomedState(svg, r, stRaces, officeLabel) {
       .data(stCounties.length ? stCounties : [stFeat])
       .join("path")
       .attr("d", lpath).attr("fill", fill).attr("stroke", "#fff").attr("stroke-width", 0.9)
-      .on("mousemove", ev => showTip(ev, `<div class="th">${ABBR_TO_NAME[abbr] || abbr} · ${dbRaceTitle(r)}</div><div class="tr"><span><b>${r.c[0]?.[0] || ""}</b></span><span>${fmtP(r.c[0]?.[3])}</span></div><div class="st" style="margin-top:3px">${dbIsContested(r) ? "County breakdown not available on Wikipedia for this race" : "Uncontested / single-candidate primary"}</div>`))
+      .on("mousemove", ev => showTip(ev, `<div class="th">${ABBR_TO_NAME[abbr] || abbr} · ${dbRaceTitle(r)}</div><div class="tr"><span><b>${r.c[0]?.[0] || ""}</b></span><span>${fmtP(r.c[0]?.[3])}</span></div><div class="st" style="margin-top:3px">${dbIsContested(r) ? "County breakdown not available yet for this race" : "Uncontested / single-candidate primary"}</div>`))
       .on("mouseleave", hideTip);
     svg.append("path").datum(stFeat).attr("d", lpath).attr("fill", "none").attr("stroke", "var(--ink)").attr("stroke-width", 1.2).style("pointer-events", "none");
     d3.select("#db-leg").html("");
-    d3.select("#db-note").text(`${ABBR_TO_NAME[abbr] || abbr} (${DB_YEAR} ${dbRaceTitle(r)}) — ${dbIsContested(r) ? "county-level results are not available on Wikipedia for this primary." : "uncontested primary; showing statewide winner."}`);
+    d3.select("#db-note").text(`${ABBR_TO_NAME[abbr] || abbr} (${DB_YEAR} ${dbRaceTitle(r)}) — ${dbIsContested(r) ? "county-level results are not available yet for this primary." : "uncontested primary; showing statewide winner."}`);
   }
   renderDbSide(r, stRaces, counts, officeLabel);
 }
@@ -1359,10 +1367,50 @@ function renderDbSide(r, stRaces, counts, officeLabel) {
 
   box.append("h3").html(`<span>${dbRaceTitle(r)}</span><small>${fmtN(r.t)} total votes</small>`);
   buildDbCandTable(box, r);
+  if (r.mode === "votes") buildDbCountyTable(box, r);
   if (r.wiki) {
-    box.append("div").attr("class", "st").style("margin-top", "8px")
-      .html(`Source: <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(r.wiki.replace(/ /g, "_"))}" target="_blank" rel="noopener">${r.wiki}</a> (CC BY-SA 4.0)`);
+    if (r.url) box.append("div").attr("class", "st").style("margin-top", "8px")
+      .html(`County votes: <a href="${r.url}" target="_blank" rel="noopener">${r.src}</a>`);
+    box.append("div").attr("class", "st").style("margin-top", r.url ? "2px" : "8px")
+      .html(`${r.url ? "Statewide" : "Source"}: <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(r.wiki.replace(/ /g, "_"))}" target="_blank" rel="noopener">${r.wiki}</a> (CC BY-SA 4.0)`);
   }
+}
+
+// Every county in the race: winner, lead over second place, votes. Click a heading to sort, a row to pin the county.
+function buildDbCountyTable(box, r) {
+  const names = new Map(CTY_FEAT.filter(f => f.properties.i.slice(0, 2) === ABBR_TO_FIPS[r.s]).map(f => [f.properties.i, f.properties]));
+  const rows = Object.entries(r.cty).filter(([f]) => names.has(f)).map(([f, v]) => ({
+    p: names.get(f), ci: v[0], pct: v[1], t: v[2], lead: v[1] - (v[3]?.[1]?.[2] || 0)
+  }));
+  const cols = [
+    ["County", (a, b) => a.p.n.localeCompare(b.p.n)],
+    ["Winner", (a, b) => a.ci - b.ci || b.pct - a.pct],
+    ["Lead", (a, b) => b.lead - a.lead],
+    ["Votes", (a, b) => b.t - a.t]
+  ];
+  box.append("h3").style("margin-top", "12px").html(`<span>County results</span><small>${rows.length} of ${names.size}</small>`);
+  const wrap = box.append("div").attr("class", "cty-list");
+  const draw = k => {
+    rows.sort(cols[k][1]);
+    const t = wrap.html("").append("table").attr("class", "c");
+    const hd = t.append("tr");
+    cols.forEach(([h], i) => hd.append("th").attr("class", i > 1 ? "n" : null).attr("aria-sort", i === k ? (i > 1 ? "descending" : "ascending") : null)
+      .append("button").attr("class", i === k ? "on" : null).text(h).on("click", () => draw(i)));
+    for (const x of rows) {
+      const tr = t.append("tr").style("cursor", "pointer").on("click", () => {
+        DB_PIN_CTY = x.p; renderDownballot();
+        if (innerWidth <= 980) document.getElementById("db-side").scrollIntoView({block: "start"});
+      });
+      tr.append("td").text(x.p.n.replace(/ (County|Parish|Planning Region)$/, ""));
+      tr.append("td").html(`<div class="nm"><span class="sw-dot" style="background:${dbCandColor(r, x.ci)}"></span><span>${x.ci < 0 ? "Tie" : lastName(r.c[x.ci]?.[0])} ${fmtP(x.pct)}</span></div>`);
+      tr.append("td").attr("class", "n").text(x.ci < 0 ? "–" : "+" + x.lead.toFixed(1));
+      tr.append("td").attr("class", "n").text(fmtN(x.t));
+    }
+  };
+  draw(3);
+}
+function lastName(n) {
+  return (n || "Other").replace(/,? (Jr\.?|Sr\.?|II|III|IV)$/, "").split(" ").pop();
 }
 
 function buildDbCandTable(container, r) {

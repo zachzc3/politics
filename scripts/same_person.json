@@ -1,0 +1,655 @@
+{
+ "_about": "Reviewed by hand. 'same': an earlier spelling that is the same person as a 2026 candidate. Surname-only names carry the district they ran in. 'different': namesakes the name match would wrongly join; the rule applies only to the race label given.",
+ "same": [
+  {
+   "from": "ST:AL:terrycina_sewell_",
+   "to": "ST:AL:terri_sewell_"
+  },
+  {
+   "from": "ST:AK:nick_begich_",
+   "to": "ST:AK:nick_begich_iii",
+   "since": 2022
+  },
+  {
+   "from": "ST:AZ:daniel_butierez_sr",
+   "to": "ST:AZ:daniel_butierez_"
+  },
+  {
+   "from": "ST:AR:congressman_crawford_",
+   "to": "ST:AR:rick_crawford_"
+  },
+  {
+   "from": "ST:AR:eric_crawford_",
+   "to": "ST:AR:rick_crawford_"
+  },
+  {
+   "from": "ST:AR:congressman_hill_",
+   "to": "ST:AR:french_hill_"
+  },
+  {
+   "from": "ST:AR:j_hill_",
+   "to": "ST:AR:french_hill_"
+  },
+  {
+   "from": "ST:AR:congressman_womack_",
+   "to": "ST:AR:steve_womack_"
+  },
+  {
+   "from": "ST:AR:representative_westerman_",
+   "to": "ST:AR:bruce_westerman_"
+  },
+  {
+   "from": "ST:CA:sydney_kamlager_",
+   "to": "ST:CA:sydney_dove_"
+  },
+  {
+   "from": "ST:CO:eric_mulder_",
+   "to": "ST:CO:erik_mulder_"
+  },
+  {
+   "from": "ST:CT:james_himes_",
+   "to": "ST:CT:jim_himes_"
+  },
+  {
+   "from": "ST:DE:kathleen_jennings_",
+   "to": "ST:DE:kathy_jennings_"
+  },
+  {
+   "from": "ST:GA:sanford_bishop_jr",
+   "to": "ST:GA:sanford_bishop_"
+  },
+  {
+   "from": "ST:GA:henry_johnson_jr",
+   "to": "ST:GA:hank_johnson_"
+  },
+  {
+   "from": "ST:GA:johnson_hank_jr",
+   "to": "ST:GA:hank_johnson_"
+  },
+  {
+   "from": "ST:GA:r_allen_",
+   "to": "ST:GA:rick_allen_"
+  },
+  {
+   "from": "ST:ID:michael_simpson_",
+   "to": "ST:ID:mike_simpson_"
+  },
+  {
+   "from": "ST:IL:tom_hanson_",
+   "to": "ST:IL:tommy_hanson_"
+  },
+  {
+   "from": "ST:IL:alexander_giannoulias_",
+   "to": "ST:IL:alexi_giannoulias_"
+  },
+  {
+   "from": "ST:IL:bradley_schneider_",
+   "to": "ST:IL:brad_schneider_"
+  },
+  {
+   "from": "ST:IN:rudolph_yakym_iii",
+   "to": "ST:IN:rudy_yakym_"
+  },
+  {
+   "from": "ST:IN:andr_carson_",
+   "to": "ST:IN:andre_carson_"
+  },
+  {
+   "from": "ST:ID:ra_labrador_",
+   "to": "ST:ID:raul_labrador_"
+  },
+  {
+   "from": "ST:CA:linda_nchez_",
+   "to": "ST:CA:linda_sanchez_"
+  },
+  {
+   "from": "ST:CA:nanette_n_",
+   "to": "ST:CA:nanette_barragan_"
+  },
+  {
+   "from": "ST:KY:brett_guthrie_",
+   "to": "ST:KY:s_guthrie_"
+  },
+  {
+   "from": "ST:KY:garland_barr_",
+   "to": "ST:KY:andy_barr_"
+  },
+  {
+   "from": "ST:LA:troy_carter_sr",
+   "to": "ST:LA:troy_carter_"
+  },
+  {
+   "from": "ST:MD:john_olszewski_jr",
+   "to": "ST:MD:johnny_olszewski_"
+  },
+  {
+   "from": "ST:MA:james_mcgovern_",
+   "to": "ST:MA:jim_mcgovern_"
+  },
+  {
+   "from": "ST:MA:william_keating_",
+   "to": "ST:MA:bill_keating_"
+  },
+  {
+   "from": "ST:MO:emanuel_cleaver_ii",
+   "to": "ST:MO:emanuel_cleaver_"
+  },
+  {
+   "from": "ST:MO:cleaver_emanuel_ii",
+   "to": "ST:MO:emanuel_cleaver_"
+  },
+  {
+   "from": "ST:MO:randy_langkraehr_",
+   "to": "ST:MO:randall_langkraehr_"
+  },
+  {
+   "from": "ST:MO:edward_maidment_",
+   "to": "ST:MO:andy_maidment_"
+  },
+  {
+   "from": "ST:NJ:cristopher_smith_",
+   "to": "ST:NJ:Chris Smith"
+  },
+  {
+   "from": "ST:NJ:joshua_gottheimer_",
+   "to": "ST:NJ:josh_gottheimer_"
+  },
+  {
+   "from": "ST:NJ:frank_pallone_jr",
+   "to": "ST:NJ:frank_pallone_"
+  },
+  {
+   "from": "ST:NJ:pallone_frank_jr",
+   "to": "ST:NJ:frank_pallone_"
+  },
+  {
+   "from": "ST:NM:gabriel_vasquez_",
+   "to": "ST:NM:gabe_vasquez_"
+  },
+  {
+   "from": "ST:NM:debra_haaland_",
+   "to": "ST:NM:deb_haaland_"
+  },
+  {
+   "from": "ST:NY:nicholas_lalota_",
+   "to": "ST:NY:nick_lalota_"
+  },
+  {
+   "from": "ST:NY:thomas_suozzi_",
+   "to": "ST:NY:tom_suozzi_"
+  },
+  {
+   "from": "ST:NY:nicholas_langworthy_",
+   "to": "ST:NY:nick_langworthy_"
+  },
+  {
+   "from": "ST:NY:timothy_kennedy_",
+   "to": "ST:NY:tim_kennedy_"
+  },
+  {
+   "from": "ST:NY:michael_lipetri_jr",
+   "to": "ST:NY:mike_lipetri_"
+  },
+  {
+   "from": "ST:NY:thomas_dinapoli_",
+   "to": "ST:NY:tom_dinapoli_"
+  },
+  {
+   "from": "ST:NC:steven_feldman_",
+   "to": "ST:NC:steve_feldman_"
+  },
+  {
+   "from": "ST:OH:robert_latta_",
+   "to": "ST:OH:bob_latta_"
+  },
+  {
+   "from": "ST:OH:michael_turner_",
+   "to": "ST:OH:mike_turner_"
+  },
+  {
+   "from": "ST:OH:donald_kissick_",
+   "to": "ST:OH:don_kissick_"
+  },
+  {
+   "from": "ST:OH:tom_mcmasters_",
+   "to": "ST:OH:thomas_mcmasters_"
+  },
+  {
+   "from": "ST:PA:madeleine_cunnane_",
+   "to": "ST:PA:madeleine_dean_"
+  },
+  {
+   "from": "ST:PA:christina_houlahan_",
+   "to": "ST:PA:chrissy_houlahan_"
+  },
+  {
+   "from": "ST:PA:daniel_meuser_",
+   "to": "ST:PA:dan_meuser_"
+  },
+  {
+   "from": "ST:PA:glenn_thompson_jr",
+   "to": "ST:PA:glenn_thompson_"
+  },
+  {
+   "from": "ST:PA:george_kelly_jr",
+   "to": "ST:PA:mike_kelly_"
+  },
+  {
+   "from": "ST:PA:george_kelly_",
+   "to": "ST:PA:mike_kelly_"
+  },
+  {
+   "from": "ST:PA:christopher_deluzio_",
+   "to": "ST:PA:chris_deluzio_"
+  },
+  {
+   "from": "ST:PA:robert_bresnahan_",
+   "to": "ST:PA:rob_bresnahan_"
+  },
+  {
+   "from": "ST:RI:gabriel_amo_",
+   "to": "ST:RI:gabe_amo_"
+  },
+  {
+   "from": "ST:RI:ken_block_",
+   "to": "ST:RI:kenneth_block_"
+  },
+  {
+   "from": "ST:RI:john_loughlin_ii",
+   "to": "ST:RI:john_loughlin_jr"
+  },
+  {
+   "from": "ST:SD:thomas_cool_",
+   "to": "ST:SD:tom_cool_"
+  },
+  {
+   "from": "ST:TN:charles_fleischmann_",
+   "to": "ST:TN:chuck_fleischmann_"
+  },
+  {
+   "from": "ST:TX:Moran",
+   "to": "ST:TX:nathaniel_moran_",
+   "district": "TX-1"
+  },
+  {
+   "from": "ST:TX:Self",
+   "to": "ST:TX:keith_self_",
+   "district": "TX-3"
+  },
+  {
+   "from": "ST:TX:Fallon",
+   "to": "ST:TX:pat_fallon_",
+   "district": "TX-4"
+  },
+  {
+   "from": "ST:TX:Gooden",
+   "to": "ST:TX:lance_gooden_",
+   "district": "TX-5"
+  },
+  {
+   "from": "ST:TX:Ellzey",
+   "to": "ST:TX:jake_ellzey_",
+   "district": "TX-6"
+  },
+  {
+   "from": "ST:TX:Fletcher",
+   "to": "ST:TX:lizzie_fletcher_",
+   "district": "TX-7"
+  },
+  {
+   "from": "ST:TX:Jones",
+   "to": "ST:TX:laura_jones_",
+   "district": "TX-8"
+  },
+  {
+   "from": "ST:TX:Pfluger",
+   "to": "ST:TX:august_pfluger_",
+   "district": "TX-11"
+  },
+  {
+   "from": "ST:TX:Goldman",
+   "to": "ST:TX:craig_goldman_",
+   "district": "TX-12"
+  },
+  {
+   "from": "ST:TX:Jackson",
+   "to": "ST:TX:ronny_jackson_",
+   "district": "TX-13"
+  },
+  {
+   "from": "ST:TX:Weber",
+   "to": "ST:TX:randy_weber_",
+   "district": "TX-14"
+  },
+  {
+   "from": "ST:TX:randy_weber_sr",
+   "to": "ST:TX:randy_weber_"
+  },
+  {
+   "from": "ST:TX:Hart",
+   "to": "ST:TX:rhonda_hart_",
+   "district": "TX-14"
+  },
+  {
+   "from": "ST:TX:de_cruz_",
+   "to": "ST:TX:monica_cruz_",
+   "district": "TX-15"
+  },
+  {
+   "from": "ST:TX:Cristo",
+   "to": "ST:TX:anthony_cristo_",
+   "district": "TX-15"
+  },
+  {
+   "from": "ST:TX:Escobar",
+   "to": "ST:TX:veronica_escobar_",
+   "district": "TX-16"
+  },
+  {
+   "from": "ST:TX:Sessions",
+   "to": "ST:TX:pete_sessions_",
+   "district": "TX-17"
+  },
+  {
+   "from": "ST:TX:Sessions",
+   "to": "ST:TX:pete_sessions_",
+   "district": "TX-32"
+  },
+  {
+   "from": "ST:TX:Castro",
+   "to": "ST:TX:joaquin_castro_",
+   "district": "TX-20"
+  },
+  {
+   "from": "ST:TX:Hook",
+   "to": "ST:TX:kristin_hook_",
+   "district": "TX-21"
+  },
+  {
+   "from": "ST:TX:greene_scott_",
+   "to": "ST:TX:marquette_scott_",
+   "district": "TX-22"
+  },
+  {
+   "from": "ST:TX:van_duyne_",
+   "to": "ST:TX:beth_duyne_",
+   "district": "TX-24"
+  },
+  {
+   "from": "ST:TX:Williams",
+   "to": "ST:TX:roger_williams_",
+   "district": "TX-25"
+  },
+  {
+   "from": "ST:TX:Gill",
+   "to": "ST:TX:brandon_gill_",
+   "district": "TX-26"
+  },
+  {
+   "from": "ST:TX:Gray",
+   "to": "ST:TX:phil_gray_",
+   "district": "TX-26"
+  },
+  {
+   "from": "ST:TX:Cloud",
+   "to": "ST:TX:michael_cloud_",
+   "district": "TX-27"
+  },
+  {
+   "from": "ST:TX:Lloyd",
+   "to": "ST:TX:tanya_lloyd_",
+   "district": "TX-27"
+  },
+  {
+   "from": "ST:TX:Cuellar",
+   "to": "ST:TX:henry_cuellar_",
+   "district": "TX-28"
+  },
+  {
+   "from": "ST:TX:Garcia",
+   "to": "ST:TX:sylvia_garcia_",
+   "district": "TX-29"
+  },
+  {
+   "from": "ST:TX:Carter",
+   "to": "ST:TX:john_carter_",
+   "district": "TX-31"
+  },
+  {
+   "from": "ST:TX:Allred",
+   "to": "ST:TX:colin_allred_",
+   "district": "TX-32"
+  },
+  {
+   "from": "ST:TX:Gillespie",
+   "to": "ST:TX:patrick_gillespie_",
+   "district": "TX-33"
+  },
+  {
+   "from": "ST:TX:Gonzalez",
+   "to": "ST:TX:vicente_gonzalez_",
+   "district": "TX-34",
+   "since": 2022
+  },
+  {
+   "from": "ST:TX:Gonzalez",
+   "to": "ST:TX:vicente_gonzalez_",
+   "district": "TX-15"
+  },
+  {
+   "from": "ST:TX:Royal",
+   "to": "ST:TX:chris_royal_",
+   "district": "TX-34"
+  },
+  {
+   "from": "ST:TX:Babin",
+   "to": "ST:TX:brian_babin_",
+   "district": "TX-36"
+  },
+  {
+   "from": "ST:TX:Casar",
+   "to": "ST:TX:greg_casar_",
+   "district": "TX-35"
+  },
+  {
+   "from": "ST:TX:McDonough",
+   "to": "ST:TX:melissa_mcdonough_",
+   "district": "TX-38"
+  },
+  {
+   "from": "ST:VA:robert_wittman_",
+   "to": "ST:VA:rob_wittman_"
+  },
+  {
+   "from": "ST:VA:robert_scott_",
+   "to": "ST:VA:bobby_scott_"
+  },
+  {
+   "from": "ST:VA:john_mcguire_iii",
+   "to": "ST:VA:john_mcguire_"
+  },
+  {
+   "from": "ST:VA:benjamin_cline_",
+   "to": "ST:VA:ben_cline_"
+  },
+  {
+   "from": "ST:VA:donald_beyer_jr",
+   "to": "ST:VA:don_beyer_"
+  },
+  {
+   "from": "ST:VA:beyer_s_jr",
+   "to": "ST:VA:don_beyer_"
+  },
+  {
+   "from": "ST:VA:h_griffith_",
+   "to": "ST:VA:morgan_griffith_"
+  },
+  {
+   "from": "ST:VA:howard_griffith_",
+   "to": "ST:VA:morgan_griffith_"
+  },
+  {
+   "from": "ST:VA:jennifer_kiggans_",
+   "to": "ST:VA:jen_kiggans_"
+  },
+  {
+   "from": "ST:VA:thomas_perriello_",
+   "to": "ST:VA:tom_perriello_"
+  },
+  {
+   "from": "ST:CT:joe_cortney_",
+   "to": "ST:CT:joe_courtney_"
+  },
+  {
+   "from": "ST:MA:james_govern_",
+   "to": "ST:MA:jim_mcgovern_"
+  },
+  {
+   "from": "ST:NJ:Bob Menendez",
+   "to": "ST:NJ:rob_menendez_",
+   "district": "NJ-8",
+   "since": 2022
+  },
+  {
+   "from": "ST:SC:james_clybrun_",
+   "to": "ST:SC:Jim Clyburn"
+  }
+ ],
+ "show": {
+  "ST:AL:terri_sewell_": "Terri A. Sewell",
+  "ST:AK:nick_begich_iii": "Nick Begich III",
+  "ST:AZ:daniel_butierez_": "Daniel Butierez",
+  "ST:AR:rick_crawford_": "Rick Crawford",
+  "ST:AR:french_hill_": "French Hill",
+  "ST:AR:steve_womack_": "Steve Womack",
+  "ST:AR:bruce_westerman_": "Bruce Westerman",
+  "ST:CA:sydney_dove_": "Sydney Kamlager-Dove",
+  "ST:CO:erik_mulder_": "Erik Mulder",
+  "ST:CT:jim_himes_": "Jim Himes",
+  "ST:DE:kathy_jennings_": "Kathy Jennings",
+  "ST:GA:sanford_bishop_": "Sanford Bishop",
+  "ST:GA:hank_johnson_": "Hank Johnson",
+  "ST:GA:rick_allen_": "Rick W. Allen",
+  "ST:ID:mike_simpson_": "Mike Simpson",
+  "ST:IL:tommy_hanson_": "Tommy Hanson",
+  "ST:IL:alexi_giannoulias_": "Alexi Giannoulias",
+  "ST:IL:brad_schneider_": "Brad Schneider",
+  "ST:IN:rudy_yakym_": "Rudy Yakym",
+  "ST:IN:andre_carson_": "André Carson",
+  "ST:ID:raul_labrador_": "Raúl Labrador",
+  "ST:CA:linda_sanchez_": "Linda T. Sánchez",
+  "ST:CA:nanette_barragan_": "Nanette Diaz Barragán",
+  "ST:KY:s_guthrie_": "Brett Guthrie",
+  "ST:KY:andy_barr_": "Andy Barr",
+  "ST:LA:troy_carter_": "Troy A Carter",
+  "ST:MD:johnny_olszewski_": "Johnny Olszewski",
+  "ST:MA:jim_mcgovern_": "Jim McGovern",
+  "ST:MA:bill_keating_": "Bill Keating",
+  "ST:MO:emanuel_cleaver_": "Emanuel Cleaver",
+  "ST:MO:randall_langkraehr_": "Randall Langkraehr",
+  "ST:MO:andy_maidment_": "Andy Maidment",
+  "ST:NJ:josh_gottheimer_": "Josh Gottheimer",
+  "ST:NJ:frank_pallone_": "Frank Pallone",
+  "ST:NM:gabe_vasquez_": "Gabe Vasquez",
+  "ST:NM:deb_haaland_": "Deb Haaland",
+  "ST:NY:nick_lalota_": "Nick LaLota",
+  "ST:NY:tom_suozzi_": "Tom Suozzi",
+  "ST:NY:nick_langworthy_": "Nick Langworthy",
+  "ST:NY:tim_kennedy_": "Tim Kennedy",
+  "ST:NY:mike_lipetri_": "Mike LiPetri",
+  "ST:NY:tom_dinapoli_": "Thomas P. DiNapoli",
+  "ST:NC:steve_feldman_": "Steve Feldman",
+  "ST:OH:bob_latta_": "Bob Latta",
+  "ST:OH:mike_turner_": "Mike Turner",
+  "ST:OH:don_kissick_": "Don Kissick",
+  "ST:OH:thomas_mcmasters_": "Thomas McMasters",
+  "ST:PA:madeleine_dean_": "Madeleine Dean",
+  "ST:PA:chrissy_houlahan_": "Chrissy Houlahan",
+  "ST:PA:dan_meuser_": "Dan Meuser",
+  "ST:PA:glenn_thompson_": "Glenn \"GT\" Thompson",
+  "ST:PA:mike_kelly_": "Mike Kelly",
+  "ST:PA:chris_deluzio_": "Chris Deluzio",
+  "ST:PA:rob_bresnahan_": "Rob Bresnahan",
+  "ST:RI:gabe_amo_": "Gabe Amo",
+  "ST:RI:kenneth_block_": "Kenneth Block",
+  "ST:RI:john_loughlin_jr": "John J. Loughlin Jr.",
+  "ST:SD:tom_cool_": "Tom Cool",
+  "ST:TN:chuck_fleischmann_": "Chuck Fleischmann",
+  "ST:TX:nathaniel_moran_": "Nathaniel Moran",
+  "ST:TX:keith_self_": "Keith Self",
+  "ST:TX:pat_fallon_": "Pat Fallon",
+  "ST:TX:lance_gooden_": "Lance Gooden",
+  "ST:TX:jake_ellzey_": "Jake Ellzey",
+  "ST:TX:lizzie_fletcher_": "Lizzie Fletcher",
+  "ST:TX:laura_jones_": "Laura Jones",
+  "ST:TX:august_pfluger_": "August Pfluger",
+  "ST:TX:craig_goldman_": "Craig Goldman",
+  "ST:TX:ronny_jackson_": "Ronny Jackson",
+  "ST:TX:randy_weber_": "Randy Weber",
+  "ST:TX:rhonda_hart_": "Rhonda Hart",
+  "ST:TX:monica_cruz_": "Monica De La Cruz",
+  "ST:TX:anthony_cristo_": "Anthony Cristo",
+  "ST:TX:veronica_escobar_": "Veronica Escobar",
+  "ST:TX:pete_sessions_": "Pete Sessions",
+  "ST:TX:joaquin_castro_": "Joaquin Castro",
+  "ST:TX:kristin_hook_": "Kristin Hook",
+  "ST:TX:marquette_scott_": "Marquette Greene-Scott",
+  "ST:TX:beth_duyne_": "Beth Van Duyne",
+  "ST:TX:roger_williams_": "Roger Williams",
+  "ST:TX:brandon_gill_": "Brandon Gill",
+  "ST:TX:phil_gray_": "Phil Gray",
+  "ST:TX:michael_cloud_": "Michael Cloud",
+  "ST:TX:tanya_lloyd_": "Tanya Lloyd",
+  "ST:TX:henry_cuellar_": "Henry Cuellar",
+  "ST:TX:sylvia_garcia_": "Sylvia Garcia",
+  "ST:TX:john_carter_": "John R. Carter",
+  "ST:TX:colin_allred_": "Colin Allred",
+  "ST:TX:patrick_gillespie_": "Patrick Gillespie",
+  "ST:TX:vicente_gonzalez_": "Vicente Gonzalez",
+  "ST:TX:chris_royal_": "Chris Royal",
+  "ST:TX:brian_babin_": "Brian Babin",
+  "ST:TX:greg_casar_": "Greg Casar",
+  "ST:TX:melissa_mcdonough_": "Melissa McDonough",
+  "ST:VA:rob_wittman_": "Rob Wittman",
+  "ST:VA:bobby_scott_": "Bobby Scott",
+  "ST:VA:john_mcguire_": "John McGuire",
+  "ST:VA:ben_cline_": "Ben L. Cline",
+  "ST:VA:don_beyer_": "Don Beyer",
+  "ST:VA:morgan_griffith_": "Morgan Griffith",
+  "ST:VA:jen_kiggans_": "Jen Kiggans",
+  "ST:VA:tom_perriello_": "Tom Perriello",
+  "ST:CT:joe_courtney_": "Joe Courtney",
+  "ST:NJ:rob_menendez_": "Rob Menendez",
+  "ST:SC:Jim Clyburn": "Jim Clyburn",
+  "ST:NJ:Chris Smith": "Chris Smith"
+ },
+ "different": [
+  {
+   "race": "2026 AK Senate",
+   "name": "Dan Sullivan",
+   "party": "I",
+   "to": "ST:AK:Dan J. Sullivan",
+   "show": "Dan J. Sullivan"
+  },
+  {
+   "race": "1928 PA-3 House",
+   "name": "Hayes",
+   "to": "ST:PA:Hayes 1928"
+  },
+  {
+   "race": "1992 NC-2 House",
+   "name": "Don Davis",
+   "to": "ST:NC:Don Davis 1992"
+  },
+  {
+   "race": "1860 KY-9 House",
+   "name": "Williams",
+   "to": "ST:KY:John Williams 1860"
+  },
+  {
+   "race": "1990 NC-3 House",
+   "name": "Don Davis",
+   "to": "ST:NC:Don Davis 1992"
+  }
+ ]
+}

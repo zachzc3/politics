@@ -4,11 +4,11 @@ Superintendent of Public Instruction) into data/statewide_races.json.
 
 Caches raw wikitext in scratch so re-parsing takes ~1 second.
 """
-import json, os, re, time, urllib.request, urllib.parse
+import json, os, re, sys, time, urllib.request, urllib.parse
 from collections import defaultdict
 
 UA = 'AntigravityResearch/1.0 (https://zachzc3.github.io/politics/)'
-TITLES_FILE = r'C:\Users\zachc\.gemini\antigravity\brain\4efe812c-962f-4f23-8ec6-d2c2b1b06413\scratch\wiki_sw_titles.json'
+TITLES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'statewide_titles.json')
 WIKI_CACHE = r'C:\Users\zachc\.gemini\antigravity\brain\4efe812c-962f-4f23-8ec6-d2c2b1b06413\scratch\wiki_sw_pages.json'
 OUT_FILE = r'c:\Users\zachc\Documents\Websites\politics\data\statewide_races.json'
 
@@ -88,7 +88,7 @@ def clean_wiki(s):
     s = re.sub(r'\[\[([^\]]+)\]\]', r'\1', s)
     s = re.sub(r"'''|''", '', s)
     # Remove parenthetical notes like (incumbent), (write-in), (D), etc.
-    s = re.sub(r'\s*\((?:incumbent|Incumbent|write-in|Write-in|appointed|acting|fusion|D|R|I|L|G)[^)]*\)', '', s)
+    s = re.sub(r'\s*\((?:inc\w*\.?|Incumbent|write-in|Write-in|appointed|acting|fusion|D|R|I|L|G)[^)]*\)', '', s)
     s = re.sub(r'\s+', ' ', s).strip(' *†‡#,;')
     return s
 
@@ -122,7 +122,20 @@ def parse_int(s):
 def is_primary_or_bad(label):
     l = (label or '').lower()
     bad = ['primary', 'caucus', 'convention', 'nomination', 'straw', 'poll', 'county', 'by county', 'by congressional', 'precinct', 'district']
-    return any(b in l for b in bad)
+    # "Democratic runoff results" is a party runoff, not the election
+    return any(b in l for b in bad) or bool(re.search(r'(democratic|republican).*runoff', l))
+
+# Races where the Wikipedia page itself is wrong or has no usable general-election box. Left out rather than guessed.
+DROP_RACES = {
+    (1970, 'FL', 'AG'),   # page credits the winner, Robert Shevin, with 943 votes
+    (1976, 'AR', 'AG'),   # redirects to Bill Clinton's electoral history; only box that fits is another year's governor race
+    (2003, 'MS', 'AG'),   # only party runoffs and district commissioners on the page
+    (2018, 'PA', 'LG'),   # joint ticket, already counted as the governor's race
+}
+# Printed total does not match the candidates listed (digit typo); use the sum of the candidates.
+SUM_TOTAL = {(1986, 'NY', 'AUD'), (1990, 'NY', 'AG'), (1998, 'FL', 'AGC'), (1998, 'GA', 'SOS')}
+# Same candidate spelled two ways within one box
+SAME_IN_BOX = {(1990, 'NY', 'AG'): {'bernard c. smith': 'Bernard Smith'}}
 
 def extract_templates_in_span(text):
     """Extract top-level {{...}} template blocks cleanly handling nested braces."""
@@ -185,6 +198,11 @@ def parse_election_boxes(txt):
             else: break
         return h
 
+    # Nearest earlier top-level section, e.g. "Attorney General" on a whole-state page
+    sections = [(m.start(), m.group(1).strip()) for m in re.finditer(r'^==\s*([^=\n]+?)\s*==\s*$', txt, re.M)]
+    def section_before(pos):
+        return next((t for p, t in reversed(sections) if p < pos), '')
+
     # Find Election box begin .. end spans
     boxes = []
     for m in re.finditer(r'\{\{\s*Election box begin[^}]*\}\}', txt, re.I):
@@ -204,16 +222,20 @@ def parse_election_boxes(txt):
                 title = clean_wiki(kv.get('title', ''))
             elif 'candidate' in tname:
                 cname = clean_wiki(kv.get('candidate', ''))
-                if not cname or cname.lower() in ('write-in', 'write-ins', 'scattering', 'others', 'other', 'blank', 'total', 'total votes', 'none of these candidates', 'overvotes', 'undervotes'):
+                if not cname or cname.lower() in ('write-in', 'write-ins', 'scattering', 'others', 'all others', 'other', 'blank', 'total', 'total votes', 'none of these candidates', 'overvotes', 'undervotes'):
                     continue
                 v = parse_int(kv.get('votes', ''))
                 if v is None: continue
                 pty = norm_party(kv.get('party', ''))
                 won = 'winning' in tname
-                cands.append({'n': cname, 'p': pty, 'v': v, 'w': won})
+                is_tot = clean_wiki(kv.get('party', '')).lower().startswith('total')
+                cands.append({'n': cname, 'p': pty, 'v': v, 'w': won, 'tot': is_tot})
             elif 'total' in tname and 'turnout' not in tname:
                 tv = parse_int(kv.get('votes', ''))
                 if tv: tot_votes = tv
+        # Fusion voting (NY, CT): a candidate's party lines are followed by his own "Total" row. Counting both doubled him.
+        lines = {c['n'].lower() for c in cands if not c['tot']}
+        cands = [c for c in cands if not (c['tot'] and c['n'].lower() in lines)]
         if cands:
             # Merge duplicate candidate names inside same box (e.g. fusion voting in NY!)
             merged = {}
@@ -231,7 +253,7 @@ def parse_election_boxes(txt):
             if not tot_votes or tot_votes < calc_tot:
                 tot_votes = calc_tot
             boxes.append({
-                'hdg': hdg, 'title': title, 'cands': clist, 'tot': tot_votes, 'pos': start
+                'hdg': hdg, 'sec': section_before(start), 'title': title, 'cands': clist, 'tot': tot_votes, 'pos': start
             })
     return boxes
 
@@ -288,6 +310,10 @@ def detect_office_from_text(s):
     return None
 
 def main():
+    # build_statewide.py [pages.json]: the cache of page text; pages it lacks are fetched from Wikipedia
+    global WIKI_CACHE
+    if len(sys.argv) > 1:
+        WIKI_CACHE = sys.argv[1]
     all_titles = json.load(open(TITLES_FILE, encoding='utf-8'))
     pages = load_or_fetch_pages(list(all_titles.keys()))
 
@@ -321,6 +347,12 @@ def main():
         cands = [c for c in chosen['cands'] if len(c['n']) >= 3 and not c['n'].isdigit()]
         if not cands:
             return
+        if (yr, st, code) in DROP_RACES:
+            skipped_no_box += 1
+            return
+        dup = SAME_IN_BOX.get((yr, st, code), {})
+        have = {c['n'].lower() for c in cands}
+        cands = [c for c in cands if dup.get(c['n'].lower(), '').lower() not in have]
         cands.sort(key=lambda x: -x['v'])
         ck = (yr, st, cands[0]['n'].lower(), cands[0]['v'])
         if ck in seen_cand:
@@ -330,7 +362,7 @@ def main():
             return
         seen.add(key)
         seen_cand.add(ck)
-        tot = max(chosen['tot'], sum(c['v'] for c in cands))
+        tot = sum(c['v'] for c in cands) if (yr, st, code) in SUM_TOTAL else max(chosen['tot'], sum(c['v'] for c in cands))
         races.append({
             'y': yr, 'st': st, 'o': code, 'sp': 1 if is_spec else 0, 't': tot,
             'c': [[c['n'], c['p'], c['v']] for c in cands[:6]]
@@ -339,6 +371,11 @@ def main():
 
     # Process single-office pages FIRST so they take priority over omnibus "YYYY State elections" pages
     items = sorted(all_titles.items(), key=lambda x: (0 if detect_office_from_text(x[0]) else 1, x[1][1], x[1][2], x[1][0]))
+
+    offices_on_page = defaultdict(set)
+    for t in all_titles:
+        if pages.get(t):
+            offices_on_page[pages[t]].add(detect_office_from_text(t))
 
     for title, (code, yr, st) in items:
         tl = title.lower()
@@ -353,6 +390,23 @@ def main():
 
         if title_off and title_off != 'SKIP':
             # Dedicated single-office article
+            # Many titles redirect to a whole-state page, so prefer boxes that name this office over other contests there
+            named = []
+            for field in ('title', 'hdg', 'sec'):
+                # A results box under a "Polling" heading is just a page with no Results heading
+                named = [dict(b, hdg='') if 'poll' in b['hdg'].lower() else b
+                         for b in boxes if detect_office_from_text(b[field]) == title_off]
+                if pick_general_box(named, ''):
+                    break
+                named = []
+            if named:
+                boxes = named
+            elif len(offices_on_page[txt]) > 1:
+                # A whole-state page with no results for this office: leave the race out rather than borrow another office's
+                skipped_no_box += 1
+                continue
+            if (yr, st, title_off) == (2022, 'WY', 'SUP'):
+                boxes = [b for b in boxes if b['tot'] == 189960]   # the other box adds the August primary to November
             chosen = pick_general_box(boxes, txt)
             emit_race(yr, st, title_off, is_spec, chosen)
         else:

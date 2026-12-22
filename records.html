@@ -86,6 +86,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 .tlleg span{display:inline-flex;align-items:center;gap:4px}
 .tlleg i{display:inline-block;width:9px;height:9px;border-radius:2px}
 .tltip{position:absolute;pointer-events:none;background:#1d1f24;color:#fff;font-size:12px;line-height:1.35;padding:7px 9px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.22);z-index:10;display:none;max-width:250px}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.cards>*{min-width:0}
 @media(max-width:640px){.cards{grid-template-columns:1fr}.row{grid-template-columns:20px 1fr 115px}}
 </style>
 </head>
@@ -119,7 +120,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261220b";
+const DV = "?v=20261221a";
 const fmt = d3.format(","), fmtS = x => x >= 1e6 ? (x / 1e6).toFixed(x >= 10e6 ? 1 : 2).replace(/\.0+$/, "") + "M" : x >= 1e3 ? Math.round(x / 1e3) + "k" : String(x);
 const pct = d3.format(".1%"), pct2 = d3.format(".2%"), pct4 = x => (x * 100).toFixed(x < 0.001 ? 4 : x < 0.01 ? 3 : 2) + "%";
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -255,10 +256,10 @@ async function openPolitician(pid, fallbackName) {
       <svg id="pmTlSvg" style="width:100%;height:195px;display:block;margin-top:4px"></svg>
       <div class="tltip" id="pmTlTip"></div>
     </div>
-    <table class="sttbl">
+    <div class="tscroll"><table class="sttbl">
       <thead><tr><th>Year</th><th>Office</th><th>Election</th><th>Result</th><th style="text-align:right">Votes</th><th style="text-align:right">Share</th><th>Top Opponent</th></tr></thead>
       <tbody>${rowsHtml}</tbody>
-    </table>`;
+    </table></div>`;
 
   let tlMode = "each";
   function drawTimeline() {
@@ -425,7 +426,7 @@ function renderAll(A) {
   main.html("");
   document.getElementById("polSearchBox").style.display = "block";
   loadPol(); // warm politician career index in background
-  d3.select("#sub").text(`Combined records across President (1788–2024), U.S. Senate (1914–2024), Governor (1914–2025), U.S. House (1788–2024 exact-vote districts), and ${fmt(A.sw_count || 0)} statewide executive races (Attorney General, Secretary of State, Lt. Governor, Treasurer, Auditor, and Commissioners). Click any politician to view how they advanced across offices.`);
+  d3.select("#sub").text(`Combined records across President (1788–2024), U.S. Senate (1914–2026), Governor (1914–2026), U.S. House (1788–2026 exact-vote districts), and ${fmt(A.sw_count || 0)} statewide executive races (Attorney General, Secretary of State, Lt. Governor, Treasurer, Auditor, and Commissioners). Click any politician to view how they advanced across offices.`);
 
   // 0. Dedicated Full-Width All-Time Votes Leaderboard (click any candidate for history + vote timeline!)
   const lbWrap = section("All-time votes leaderboard", "Most lifetime votes received by a candidate across all tracked elections (President, Senate, Governor, House, and Statewide executive offices). <b>Click any row</b> to see their full career history and an interactive timeline of when they received those votes.", false);
@@ -440,7 +441,7 @@ function renderAll(A) {
   lbCtl.append("input").attr("type", "search").attr("placeholder", "Filter candidate or state…").on("input", function () {
     lbQ = this.value.trim().toLowerCase(); lbLim = 25; drawLB();
   });
-  const lbTbl = lbCard.append("table").attr("class", "sttbl");
+  const lbTbl = lbCard.append("div").attr("class", "tscroll").append("table").attr("class", "sttbl");
   const lbMore = lbCard.append("button").attr("class", "more");
 
   function miniSpark(tl) {
@@ -581,7 +582,7 @@ function renderAll(A) {
   ctl.append("input").attr("type", "search").attr("placeholder", "Filter state or candidate…").on("input", function () {
     stQ = this.value.trim().toLowerCase(); drawStates();
   });
-  const stTbl = stCard.append("table").attr("class", "sttbl");
+  const stTbl = stCard.append("div").attr("class", "tscroll").append("table").attr("class", "sttbl");
 
   function drawStates() {
     let rows = A.state_top.map(s => ({...s, list: s[stMode] || []})).filter(s => s.list.length > 0);
@@ -625,7 +626,7 @@ function renderAll(A) {
     });
     const swInfo = swCard.append("div").attr("class", "secnote");
     const swBox = swCard.append("div").attr("class", "swscroll");
-    const swTbl = swBox.append("table").attr("class", "sttbl");
+    const swTbl = swBox.append("div").attr("class", "tscroll").append("table").attr("class", "sttbl");
     const swMore = swCard.append("button").attr("class", "more");
 
     const sortedRaces = swData.races.slice().sort((a, b) => b.y - a.y || a.st.localeCompare(b.st) || a.o.localeCompare(b.o));
@@ -661,7 +662,7 @@ function renderAll(A) {
     drawSW();
   });
 
-  main.append("div").attr("class", "about").html(`Sources &amp; method: combines this site's presidential data (1788–2024), U.S. Senate data (1914–2024), governor data (1914–2025), exact-vote U.S. House data (1788–1824 MEAE, 1840–1974 Tamas / Clerk of the House &amp; Dubin, 1976–2024 MEDSL &amp; FEC), and certified statewide executive general-election returns parsed from Wikipedia's U.S. state constitutional officer archives (Attorney General, Secretary of State, Lieutenant Governor, State Treasurer, Auditor/Comptroller, and Commissioners). Candidates who ran across multiple offices are linked by normalized name and state/era disambiguation. Where an election went to a runoff, only the final round counts toward lifetime vote totals.`);
+  main.append("div").attr("class", "about").html(`Sources &amp; method: combines this site's presidential data (1788–2024), U.S. Senate data (1914–2026), governor data (1914–2026), exact-vote U.S. House data (1788–1824 MEAE, 1840–1974 Tamas / Clerk of the House &amp; Dubin, 1976–2024 MEDSL &amp; FEC, 2026 Wikipedia), and statewide executive general-election returns parsed from Wikipedia's U.S. state constitutional officer archives (Attorney General, Secretary of State, Lieutenant Governor, State Treasurer, Auditor/Comptroller, and Commissioners). Candidates who ran across multiple offices are linked by normalized name and state/era disambiguation. Where an election went to a runoff, only the final round counts toward lifetime vote totals. The 2026 results are as Wikipedia listed them in December 2026. 216 House races since 1976 are known here only as percentages (many were uncontested), so they are left out of careers and vote totals.`);
 }
 
 async function drawMode() {

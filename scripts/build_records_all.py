@@ -845,15 +845,15 @@ def canonicalize_person(raw_name, state_po, year, office, party):
 
     # John F. Kennedy (MA/Pres, <=1960) vs John Kennedy (LA Senate, >=2016)
     if toks[0] == "john" and toks[-1] == "kennedy":
-        if state_po == "LA" or year >= 2000:
+        if state_po == "LA":
             return "ST:LA:John Kennedy", "John Kennedy (LA)"
         if state_po in ("MA", "US") or year <= 1962:
             return "NAT:John F. Kennedy", "John F. Kennedy"
 
     # John Adams vs John Quincy Adams
-    if toks[0] == "john" and toks[-1] == "adams" and "quincy" in toks:
+    if toks[0] == "john" and toks[-1] == "adams" and "quincy" in toks and year <= 1848:
         return "NAT:John Quincy Adams", "John Quincy Adams"
-    if toks == ["john", "adams"]:
+    if toks == ["john", "adams"] and (office == "P" or year < 1830):
         return "NAT:John Adams", "John Adams"
 
     # Robert M. La Follette Sr. (<=1924) vs Jr. (>=1925)
@@ -1148,6 +1148,27 @@ state_person = collections.defaultdict(lambda: collections.defaultdict(lambda: {
 closest_races = []
 single_cands = []
 
+# Hand-reviewed fixes to the name matching (see the note inside the file)
+_sp = json.load(open(os.path.join(SITE, "scripts", "same_person.json"), encoding="utf-8"))
+SAME = collections.defaultdict(list)
+for _r in _sp["same"]:
+    SAME[_r["from"]].append(_r)
+SHOW = _sp["show"]   # name to print for each joined person
+DIFFERENT = collections.defaultdict(list)
+for _r in _sp["different"]:
+    DIFFERENT[_r["race"]].append(_r)
+
+def person_for(raw_name, state_po, year, office, party, race_label):
+    """canonicalize_person, plus the hand-reviewed joins and splits."""
+    pid, disp = canonicalize_person(raw_name, state_po, year, office, party)
+    for r in DIFFERENT.get(race_label, ()):
+        if r["name"] in (disp or "") and r.get("party", party) == party:
+            return r["to"], r.get("show", disp)
+    for r in SAME.get(pid, ()):
+        if year >= r.get("since", 0) and ("district" not in r or f" {r['district']} " in race_label):
+            return r["to"], SHOW.get(r["to"], disp)
+    return pid, disp
+
 def add_entry(pid, disp, party, votes, total, won, year, office, state_po, race_label, is_unopp=False, is_pres_state=False, opp=""):
     if not pid or votes <= 0:
         return
@@ -1173,7 +1194,9 @@ def add_entry(pid, disp, party, votes, total, won, year, office, state_po, race_
         }
         persons[pid] = p
     # Prefer cleaner / fuller display name without middle initial clutter if famous, else longest clean name
-    if pid.startswith("NAT:") or pid.startswith("ST:") and " " in pid.split(":", 2)[2]:
+    if pid in SHOW:
+        p["n"] = SHOW[pid]
+    elif pid.startswith("NAT:") or pid.startswith("ST:") and " " in pid.split(":", 2)[2]:
         p["n"] = disp
     elif len(disp) > len(p["n"]) and len(disp) < 30:
         p["n"] = disp
@@ -1291,7 +1314,7 @@ for f in sorted(glob.glob(os.path.join(SITE, "data", "studio", "[0-9]*.json"))):
                 add_entry(pid, disp, cp, int(cv), 0, False, y, "P", ab, f"{y} Pres ({ab})", is_pres_state=True)
 
 
-# ---------------- 2. SENATE (1914-2024) & 3. GOVERNOR (1914-2025) ----------------
+# ---------------- 2. SENATE (1914-2026) & 3. GOVERNOR (1914-2026) ----------------
 for off_code, fname, off_label in [("S", "senate.json", "Senate"), ("G", "gov.json", "Governor")]:
     hist = J("data", "cong", fname)["hist"]
     for y_str, races in sorted(hist.items(), key=lambda kv: int(kv[0])):
@@ -1317,7 +1340,7 @@ for off_code, fname, off_label in [("S", "senate.json", "Senate"), ("G", "gov.js
                 if v <= 0:
                     sc_pids.append((None, nm))
                     continue
-                pid, disp = canonicalize_person(nm, st, y, off_code, pnorm(pt))
+                pid, disp = person_for(nm, st, y, off_code, pnorm(pt), rl)
                 sc_pids.append((pid, disp))
                 top_opp = sc[1][0] if idx == 0 and len(sc) > 1 else (sc[0][0] if idx > 0 else "")
                 if pid:
@@ -1333,8 +1356,8 @@ for off_code, fname, off_label in [("S", "senate.json", "Senate"), ("G", "gov.js
                 })
 
 
-# ---------------- 4. HOUSE OF REPRESENTATIVES (1788-2024 exact-vote districts) ----------------
-for y in range(1788, 2025, 2):
+# ---------------- 4. HOUSE OF REPRESENTATIVES (1788-2026 exact-vote districts) ----------------
+for y in range(1788, 2027, 2):
     hp = os.path.join(SITE, "data", "cong", f"house{y}.json")
     if not os.path.exists(hp):
         continue
@@ -1363,7 +1386,7 @@ for y in range(1788, 2025, 2):
             if cv <= 0:
                 c_pids.append(None)
                 continue
-            pid, disp = canonicalize_person(nm, st, y, "H", pnorm(pt))
+            pid, disp = person_for(nm, st, y, "H", pnorm(pt), rl)
             c_pids.append(pid)
             if pid:
                 is_w = (idx < n_seats) if n_seats > 1 else (idx == win_idx)
@@ -1412,7 +1435,7 @@ if os.path.exists(sw_path):
             if v <= 0:
                 sc_pids.append(None)
                 continue
-            pid, disp = canonicalize_person(nm, st, y, oc, pnorm(pt))
+            pid, disp = person_for(nm, st, y, oc, pnorm(pt), rl)
             sc_pids.append(pid)
             top_opp = sc[1][0] if idx == 0 and len(sc) > 1 else (sc[0][0] if idx > 0 else "")
             if pid:

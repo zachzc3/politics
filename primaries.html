@@ -36,7 +36,7 @@ h2.sec{font-size:17px;margin:22px 0 2px}
 .race-nav select{font-weight:600}
 .race-nav button:disabled{opacity:.35;cursor:default}
 .map-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:16px;align-items:start}
-@media (max-width:980px){.map-grid{grid-template-columns:1fr}}
+@media (max-width:980px){.map-grid{grid-template-columns:minmax(0,1fr)}}
 .map-stage{position:relative}
 .zoom-back{position:absolute;top:8px;left:8px;z-index:4;border:1px solid var(--line);background:rgba(255,255,255,.94);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);display:none}
 .zoom-back:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
@@ -70,12 +70,28 @@ svg#pmap .dc-lbl{font-size:10px;font-weight:700;fill:var(--muted);pointer-events
 .quick-picks button{border:1px solid var(--line);background:#faf9f6;border-radius:999px;padding:2px 9px;font-size:11.5px;color:var(--muted);cursor:pointer}
 .quick-picks button:hover{color:var(--ink);border-color:var(--ink)}
 .quick-picks button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* Timeline */
+#tl{display:none;margin-top:10px}
+.tl-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tl-ctl button{border:1px solid var(--line);background:var(--panel);border-radius:7px;min-width:40px;min-height:38px;padding:0 10px;cursor:pointer;color:var(--ink)}
+.tl-ctl button:disabled{opacity:.35;cursor:default}
+.tl-ctl b{font-size:17px;min-width:92px}
+.tl-ctl input{flex:1 1 140px;min-width:120px;height:32px;accent-color:var(--ink)}
+.tl-score{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0;font-size:13px}
+.tl-score b{font-size:17px;font-variant-numeric:tabular-nums;margin-left:4px}
+#tl-svg{display:block;width:100%;touch-action:pan-y;cursor:pointer}
+#tl-svg text{font-size:11px;fill:var(--muted)}
+.tl-ev{font-size:13px;margin:4px 0;padding:5px 9px;border-left:4px solid var(--ink);background:#faf9f6;border-radius:4px}
+.tl-c{border-top:1px solid var(--line);padding:6px 0;font-size:13px}
+.tl-c small{color:var(--muted);display:block;font-size:12px}
+@media (max-width:980px){#map-mode button{min-height:36px;padding:5px 9px}}
+@media (max-width:600px){.race-nav{flex-wrap:nowrap;width:100%}.race-nav select{flex:1;min-width:0}.race-nav button{min-width:40px;min-height:36px}#map-mode{width:100%}#map-mode button{flex:1;font-size:12px;padding:5px 4px}.map-side table.c .pb{display:none}.map-side table.c td,.map-side table.c th{padding-left:2px;padding-right:2px}}
 /* Overview chart */
 #over{width:100%;height:auto;display:block}
 .ax text{fill:var(--muted);font-size:10px} .ax line,.ax path{stroke:var(--line)}
 /* Race cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}
-@media (max-width:500px){.grid{grid-template-columns:1fr}}
+@media (max-width:500px){.grid{grid-template-columns:minmax(0,1fr)}.card table.c .pb{display:none}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 8px;border-top:4px solid var(--c);transition:box-shadow .15s}
 .card.active{box-shadow:0 0 0 2px var(--ink)}
 .card h3{font-size:15px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -134,6 +150,7 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
         <button data-m="prim" class="on">States (primaries)</button>
         <button data-m="cty">Counties</button>
         <button data-m="conv">Convention vote</button>
+        <button data-m="time">Timeline</button>
       </div>
     </div>
     <div class="map-grid">
@@ -141,6 +158,7 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
         <button class="zoom-back" id="zoom-back">← Back to U.S. map</button>
         <svg id="pmap" viewBox="0 0 975 610"></svg>
         <div class="map-leg" id="map-leg"></div>
+        <div id="tl"></div>
         <div class="map-note" id="map-note"></div>
       </div>
       <div class="map-side" id="map-side"></div>
@@ -168,13 +186,15 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261210a";
+const DV = "?v=20261222a";
 const CTY_AVAILABLE = new Set([
   "2024_R", "2024_D", "2020_D", "2020_R", "2016_D", "2016_R",
   "2012_R", "2012_D", "2008_D", "2004_D", "2004_R", "2000_D", "2000_R",
   "1976_R", "1972_D", "1968_D"
 ]);
+const TIME_AVAILABLE = new Set(["2008_D"]);   // races with data/prim_time/<race>.json
 const QUICK_RACES = [
+  ["2008_D", "2008 D · timeline"],
   ["2024_R", "2024 R · counties"], ["2020_D", "2020 D · counties"], ["2016_D", "2016 D · counties"],
   ["2016_R", "2016 R · counties"], ["2012_R", "2012 R · counties"], ["2008_D", "2008 D · counties"],
   ["2004_D", "2004 D · counties"], ["2000_R", "2000 R · counties"], ["1976_R", "1976 R · counties"],
@@ -243,9 +263,10 @@ Promise.all([
     r.contested = r.notLead || r.noMaj || real.filter(c => (c.pct || 0) >= 10 || (c.del || 0) >= 50).length >= 2;
   }
   // Check URL hash like #2020_D
-  const h = location.hash.replace(/^#/, "");
+  const [h, view] = location.hash.replace(/^#/, "").split("/");
   if (D.races.some(r => r.key === h)) CUR_KEY = h;
   pickDefaultMode();
+  if (view === "timeline" && TIME_AVAILABLE.has(CUR_KEY)) MAP_MODE = "time";
   render();
 });
 
@@ -280,6 +301,8 @@ d3.selectAll("#map-mode button").on("click", function () {
   MAP_MODE = this.dataset.m;
   ZOOM_ST = null;
   HL_CAND = null;
+  history.replaceState(null, "", "#" + CUR_KEY + (MAP_MODE === "time" ? "/timeline" : ""));
+  renderQuickPicks();
   renderMap();
 });
 
@@ -361,7 +384,7 @@ function renderQuickPicks() {
   const qp = d3.select("#quick-picks").html("");
   qp.append("span").style("font-size", "11.5px").style("color", "var(--muted)").style("align-self", "center").text("Featured:");
   for (const [k, lbl] of QUICK_RACES) {
-    qp.append("button").attr("data-k", k).classed("on", k === CUR_KEY).text(lbl)
+    qp.append("button").attr("data-k", k).classed("on", k === CUR_KEY && lbl.includes("timeline") === (MAP_MODE === "time")).text(lbl)
       .on("click", () => {
         if (PARTY !== "all") {
           PARTY = "all";
@@ -370,10 +393,11 @@ function renderQuickPicks() {
         CUR_KEY = k;
         HL_CAND = null;
         ZOOM_ST = null;
-        if (lbl.includes("counties")) MAP_MODE = "cty";
+        if (lbl.includes("timeline")) MAP_MODE = "time";
+        else if (lbl.includes("counties")) MAP_MODE = "cty";
         else if (lbl.includes("convention")) MAP_MODE = "conv";
         else pickDefaultMode();
-        history.replaceState(null, "", "#" + k);
+        history.replaceState(null, "", "#" + k + (MAP_MODE === "time" ? "/timeline" : ""));
         render();
       });
   }
@@ -401,16 +425,20 @@ async function renderMap() {
   d3.select("#next-race").property("disabled", idx <= 0);
 
   // Sync mode buttons
+  const hasTime = TIME_AVAILABLE.has(CUR_KEY);
+  if (MAP_MODE === "time" && !hasTime) MAP_MODE = "prim";
   if (MAP_MODE === "cty" && !hasCty) MAP_MODE = hasPrim ? "prim" : "conv";
   if (MAP_MODE === "conv" && !hasConv) MAP_MODE = hasPrim ? "prim" : "cty";
   if (MAP_MODE === "prim" && !hasPrim && hasConv) MAP_MODE = "conv";
 
   d3.selectAll("#map-mode button").each(function () {
     const md = this.dataset.m;
-    const ok = md === "prim" ? hasPrim : md === "cty" ? hasCty : hasConv;
+    const ok = md === "prim" ? hasPrim : md === "cty" ? hasCty : md === "time" ? hasTime : hasConv;
     d3.select(this).property("disabled", !ok).classed("on", md === MAP_MODE);
   });
 
+  stopPlay();
+  d3.select("#tl").style("display", "none");
   // Render side summary for selected race
   renderMapSide(r);
 
@@ -426,6 +454,15 @@ async function renderMap() {
       CTY_CACHE[CUR_KEY] = cd;
     }
     drawZoomedState(svg, r, ZOOM_ST, m, cd);
+    return;
+  }
+
+  if (MAP_MODE === "time") {
+    const key = CUR_KEY, t = TIME_CACHE[key] || await d3.json(`data/prim_time/${key}.json` + DV).catch(() => null);
+    if (key !== CUR_KEY || MAP_MODE !== "time") return;
+    if (!t) { d3.select("#map-note").text("Timeline data unavailable for this race."); return; }
+    TIME_CACHE[key] = t;
+    drawTimeline(svg, r, t);
     return;
   }
 
@@ -640,6 +677,83 @@ function countyTipHtml(r, props, cd) {
   }
   const nm = cd.cands[rec[0]], col = candColor(r.key, nm, rec[0]);
   return `<div class="th">${props.n}, ${stName}</div><div class="tr"><span class="tl"><span class="sw-dot" style="background:${col}"></span><b>${nm}</b></span><span>County winner</span></div>`;
+}
+
+// Timeline: the race date by date (data/prim_time, scripts/build_primary_timelines.py)
+const TIME_CACHE = {};
+let TL_I = 0, TL_KEY = null, PLAY = null;
+function stopPlay() { if (PLAY) { clearInterval(PLAY); PLAY = null; d3.select("#tl-play").text("▶ Play"); } }
+function drawTimeline(svg, r, t) {
+  const dates = [...new Set([...t.contests.map(c => c.d), ...t.ev.map(e => e.d)])].sort(), N = dates.length;
+  const day = s => new Date(s + "T12:00"), fmtD = s => d3.timeFormat("%B %-d")(day(s)), fmtS = s => d3.timeFormat("%b %-d")(day(s));
+  const half = v => { const i = Math.floor(v); return d3.format(",")(i) + (v % 1 ? "½" : ""); };
+  const last = n => n.split(" ").pop(), sum = (c, d) => d3.sum(t.contests, x => (x.held || x.d) <= d ? x.del[c] || 0 : 0);
+  if (TL_KEY !== r.key) { TL_KEY = r.key; TL_I = 0; }
+  const winner = {}, voted = {};
+  for (const c of t.contests) if (c.ab && !winner[c.ab]) { winner[c.ab] = c.p[0][0]; voted[c.ab] = c.d; }
+
+  const go = i => { TL_I = Math.max(0, Math.min(N - 1, i)); show(); };
+  const paths = svg.append("g").selectAll("path").data(STATES_FEAT).join("path").attr("class", "st").attr("d", geoPath)
+    .on("click", (ev, d) => { const v = voted[d.properties.a]; if (v) { stopPlay(); go(dates.indexOf(v)); } })
+    .on("mousemove", (ev, d) => { const cs = t.contests.filter(c => c.ab === d.properties.a); showTip(ev, `<b>${d.properties.n}</b>` + cs.map(c => `<br>${fmtD(c.d)}, ${c.k}${c.d <= dates[TL_I] ? ": " + c.p.slice(0, 3).map(p => `${last(p[0])} ${p[1]}%`).join(", ") : " (still to vote)"}`).join("")); })
+    .on("mouseleave", hideTip);
+  const dc = svg.append("g").attr("transform", "translate(838, 268)");
+  const dcBox = dc.append("rect").attr("class", "dc-box").attr("width", 18).attr("height", 18).attr("rx", 3).on("click", () => { stopPlay(); go(dates.indexOf(voted.DC)); });
+  dc.append("text").attr("class", "dc-lbl").attr("x", 22).attr("y", 13).text("DC");
+
+  const box = d3.select("#tl").html("").style("display", "block"), ctl = box.append("div").attr("class", "tl-ctl");
+  const prev = ctl.append("button").attr("aria-label", "Previous date").text("◀").on("click", () => { stopPlay(); go(TL_I - 1); });
+  const lab = ctl.append("b").attr("aria-live", "polite");
+  const next = ctl.append("button").attr("aria-label", "Next date").text("▶").on("click", () => { stopPlay(); go(TL_I + 1); });
+  ctl.append("button").attr("id", "tl-play").text("▶ Play").on("click", () => {
+    if (PLAY) return stopPlay();
+    if (TL_I >= N - 1) go(0);
+    d3.select("#tl-play").text("❚❚ Pause");
+    PLAY = setInterval(() => { if (TL_I >= N - 1) return stopPlay(); go(TL_I + 1); }, 1100);
+  });
+  const rng = ctl.append("input").attr("type", "range").attr("min", 0).attr("max", N - 1).attr("aria-label", "Date").on("input", function () { stopPlay(); go(+this.value); });
+  const score = box.append("div").attr("class", "tl-score");
+
+  // pledged delegates over time
+  const el = box.append("svg").attr("id", "tl-svg").attr("role", "img").attr("aria-label", "Pledged delegates won by each candidate over time");
+  const W = Math.max(260, box.node().clientWidth), H = 190, M = {l: 40, r: 58, t: 20, b: 20};
+  el.attr("viewBox", `0 0 ${W} ${H}`).attr("height", H);
+  const x = d3.scaleTime([day(dates[0]), day(dates[N - 1])], [M.l, W - M.r]), top = d3.max(t.c, c => sum(c, dates[N - 1])), y = d3.scaleLinear([0, top], [H - M.b, M.t]).nice();
+  el.append("g").attr("class", "ax").attr("transform", `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - M.l - M.r))).call(g => g.selectAll("line").attr("stroke", "#eee")).select(".domain").remove();
+  el.append("g").attr("class", "ax").attr("transform", `translate(0,${H - M.b})`).call(d3.axisBottom(x).ticks(d3.timeMonth).tickFormat(d3.timeFormat("%b")).tickSize(3));
+  const outs = d3.groups(t.ev.filter(e => e.t === "out"), e => e.d);
+  for (const [d, es] of outs) el.append("text").attr("x", x(day(d))).attr("y", M.t - 6).attr("text-anchor", "middle").text("✕").append("title").text(es.map(e => `${e.w} ${e.x}`).join("; "));
+  const ends = t.c.map(c => ({c, v: sum(c, dates[N - 1])})).sort((a, b) => b.v - a.v); let ly = -99;
+  for (const {c, v} of ends) {
+    const col = candColor(r.key, c), pts = dates.map(d => [x(day(d)), y(sum(c, d))]);
+    el.append("path").attr("fill", "none").attr("stroke", col).attr("stroke-width", 2).attr("d", d3.line().curve(d3.curveStepAfter)(pts));
+    ly = Math.max(ly + 13, y(v) + 4); el.append("text").attr("x", W - M.r + 5).attr("y", Math.min(ly, H - M.b)).text(last(c));
+  }
+  const cur = el.append("line").attr("y1", M.t).attr("y2", H - M.b).attr("stroke", "#1d1f24").attr("stroke-width", 1.5);
+  el.on("click", ev => { stopPlay(); const q = x.invert(d3.pointer(ev, el.node())[0]); go(d3.minIndex(dates, d => Math.abs(day(d) - q))); });
+
+  const side = d3.select("#map-side").insert("div", ":first-child").attr("class", "st-box");
+  d3.select("#map-leg").html(t.c.map(c => `<span class="leg-item" style="cursor:default"><span class="leg-sw" style="background:${candColor(r.key, c)}"></span>${c}</span>`).join("") + `<span class="leg-item" style="cursor:default"><span class="leg-sw" style="background:#eceae4;border:1px solid #cfcbc1"></span>Still to vote</span>`);
+  const E = t.end, f = c => half(E[c]);
+  d3.select("#map-note").html(`States are colored by who won the vote; dark outlines mark the states voting on the date shown. Click a state to jump to its date. Delegates are pledged delegates as estimated on the night, without superdelegates. Florida and Michigan voted early against party rules, and their delegates count from May 31, at half a vote each. The source's final estimate, after later conventions and switches and with both states' delegates counted in full, was ${t.c.slice(0, 2).map(c => `${last(c)} ${f(c)}`).join(", ")}. ✕ on the chart marks a withdrawal. Source: Wikipedia (CC BY-SA 4.0).`);
+
+  function show() {
+    const d = dates[TL_I];
+    lab.text(fmtD(d)); rng.property("value", TL_I); prev.property("disabled", TL_I === 0); next.property("disabled", TL_I === N - 1);
+    const fill = a => voted[a] && voted[a] <= d ? candColor(r.key, winner[a]) : "#eceae4";
+    paths.attr("fill", f => fill(f.properties.a)).style("stroke", f => voted[f.properties.a] === d ? "#1d1f24" : null).style("stroke-width", f => voted[f.properties.a] === d ? 2 : null);
+    paths.filter(f => voted[f.properties.a] === d).raise();
+    dcBox.attr("fill", fill("DC")).style("stroke", voted.DC === d ? "#1d1f24" : null);
+    cur.attr("x1", x(day(d))).attr("x2", x(day(d)));
+    score.html(`<span style="color:var(--muted)">Pledged delegates so far</span>` + t.c.map(c => `<span><span class="leg-sw" style="background:${candColor(r.key, c)};margin-right:4px"></span>${last(c)}<b>${half(sum(c, d))}</b></span>`).join(""));
+    const cs = t.contests.filter(c => c.d === d), es = t.ev.filter(e => e.d === d);
+    side.html(`<h4><span>${fmtD(d)}, ${r.y}</span><span style="font-weight:400;color:var(--muted);font-size:12px">${cs.length ? `${cs.length} contest${cs.length > 1 ? "s" : ""}` : "no contests"}</span></h4>` +
+      es.map(e => `<div class="tl-ev" style="border-color:${e.w ? candColor(r.key, e.w) : "#6b6f78"}">${e.w ? `<b>${e.w}</b> ${e.x}` : e.x}.</div>`).join("") +
+      `<div style="max-height:380px;overflow-y:auto">` + cs.map(c => {
+        const ds = Object.entries(c.del).sort((a, b) => b[1] - a[1]), tie = c.p[1] && c.p[0][1] === c.p[1][1];
+        return `<div class="tl-c"><b>${c.n}</b> ${c.k}<br>${tie ? "" : `<span class="leg-sw" style="background:${candColor(r.key, c.p[0][0])};margin-right:4px"></span>`}${c.p.slice(0, 3).map(p => `${last(p[0])} ${p[1]}%`).join(" · ")}<small>${c.held ? `No delegates at first; from ${fmtS(c.held)}: ` : "Delegates: "}${ds.map(([n, v]) => `${last(n)} ${half(v)}`).join(", ")}${!c.held && !tie && ds[0][0] !== c.p[0][0] && ds[0][1] > (c.del[c.p[0][0]] || 0) ? ` (${last(ds[0][0])} lost the vote but won more delegates)` : ""}</small></div>`; }).join("") + `</div>`);
+  }
+  go(TL_I);
 }
 
 function renderLegend(key, winners, unit) {

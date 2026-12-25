@@ -19,6 +19,10 @@ Live page: https://zachzc3.github.io/politics/
 - **Precinct:** click a precinct (on the map or in the table) for its result, with the rest of the county dimmed around it.
 - **Metro:** every metropolitan (and, if you like, micropolitan) area, built from its counties, with a table and a
   county map of each.
+- **Play** (`play.html`, `play.js`): a daily five-question challenge, the same for everyone on a given date (questions are
+  drawn by a random generator seeded with the date), plus endless practice for each question type: a county's margin,
+  which of two counties was more Republican, the mystery state, and the year of an unlabeled electoral map. Scores and
+  streaks are kept in the browser only. Changing the question code or the data changes the day's questions.
 - **Past Elections** (its own section, switched from the header): a county map of every presidential election from
   1788 to 2020, with each county drawn as it stood
   on that Election Day. Before 1868 county returns exist only for some states (5–14 a year until 1852, 21 in 1856,

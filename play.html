@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play — the daily election map challenge</title>
+<meta name="description" content="Five quick questions a day from real U.S. election results: guess a county's margin, name the mystery state, and place an unlabeled electoral map in history.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--good:#1f7a4d;--radius:10px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit} button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--dem);outline-offset:2px}
+header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+@media(max-width:700px){.sections{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.sections::-webkit-scrollbar{display:none}.sections a{flex:none;white-space:nowrap;padding:7px 11px}}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px}
+.wrap{max-width:900px;margin:0 auto;padding:0 24px 40px}
+@media(max-width:700px){header.top{padding:14px 14px 8px}.wrap{padding:0 14px 30px}}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.modes button{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:6px 14px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.modes button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:var(--muted);min-height:20px}
+.dots{display:flex;gap:5px}.dots i{width:22px;height:6px;border-radius:3px;background:var(--line)}.dots i.now{background:var(--ink)}
+.dots i.g{background:#2e9e66}.dots i.y{background:#e0b02f}.dots i.r{background:#b9b4aa}
+h2{font-size:19px;margin:10px 0 2px;letter-spacing:-.01em}
+.hint{color:var(--muted);font-size:13px;margin:0}
+svg.map{display:block;width:100%;height:auto;max-height:430px;margin:8px 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:12px;font-weight:600;font-size:15px;cursor:pointer;min-height:48px}
+.opts button:not(:disabled):hover{border-color:var(--ink)}
+.opts button:disabled{cursor:default;color:var(--muted)}
+.opts button.right{background:#e4f3ea;border-color:var(--good);color:var(--good)}
+.opts button.wrong{background:#f1eee8;border-color:#a7a197;color:var(--ink)}
+.opts small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.guess{text-align:center;font-size:26px;font-weight:700;letter-spacing:-.01em;margin:4px 0}
+input[type=range]{width:100%;height:28px;margin:0;-webkit-appearance:none;appearance:none;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#174f97,#e9e4da 50%,#b3201c)}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:linear-gradient(90deg,#174f97,#e9e4da 50%,#b3201c)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-8px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--ink)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.go{display:block;width:100%;margin-top:12px;border:0;border-radius:9px;background:var(--ink);color:#fff;font-weight:700;font-size:15px;padding:12px;cursor:pointer}
+.go.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.said{margin-top:12px;padding:10px 14px;border-radius:9px;background:var(--soft);font-size:14px}
+.said b.pts{float:right}
+.D{color:var(--dem)}.R{color:var(--rep)}
+.final{text-align:center}.final .big{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-top:6px}
+.final .sq{font-size:28px;letter-spacing:3px;margin:6px 0}
+.stats{display:flex;justify-content:center;gap:30px;margin:14px 0 4px}.stats b{display:block;font-size:22px}.stats span{font-size:12px;color:var(--muted)}
+.recap{list-style:none;padding:0;margin:14px 0 0;text-align:left;font-size:13.5px}.recap li{display:flex;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding:7px 0}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:480px){.btns{grid-template-columns:1fr;gap:0}}
+.about{margin-top:14px;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top">
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a class="on" href="play.html">Play</a></nav>
+  <h1>Play</h1>
+  <div class="sub">How well do you know the map? Five questions a day, the same for everyone, all from real results.</div>
+</header>
+<main class="wrap">
+  <div class="modes" id="modes"></div>
+  <section class="card" id="game" aria-live="polite">Loading the maps…</section>
+  <p class="about">County and state questions use the 2024 presidential results on this site. Margins are the Trump share minus the Harris share of all votes. Alaska is left out of county questions because it reports by state house district. Your scores and streak stay in this browser.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="play.js?v=20261225"></script>
+</body>
+</html>

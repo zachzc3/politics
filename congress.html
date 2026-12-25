@@ -216,9 +216,10 @@ function zoomer(svgSel, backSel, onBack, free) {   // free: drag to pan, ctrl+wh
   let zm = null;
   if (free) {
     zm = d3.zoom().scaleExtent([1, 80]).translateExtent([[-60, -60], [1035, 670]])
-      .filter(e => e.type === "wheel" ? e.ctrlKey || e.metaKey : !e.button)
-      .on("zoom", e => { g.attr("transform", e.transform); z.k = e.transform.k; d3.select(backSel).style("display", e.transform.k > 1.01 ? "block" : "none"); });
-    svg.call(zm).on("dblclick.zoom", null);
+      // One finger scrolls the page until the map is zoomed in; two fingers always work the map.
+      .filter(e => e.type === "wheel" ? e.ctrlKey || e.metaKey : e.touches ? e.touches.length > 1 || d3.zoomTransform(svg.node()).k > 1.01 : !e.button)
+      .on("zoom", e => { svg.style("touch-action", e.transform.k > 1.01 ? "none" : "pan-y"); g.attr("transform", e.transform); z.k = e.transform.k; d3.select(backSel).style("display", e.transform.k > 1.01 ? "block" : "none"); });
+    svg.call(zm).on("dblclick.zoom", null).style("touch-action", "pan-y");
     z.by = f => svg.transition().duration(350).call(zm.scaleBy, f);
   }
   const go = t => free ? svg.transition().duration(650).call(zm.transform, t) : g.transition().duration(600).attr("transform", t.toString());

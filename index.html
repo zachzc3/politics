@@ -80,7 +80,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .seg button{border:0;background:var(--panel);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
-svg.map{width:100%;height:auto;display:block;touch-action:none;position:relative}
+svg.map{width:100%;height:auto;display:block;touch-action:pan-y;position:relative}
 #pcan{position:absolute;display:none;pointer-events:none}
 #chart{display:none;max-height:78vh;overflow:auto;position:relative}
 .chartzoom{display:inline-flex;gap:4px}
@@ -344,7 +344,8 @@ function showTip(ev, html) {
 const hideTip = () => tip.style("display", "none");
 
 // ---------- zoom ----------
-const zoom = d3.zoom().scaleExtent([1, 60]).on("zoom", e => { g.attr("transform", e.transform); npZoom(e.transform); });
+// One finger scrolls the page until the map is zoomed in; two fingers always work the map.
+const zoom = d3.zoom().scaleExtent([1, 60]).filter(e=>e.touches?e.touches.length>1||d3.zoomTransform(svg.node()).k>1.01:(!e.ctrlKey||e.type==='wheel')&&!e.button).on("zoom", e => { svg.style("touch-action", e.transform.k > 1.01 ? "none" : "pan-y"); g.attr("transform", e.transform); npZoom(e.transform); });
 svg.call(zoom).on("dblclick.zoom", null);
 d3.select("#zin").on("click", () => svg.transition().call(zoom.scaleBy, 1.6));
 d3.select("#zout").on("click", () => svg.transition().call(zoom.scaleBy, 1 / 1.6));

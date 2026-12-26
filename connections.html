@@ -206,7 +206,8 @@ function draw() {
   stats(); chain(); grid();
   const svg = d3.select("#net"), W = 1400, H = 760;
   const g = svg.append("g");
-  svg.call(d3.zoom().scaleExtent([.5, 6]).on("zoom", ev => g.attr("transform", ev.transform)));
+  // One finger scrolls the page until the map is zoomed in; two fingers always work the map.
+  svg.style("touch-action", "pan-y").call(d3.zoom().scaleExtent([.5, 6]).filter(e=>e.touches?e.touches.length>1||d3.zoomTransform(svg.node()).k>1.01:(!e.ctrlKey||e.type==='wheel')&&!e.button).on("zoom", ev => { svg.style("touch-action", ev.transform.k > 1.01 ? "none" : "pan-y"); g.attr("transform", ev.transform); }));
   const x = d3.scaleLinear([1780, 2030], [40, W - 40]);
   const nodes = [...N.values()];
   const links = D.edges.map(e => ({source: e.a, target: e.b, r: e.r}));

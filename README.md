@@ -23,6 +23,8 @@ Live page: https://zachzc3.github.io/politics/
   drawn by a random generator seeded with the date), plus endless practice for each question type: a county's margin,
   which of two counties was more Republican, the mystery state, and the year of an unlabeled electoral map. Scores and
   streaks are kept in the browser only. Changing the question code or the data changes the day's questions.
+- **Menu** (`nav.js`, on every page): the tabs on wide screens; on phones, one button with the pages grouped. To add a
+  page, add its link to each page's `<nav class="sections">` and its name to a group in `nav.js`.
 - **Past Elections** (its own section, switched from the header): a county map of every presidential election from
   1788 to 2020, with each county drawn as it stood
   on that Election Day. Before 1868 county returns exist only for some states (5–14 a year until 1852, 21 in 1856,

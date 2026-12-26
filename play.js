@@ -1,6 +1,5 @@
 // The daily election map challenge. Every question is drawn from the site's own results.
 (async () => {
-const tab = document.querySelector(".sections .on"); tab.parentNode.scrollLeft = tab.offsetLeft - 40;
 const $ = s => document.querySelector(s), G = $("#game"), W = 975, H = 610, NEUT = "#e9e4da";
 const MODES = [["daily", "Daily challenge"], ["margin", "Guess the margin"], ["duel", "Redder county"], ["state", "Mystery state"], ["year", "Mystery year"]];
 const FIRST = Date.UTC(2026, 11, 24);              // challenge no. 1

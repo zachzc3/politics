@@ -19,6 +19,9 @@ header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
 .sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
 .sections a:hover{color:var(--ink)}
+.daily{float:right;margin-top:3px;padding:5px 13px;border-radius:99px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;text-decoration:none}
+.daily:hover{opacity:.85}
+@media(max-width:700px){.daily{margin:0 0 10px}}
 .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
 @media(max-width:700px){.sections{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sections::-webkit-scrollbar{display:none}.sections a{flex:none;white-space:nowrap;padding:7px 11px}}
 body.past #tabs,body.past .search{display:none}
@@ -187,6 +190,9 @@ th{position:sticky;top:0;background:#faf9f7;text-align:right;font-weight:600;col
 th:first-child,td:first-child{text-align:left}
 th.sorted{color:var(--ink)}
 td{padding:5px 8px;border-bottom:1px solid var(--soft);text-align:right;white-space:nowrap}
+.tscroll{container-type:inline-size}
+@container (max-width:520px){th{padding:6px 5px}td{padding:5px 5px}table{font-size:12px}}
+@container (max-width:450px){th{padding:6px 3.5px}td{padding:5px 3.5px}table{font-size:11.5px}}
 td:first-child{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:#f7f6f3}
@@ -219,7 +225,9 @@ footer li{margin:3px 0}
 <body>
 <header class="top">
 <a href="https://zachzc3.github.io/" style="display:inline-block;padding:6px 0;font-size:14px;color:inherit;opacity:.8;text-decoration:none;margin-left:12px;">← All projects</a>
+<a class="daily" href="play.html">Play today’s map challenge</a>
   <nav class="sections" id="sections"><a data-s="2024" href="#/">2024 Election</a><a data-s="past" href="#/history/2020">Past Elections · 1788–2020</a><a data-s="studio" href="studio.html">Make Your Own</a><a data-s="swing" href="swing.html">Swingometer</a><a data-s="pres" href="presidents.html">Presidents</a><a data-s="rec" href="records.html">Winners &amp; Losers</a><a data-s="pow" href="power.html">Congress, Court &amp; Governors</a><a data-s="cong" href="congress.html">Senate &amp; House</a><a data-s="shifts" href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
+  <script src="nav.js?v=20261226"></script>
   <h1>2024 Presidential Election</h1>
   <div class="sub">Official results by state, county, metro area and precinct. Hover or tap for vote counts and margins; click to drill down.</div>
 </header>
@@ -1320,7 +1328,7 @@ function histSummary(e) {
   const tot = d3.sum(e.ev), need = Math.floor(tot / 2) + 1, T = d3.sum(e.pv);
   const order = ranked(e.ev), [w, ru] = [order[0][1], order[1][1]];
   const side = (i, cls) => `<div class="cand ${cls}"><span class="nm">${e.c[i].n}${i === w ? " ✓" : ""}</span><span class="ev" style="color:${e.c[i].col}">${e.ev[i]}</span>` +
-    `<span class="pv">${e.c[i].p}${T && e.pv[i] ? ` · ${fmt(e.pv[i])} votes · ${pct(e.pv[i] / T)}` : ""}</span></div>`;
+    `<span class="pv">${[e.c[i].p, T && e.pv[i] ? `${fmt(e.pv[i])} votes · ${pct(e.pv[i] / T)}` : ""].filter(Boolean).join(" · ")}</span></div>`;
   const rest = order.slice(2).filter(([x]) => x > 0).map(([x, i]) => `${e.c[i].n} ${x}`).join(" · ");
   d3.select("#summary").html(`${side(w, "d")}
     <div class="need">${need} of ${tot} electoral votes to win${rest ? `<br>${rest}` : ""}${e.note ? `<br><span class="s">${e.note}</span>` : ""}</div>

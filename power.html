@@ -58,6 +58,8 @@ line.cur{stroke:#1d1f24;pointer-events:none}
 .ptab td.n{font-weight:700;font-size:15px}
 .ptab tr.on td{background:var(--soft)}
 @media(max-width:760px){.card>svg{display:block}.card:has(>svg){overflow-x:auto}}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
 </style>
 </head>
 <body>

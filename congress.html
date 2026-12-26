@@ -29,7 +29,7 @@ select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6p
 .seg button{border:0;background:var(--panel);font:inherit;font-size:12.5px;padding:4px 11px;cursor:pointer;color:var(--muted)}
 .seg button.on{background:var(--ink);color:#fff} .seg button:disabled{opacity:.35;cursor:default}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
-@media (max-width:1000px){.grid{grid-template-columns:1fr}}
+@media (max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}}
 .mapbox{position:relative}
 svg.map{width:100%;height:auto;display:block;background:#fbfaf8;border-radius:8px}
 svg.map path{vector-effect:non-scaling-stroke}
@@ -103,6 +103,9 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
 .cty-tbl tr.jump:hover td{background:#f7f5f0}
 .tag{display:inline-block;font-size:10.5px;font-weight:650;padding:1px 5px;border-radius:4px;background:var(--soft);color:#3d4048}
 .tag.s{background:#e8eff8;color:#174f97} .tag.g{background:#f1eaf7;color:#5b2d8c} .tag.p{background:#fbf2dc;color:#8a6200}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
+@media(max-width:700px){.seg{flex-wrap:wrap;max-width:100%}}
 </style>
 </head>
 <body>

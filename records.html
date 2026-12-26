@@ -87,7 +87,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 .tlleg i{display:inline-block;width:9px;height:9px;border-radius:2px}
 .tltip{position:absolute;pointer-events:none;background:#1d1f24;color:#fff;font-size:12px;line-height:1.35;padding:7px 9px;border-radius:7px;box-shadow:0 6px 18px rgba(0,0,0,.22);z-index:10;display:none;max-width:250px}
 .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.cards>*{min-width:0}
-@media(max-width:640px){.cards{grid-template-columns:1fr}.row{grid-template-columns:20px 1fr 115px}}
+@media(max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:20px minmax(0,1fr) minmax(0,115px)}}
 </style>
 </head>
 <body>

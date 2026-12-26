@@ -54,7 +54,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 /* nav */
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
-@media(max-width:700px){header.top{padding:14px 12px 8px}.wrap{padding:0 12px 40px}.tabs{width:100%;max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap;padding:6px 10px;font-size:12.5px}.bar .search{margin-left:0;width:100%}.bar .search input{width:100%}.bar .sugg{left:0;right:0;width:100%}}
+@media(max-width:700px){header.top{padding:14px 12px 8px}.wrap{padding:0 12px 40px}.tabs{width:100%;max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap}#tabs button{padding:6px 7px;font-size:12.5px}.propsel{max-width:100%;margin-left:0}.yearctl{flex-wrap:wrap;max-width:100%}.toggles{max-width:100%}.toggles .yearctl select{min-width:0;max-width:150px}.toggles .yearctl input[type=range]{width:110px}.fun{white-space:normal;border-radius:12px}.bar .search{margin-left:0;width:100%}.bar .search input{width:100%}.bar .sugg{left:0;right:0;width:100%}}
 .tabs button{border:0;background:none;padding:6px 14px;border-radius:999px;font:inherit;cursor:pointer;color:var(--muted)}
 .tabs button.on{background:var(--ink);color:#fff}
 .tabs button:disabled{opacity:.35;cursor:default}
@@ -70,7 +70,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .sugg small{color:var(--muted)}
 /* main grid */
 .main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:14px}
-@media (max-width:980px){.main{grid-template-columns:1fr}.search input{width:180px}}
+@media (max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.search input{width:180px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
 .mapcard{position:relative;padding:10px}
 .maphead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:2px 4px 8px}
@@ -203,6 +203,8 @@ td.nomap{color:var(--muted)}
 footer{max-width:1400px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12.5px}
 footer h3{color:var(--ink);font-size:14px;margin:18px 0 6px}
 footer li{margin:3px 0}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:title" content="U.S. Election Atlas">

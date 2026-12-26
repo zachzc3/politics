@@ -93,6 +93,7 @@ svg#pmap .dc-lbl{font-size:10px;font-weight:700;fill:var(--muted);pointer-events
 /* Race cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}
 @media (max-width:500px){.grid{grid-template-columns:minmax(0,1fr)}.card table.c .pb{display:none}}
+@media (max-width:359px){.card{overflow-x:auto}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 8px;border-top:4px solid var(--c);transition:box-shadow .15s}
 .card.active{box-shadow:0 0 0 2px var(--ink)}
 .card h3{font-size:15px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -151,6 +152,9 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 .tip .tl{display:inline-flex;align-items:center;gap:5px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0 0}
 .legend svg{vertical-align:middle;margin-right:4px}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
+@media(max-width:700px){.seg{flex-wrap:wrap;max-width:100%}}
 </style>
 </head>
 <body>

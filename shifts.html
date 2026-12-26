@@ -27,7 +27,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .yr{font-size:13px;color:var(--muted)} .yr b{color:var(--ink);font-variant-numeric:tabular-nums}
 h2.sec{font-size:17px;margin:20px 0 2px}
 .secnote{color:var(--muted);font-size:12.5px;margin-bottom:8px;max-width:950px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 6px}
 .card h3{font-size:14px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .card h3 .v{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
@@ -54,6 +54,9 @@ table.sh th.n{text-align:right}
 .about p{margin:6px 0}
 .tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.08);display:none;z-index:20;max-width:260px}
 @media(max-width:700px){table.sh{display:block;overflow-x:auto}}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
+@media(max-width:700px){.seg{flex-wrap:wrap;max-width:100%}}
 </style>
 </head>
 <body>

@@ -54,7 +54,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 /* nav */
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
-@media(max-width:700px){.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap}}
+@media(max-width:700px){header.top{padding:14px 12px 8px}.wrap{padding:0 12px 40px}.tabs{width:100%;max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap;padding:6px 10px;font-size:12.5px}.bar .search{margin-left:0;width:100%}.bar .search input{width:100%}.bar .sugg{left:0;right:0;width:100%}}
 .tabs button{border:0;background:none;padding:6px 14px;border-radius:999px;font:inherit;cursor:pointer;color:var(--muted)}
 .tabs button.on{background:var(--ink);color:#fff}
 .tabs button:disabled{opacity:.35;cursor:default}
@@ -219,7 +219,7 @@ footer li{margin:3px 0}
 <a href="https://zachzc3.github.io/" style="display:inline-block;padding:6px 0;font-size:14px;color:inherit;opacity:.8;text-decoration:none;margin-left:12px;">← All projects</a>
   <nav class="sections" id="sections"><a data-s="2024" href="#/">2024 Election</a><a data-s="past" href="#/history/2020">Past Elections · 1788–2020</a><a data-s="studio" href="studio.html">Make Your Own</a><a data-s="swing" href="swing.html">Swingometer</a><a data-s="pres" href="presidents.html">Presidents</a><a data-s="rec" href="records.html">Winners &amp; Losers</a><a data-s="pow" href="power.html">Congress, Court &amp; Governors</a><a data-s="cong" href="congress.html">Senate &amp; House</a><a data-s="shifts" href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
   <h1>2024 Presidential Election</h1>
-  <div class="sub">Official results by state, county, metro area and precinct. Hover for vote counts and margins; click to drill down.</div>
+  <div class="sub">Official results by state, county, metro area and precinct. Hover or tap for vote counts and margins; click to drill down.</div>
 </header>
 <div class="wrap">
   <section class="summary" id="summary"></section>

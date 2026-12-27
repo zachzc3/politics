@@ -152,6 +152,7 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0 0}
 .legend svg{vertical-align:middle;margin-right:4px}
 </style>
+<script src="theme.js"></script>
 </head>
 <body>
 <header class="top">
@@ -250,17 +251,20 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-const DV = "?v=20261222h";
+const DV = "?v=20261227b";
 const CTY_AVAILABLE = new Set([
   "2024_R", "2024_D", "2020_D", "2020_R", "2016_D", "2016_R",
   "2012_R", "2012_D", "2008_D", "2004_D", "2004_R", "2000_D", "2000_R",
   "1976_R", "1972_D", "1968_D"
 ]);
-const TIME_AVAILABLE = new Set(["2008_D", "2016_D", "2016_R", "2020_D"]);   // races with data/prim_time/<race>.json
+const TIME_AVAILABLE = new Set(["2008_D", "2008_R", "2012_R", "2016_D", "2016_R", "2020_D", "2024_R"]);   // races with data/prim_time/<race>.json
 const QUICK_RACES = [
+  ["2024_R", "2024 R · timeline"],
   ["2020_D", "2020 D · timeline"],
   ["2016_R", "2016 R · timeline"],
   ["2016_D", "2016 D · timeline"],
+  ["2012_R", "2012 R · timeline"],
+  ["2008_R", "2008 R · timeline"],
   ["2008_D", "2008 D · timeline"],
   ["2024_R", "2024 R · counties"], ["2020_D", "2020 D · counties"], ["2016_D", "2016 D · counties"],
   ["2016_R", "2016 R · counties"], ["2012_R", "2012 R · counties"], ["2008_D", "2008 D · counties"],
@@ -288,7 +292,7 @@ const FALLBACK_COLS = ["#2f6db5","#d95f02","#1b9e77","#7570b3","#e7298a","#66a61
 
 let D, MAPS = {}, PEOPLE = new Set(), GEO = null, STATES_FEAT = [], CTY_FEAT = [], ST_MESH = null;
 let OFFICE = "pres", PARTY = "all", CONT = false, CUR_KEY = "2016_D", MAP_MODE = "prim", HL_CAND = null, ZOOM_ST = null, PIN_CTY = null;
-let DB_INDEX = {senate: {}, governor: {}}, DB_CACHE = {};
+let DB_INDEX = {senate: {}, governor: {}}, DB_CACHE = {}, GEN_CACHE = {};
 let DB_YEAR = null, DB_PARTY = "all", DB_ST = null, DB_RACE_KEY = null, DB_HL = null, DB_PIN_CTY = null;
 const CTY_CACHE = {};
 const ABBR_TO_FIPS = Object.fromEntries(Object.entries(STATE_FIPS_TO_ABBR).map(([f, a]) => [a, f]));
@@ -490,7 +494,7 @@ function stepRace(dir) {
 }
 
 function candColor(key, name, idxHint) {
-  if (name === "Tie") return "#666666";
+  if (!name || name === "Tie") return "#666666";
   if (/favorite|other|various/i.test(name)) return "#916f6f";
   const m = MAPS[key] || {};
   if (m.cols && m.cols[name]) return m.cols[name];
@@ -865,7 +869,7 @@ function drawTimeline(svg, r, t) {
 
   // pledged delegates over time
   const el = box.append("svg").attr("id", "tl-svg").attr("role", "img").attr("aria-label", "Pledged delegates won by each candidate over time");
-  const W = Math.max(260, box.node().clientWidth), H = 190, M = {l: 40, r: 58, t: 20, b: 20};
+  const W = Math.max(260, box.node().clientWidth), H = 190, M = {l: 40, r: 78, t: 20, b: 20};
   el.attr("viewBox", `0 0 ${W} ${H}`).attr("height", H);
   const x = d3.scaleTime([day(dates[0]), day(dates[N - 1])], [M.l, W - M.r]), top = d3.max(t.c, c => sum(c, dates[N - 1])), y = d3.scaleLinear([0, top], [H - M.b, M.t]).nice();
   el.append("g").attr("class", "ax").attr("transform", `translate(${M.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - M.l - M.r))).call(g => g.selectAll("line").attr("stroke", "#eee")).select(".domain").remove();
@@ -1229,7 +1233,30 @@ function dbSourceName(r) {
   return (r.src || "").replace(/^Wikipedia county table:.*/, "Wikipedia county table");
 }
 
-function dbCountyTipHtml(r, props) {
+async function loadGenCounty(office, year) {
+  const k = `${office}_${year}`;
+  if (k in GEN_CACHE) return GEN_CACHE[k];
+  const pref = office === "senate" ? "sen" : "gov";
+  const d = await d3.json(`data/cong/${pref}${year}.json` + DV).catch(() => null);
+  GEN_CACHE[k] = d;
+  return d;
+}
+function getGenTotals(genData, r) {
+  if (!genData || !genData.races) return null;
+  const g = genData.races.find(x => x.s === r.s && x.sp === r.sp && !x.ro) || genData.races.find(x => x.s === r.s);
+  if (!g || !g.cty || g.m) return null;
+  const map = new Map();
+  let sw = 0;
+  for (const [f, arr] of Object.entries(g.cty)) {
+    if (Array.isArray(arr)) {
+      const t = d3.sum(arr);
+      if (t > 0) { map.set(f, t); sw += t; }
+    }
+  }
+  return sw > 0 ? {map, sw} : null;
+}
+
+function dbCountyTipHtml(r, props, genInfo) {
   const stName = ABBR_TO_NAME[r.s] || r.s;
   const rec = r.cty[props.i];
   if (!rec) return `<div class="th">${props.n}, ${stName}</div><div class="st">No county primary return</div>`;
@@ -1238,7 +1265,9 @@ function dbCountyTipHtml(r, props) {
       const nm = r.c[ci]?.[0] || "Other", col = dbCandColor(r, ci);
       return `<div class="tr"><span class="tl"><span class="sw-dot" style="background:${col}"></span>${nm}</span><span>${fmtP(pct)} (${fmtN(votes)})</span></div>`;
     }).join("");
-    return `<div class="th">${props.n}, ${stName}</div>${rows}<div class="st" style="margin-top:3px">Total votes: ${fmtN(rec[2])} · ${dbSourceName(r)}</div>`;
+    const gTot = genInfo && genInfo.map.get(props.i);
+    const ratio = gTot ? ` · ${(rec[2] / gTot * 100).toFixed(1)}% of Nov. general (${fmtN(gTot)})` : "";
+    return `<div class="th">${props.n}, ${stName}</div>${rows}<div class="st" style="margin-top:3px">Total votes: ${fmtN(rec[2])}${ratio} · ${dbSourceName(r)}</div>`;
   }
   // Band mode: [ci, lo, hi]
   const [ci, lo, hi] = rec;
@@ -1248,11 +1277,14 @@ function dbCountyTipHtml(r, props) {
   return `<div class="th">${props.n}, ${stName}</div><div class="tr"><span class="tl"><span class="sw-dot" style="background:${col}"></span><b>${nm}</b></span><span>${band}</span></div><div class="st" style="margin-top:2px">Vote-share band from Wikimedia map (no exact county vote counts)</div>`;
 }
 
-function drawDbZoomedState(svg, r, stRaces, officeLabel) {
+async function drawDbZoomedState(svg, r, stRaces, officeLabel) {
   const abbr = r.s;
   const stFips = ABBR_TO_FIPS[abbr];
   const stFeat = STATES_FEAT.find(f => f.properties.a === abbr);
   if (!stFeat) { DB_ST = null; return renderDownballot(); }
+  const genData = r.mode === "votes" ? await loadGenCounty(OFFICE, DB_YEAR) : null;
+  if (DB_ST !== abbr || dbRaceId(r) !== DB_RACE_KEY) return;
+  const genInfo = getGenTotals(genData, r);
   const lp = localProj(stFeat, abbr);
   const lpath = d3.geoPath(lp);
   const stCounties = CTY_FEAT.filter(f => f.properties.i.slice(0, 2) === stFips);
@@ -1293,10 +1325,10 @@ function drawDbZoomedState(svg, r, stRaces, officeLabel) {
       .on("click", (ev, d) => {
         hideTip();
         DB_PIN_CTY = d.properties;
-        renderDbSide(r, stRaces, counts, officeLabel);
+        renderDbSide(r, stRaces, counts, officeLabel, genInfo);
         svg.selectAll("path.cty").classed("sel", x => DB_PIN_CTY && x.properties.i === DB_PIN_CTY.i);
       })
-      .on("mousemove", (ev, d) => showTip(ev, dbCountyTipHtml(r, d.properties)))
+      .on("mousemove", (ev, d) => showTip(ev, dbCountyTipHtml(r, d.properties, genInfo)))
       .on("mouseleave", hideTip);
 
     svg.append("path").datum(stFeat).attr("d", lpath).attr("fill", "none").attr("stroke", "var(--ink)").attr("stroke-width", 1.2).style("pointer-events", "none");
@@ -1326,15 +1358,19 @@ function drawDbZoomedState(svg, r, stRaces, officeLabel) {
     d3.select("#db-leg").html("");
     d3.select("#db-note").text(`${ABBR_TO_NAME[abbr] || abbr} (${DB_YEAR} ${dbRaceTitle(r)}) — ${dbIsContested(r) ? "county-level results are not available yet for this primary." : "uncontested primary; showing statewide winner."}`);
   }
-  renderDbSide(r, stRaces, counts, officeLabel);
+  renderDbSide(r, stRaces, counts, officeLabel, genInfo);
 }
 
-function renderDbSide(r, stRaces, counts, officeLabel) {
+function renderDbSide(r, stRaces, counts, officeLabel, genInfo) {
   const box = d3.select("#db-side").html("").style("--c", dbRaceBorderCol(r));
   const sb = box.append("div").attr("class", "st-box");
   const h4 = sb.append("h4");
   h4.append("span").text(`${ABBR_TO_NAME[r.s] || r.s} · ${DB_YEAR} ${officeLabel}`);
-  h4.append("button").text("← U.S. map").on("click", () => { DB_ST = null; DB_RACE_KEY = null; DB_HL = null; DB_PIN_CTY = null; syncDbHash(); renderDownballot(); });
+  const hActs = h4.append("span").style("display", "inline-flex").style("gap", "5px").style("flex-wrap", "wrap");
+  hActs.append("a").attr("class", "map-btn").style("text-decoration", "none")
+    .attr("href", `congress.html#${OFFICE === "senate" ? "sen" : "gov"}/${DB_YEAR}/${r.s}`)
+    .text("General election →");
+  hActs.append("button").text("← U.S. map").on("click", () => { DB_ST = null; DB_RACE_KEY = null; DB_HL = null; DB_PIN_CTY = null; syncDbHash(); renderDownballot(); });
 
   // Tabs for switching between D / R / Special / Runoff in the same state
   if (stRaces.length > 1) {
@@ -1355,7 +1391,7 @@ function renderDbSide(r, stRaces, counts, officeLabel) {
   // Pinned county card (for touch / click inspection)
   if (DB_PIN_CTY && r.mode !== "none" && DB_PIN_CTY.i.slice(0, 2) === ABBR_TO_FIPS[r.s]) {
     const pin = sb.append("div").attr("class", "cty-pin");
-    pin.html(`<h5><span>${DB_PIN_CTY.n}</span><button title="Close" aria-label="Close county panel">✕</button></h5>` + dbCountyTipHtml(r, DB_PIN_CTY).replace(/^<div class="th">.*?<\/div>/, ""));
+    pin.html(`<h5><span>${DB_PIN_CTY.n}</span><button title="Close" aria-label="Close county panel">✕</button></h5>` + dbCountyTipHtml(r, DB_PIN_CTY, genInfo).replace(/^<div class="th">.*?<\/div>/, ""));
     pin.select("button").on("click", () => { DB_PIN_CTY = null; renderDownballot(); });
   }
 
@@ -1365,9 +1401,10 @@ function renderDbSide(r, stRaces, counts, officeLabel) {
       .text("Counties won: " + cEntries.map(([ci, n]) => `${ci < 0 ? "Tie" : (r.c[ci]?.[0] || "Other").split(" ").pop()} ${n}`).join(" · "));
   }
 
-  box.append("h3").html(`<span>${dbRaceTitle(r)}</span><small>${fmtN(r.t)} total votes</small>`);
+  const swRatio = (genInfo && genInfo.sw > 0 && r.t > 0) ? ` · ${(r.t / genInfo.sw * 100).toFixed(1)}% of Nov.` : "";
+  box.append("h3").html(`<span>${dbRaceTitle(r)}</span><small>${fmtN(r.t)} votes${swRatio}</small>`);
   buildDbCandTable(box, r);
-  if (r.mode === "votes") buildDbCountyTable(box, r);
+  if (r.mode === "votes") buildDbCountyTable(box, r, genInfo);
   if (r.wiki) {
     if (r.url) box.append("div").attr("class", "st").style("margin-top", "8px")
       .html(`County votes: <a href="${r.url}" target="_blank" rel="noopener">${r.src}</a>`);
@@ -1376,17 +1413,20 @@ function renderDbSide(r, stRaces, counts, officeLabel) {
   }
 }
 
-// Every county in the race: winner, lead over second place, votes. Click a heading to sort, a row to pin the county.
-function buildDbCountyTable(box, r) {
+// Every county in the race: winner, lead over second place, votes (and % of Nov. general vote when available).
+function buildDbCountyTable(box, r, genInfo) {
   const names = new Map(CTY_FEAT.filter(f => f.properties.i.slice(0, 2) === ABBR_TO_FIPS[r.s]).map(f => [f.properties.i, f.properties]));
-  const rows = Object.entries(r.cty).filter(([f]) => names.has(f)).map(([f, v]) => ({
-    p: names.get(f), ci: v[0], pct: v[1], t: v[2], lead: v[1] - (v[3]?.[1]?.[2] || 0)
-  }));
+  const rows = Object.entries(r.cty).filter(([f]) => names.has(f)).map(([f, v]) => {
+    const gt = genInfo && genInfo.map.get(f);
+    return {p: names.get(f), ci: v[0], pct: v[1], t: v[2], lead: v[1] - (v[3]?.[1]?.[2] || 0), ratio: gt ? (v[2] / gt * 100) : null};
+  });
+  const hasRatio = rows.some(x => x.ratio != null);
   const cols = [
     ["County", (a, b) => a.p.n.localeCompare(b.p.n)],
     ["Winner", (a, b) => a.ci - b.ci || b.pct - a.pct],
     ["Lead", (a, b) => b.lead - a.lead],
-    ["Votes", (a, b) => b.t - a.t]
+    ["Votes", (a, b) => b.t - a.t],
+    ...(hasRatio ? [["vs. Nov", (a, b) => (b.ratio ?? -1) - (a.ratio ?? -1)]] : [])
   ];
   box.append("h3").style("margin-top", "12px").html(`<span>County results</span><small>${rows.length} of ${names.size}</small>`);
   const wrap = box.append("div").attr("class", "cty-list");
@@ -1405,6 +1445,7 @@ function buildDbCountyTable(box, r) {
       tr.append("td").html(`<div class="nm"><span class="sw-dot" style="background:${dbCandColor(r, x.ci)}"></span><span>${x.ci < 0 ? "Tie" : lastName(r.c[x.ci]?.[0])} ${fmtP(x.pct)}</span></div>`);
       tr.append("td").attr("class", "n").text(x.ci < 0 ? "–" : "+" + x.lead.toFixed(1));
       tr.append("td").attr("class", "n").text(fmtN(x.t));
+      if (hasRatio) tr.append("td").attr("class", "n").text(x.ratio != null ? x.ratio.toFixed(1) + "%" : "–");
     }
   };
   draw(3);

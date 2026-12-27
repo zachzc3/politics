@@ -29,7 +29,8 @@ class P(HTMLParser):
         if t == "table": s.t.append([])
         elif t == "tr" and s.t: s.t[-1].append([])
         elif t in ("td", "th") and s.t and s.t[-1]:
-            s.cell = {"t": "", "r": int(a.get("rowspan") or 1), "c": int(a.get("colspan") or 1)}; s.t[-1][-1].append(s.cell)
+            rm = re.search(r"\d+", a.get("rowspan") or "1"); cm = re.search(r"\d+", a.get("colspan") or "1")
+            s.cell = {"t": "", "r": int(rm.group()) if rm else 1, "c": int(cm.group()) if cm else 1}; s.t[-1][-1].append(s.cell)
     def handle_endtag(s, t):
         if not any(x[0] == t for x in s.st): return
         while True:
@@ -131,6 +132,7 @@ def left(rows, di=None):
 outs = lambda L: [{"d": d, "t": "out", "w": n, "x": "withdrew" + (f" ({e})" if e else "")} for n, d, e in L]
 def finish(c):
     """Winner by vote (None for a tie); a contest with no recorded vote goes to whoever took the most delegates."""
+    if c.get("w"): return c
     p = c.get("p") or []
     if p: c["w"] = None if len(p) > 1 and p[0][1] == p[1][1] else p[0][0]
     elif c["del"]: c["w"] = max(c["del"], key=c["del"].get)
@@ -220,7 +222,146 @@ def race_2020_D():
                     "and the source's final count was Biden 2,720, Sanders 1,114, Warren 61, Bloomberg 49, Buttigieg 24. Many contests moved to later dates because of COVID-19; "
                     "each one shows its original date. In Iowa, Sanders won the final vote and Buttigieg won the most delegates. On June 5, when Biden passed 1,991, this count stands at 1,968; counts differ by source."}
 
+def _short_iso(s, y):
+    m = re.search(r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z.]*\s*(?:\d+[–-])?(\d{1,2})", s)
+    if not m: return None
+    mi = [x[:3] for x in MON].index(m.group(1)) + 1
+    return f"{y}-{mi:02d}-{int(m.group(2)):02d}"
+
+def race_2008_R():
+    _, T = tables("2008_R_results.html")
+    g = next(g for g in T if g and g[0] and g[0][0] == "Dates" and "John McCain" in g[0])
+    names = g[0][2:10]
+    cs = []
+    for r in g[1:]:
+        d = _short_iso(r[0], 2008)
+        if not d or len(r) < 4: continue
+        raw_nm = r[1]
+        nm = re.split(r" (?:Nonbinding|Binding|Territorial|State|District|Convention|Closed|Open|Modified|Primary|Caucus)", raw_nm)[0].strip()
+        nm = nm.replace("US Virgin", "U.S. Virgin")
+        dl, v, pcts = {}, {}, {}
+        for n, x in zip(names, r[2:10]):
+            if a := re.search(r"\((\d+) delegate", x):
+                if int(a[1]): dl[n] = float(a[1])
+            if a := re.search(r"\(([\d,]+) vote", x):
+                v[n] = int(a[1].replace(",", ""))
+            if a := re.search(r"([\d.]+)%", x):
+                pcts[n] = round(float(a[1]), 1)
+        c = {"d": d, "n": nm, "k": kind(raw_nm), "ab": AB.get(nm), "del": dl}
+        if v:
+            tot = sum(v.values())
+            if tot > 0:
+                sv = sorted(v.items(), key=lambda q: -q[1])
+                c["p"] = [[n, round(x / tot * 100, 1)] for n, x in sv if x / tot >= 0.01][:5]
+                if len(sv) == 1 or sv[0][1] > sv[1][1]: c["w"] = sv[0][0]
+        elif pcts:
+            c["p"] = [[n, x] for n, x in sorted(pcts.items(), key=lambda q: -q[1]) if x >= 1][:5]
+        cs.append(finish(c))
+    cs.sort(key=lambda c: c["d"])
+    print("2008_R", len(cs), "contests;", {n: sum(c["del"].get(n, 0) for c in cs) for n in ("John McCain", "Mitt Romney", "Mike Huckabee", "Ron Paul")})
+    ev = [
+        {"d": "2008-01-19", "t": "out", "w": "Duncan Hunter", "x": "withdrew"},
+        {"d": "2008-01-22", "t": "out", "w": "Fred Thompson", "x": "withdrew"},
+        {"d": "2008-01-30", "t": "out", "w": "Rudy Giuliani", "x": "withdrew (endorsed McCain)"},
+        {"d": "2008-02-07", "t": "out", "w": "Mitt Romney", "x": "suspended campaign (endorsed McCain Feb 14)"},
+        {"d": "2008-03-04", "t": "win", "w": "John McCain", "x": "swept Texas, Ohio, Rhode Island and Vermont to clinch the nomination"},
+        {"d": "2008-03-04", "t": "out", "w": "Mike Huckabee", "x": "withdrew (endorsed McCain)"},
+        {"d": "2008-06-12", "t": "out", "w": "Ron Paul", "x": "suspended campaign"},
+    ]
+    return {"c": ["John McCain", "Mitt Romney", "Mike Huckabee", "Ron Paul"], "contests": cs, "ev": ev, "need": 1191,
+            "note": "Delegates are bound delegates awarded by each contest in Wikipedia's results table. Several caucus states (Iowa, Nevada, Maine, Colorado, Minnesota, Montana, North Dakota, Washington) held nonbinding precinct caucuses whose delegates were chosen later at state conventions."}
+
+def race_2012_R():
+    _, T = tables("2012_R_results.html")
+    g = next(g for g in T if g and g[0] and g[0][0] == "Candidates" and "Mitt Romney" in g[0])
+    start_c = g[0].index("Mitt Romney")
+    names = g[0][start_c:start_c + 7]
+    cs = []
+    for r in g[5:]:
+        d = _short_iso(r[0], 2012)
+        if not d or len(r) < start_c + 2: continue
+        raw_nm = r[1]
+        nm = re.split(r" (?:Nonbinding|Binding|Territorial|State|District|Convention|Closed|Open|Modified|Primary|Caucus)", raw_nm)[0].strip()
+        nm = nm.replace("US Virgin", "U.S. Virgin")
+        dl, v, pcts = {}, {}, {}
+        for n, x in zip(names, r[start_c:start_c + 7]):
+            if a := re.search(r"\((\d+) delegate", x):
+                if int(a[1]): dl[n] = float(a[1])
+            if a := re.search(r"\(([\d,]+) vote", x):
+                v[n] = int(a[1].replace(",", ""))
+            if a := re.search(r"([\d.]+)%", x):
+                pcts[n] = round(float(a[1]), 1)
+        c = {"d": d, "n": nm, "k": kind(raw_nm), "ab": AB.get(nm), "del": dl}
+        if v:
+            tot = sum(v.values())
+            if tot > 0:
+                sv = sorted(v.items(), key=lambda q: -q[1])
+                c["p"] = [[n, round(x / tot * 100, 1)] for n, x in sv if x / tot >= 0.01][:5]
+                if len(sv) == 1 or sv[0][1] > sv[1][1]: c["w"] = sv[0][0]
+        elif pcts:
+            c["p"] = [[n, x] for n, x in sorted(pcts.items(), key=lambda q: -q[1]) if x >= 1][:5]
+        cs.append(finish(c))
+    cs.sort(key=lambda c: c["d"])
+    print("2012_R", len(cs), "contests;", {n: sum(c["del"].get(n, 0) for c in cs) for n in ("Mitt Romney", "Rick Santorum", "Newt Gingrich", "Ron Paul")})
+    ev = [
+        {"d": "2012-01-04", "t": "out", "w": "Michele Bachmann", "x": "withdrew"},
+        {"d": "2012-01-16", "t": "out", "w": "Jon Huntsman", "x": "withdrew (endorsed Romney)"},
+        {"d": "2012-01-19", "t": "out", "w": "Rick Perry", "x": "withdrew (endorsed Gingrich)"},
+        {"d": "2012-04-10", "t": "out", "w": "Rick Santorum", "x": "suspended campaign"},
+        {"d": "2012-05-02", "t": "out", "w": "Newt Gingrich", "x": "suspended campaign (endorsed Romney)"},
+        {"d": "2012-05-29", "t": "win", "w": "Mitt Romney", "x": "won Texas and passed the 1,144 delegates needed for the nomination"},
+    ]
+    return {"c": ["Mitt Romney", "Rick Santorum", "Newt Gingrich", "Ron Paul"], "contests": cs, "ev": ev, "need": 1144,
+            "note": "Delegates are projected bound and unbound delegates per contest from Wikipedia's results table (including state convention outcomes for nonbinding caucuses such as Iowa, Colorado and Minnesota)."}
+
+def race_2024_R():
+    _, T = tables("2024_R_results.html")
+    g = next(g for g in T if g and g[0] and g[0][0].startswith("Date") and any("Donald Trump" in x for x in g[0]))
+    names = [re.sub(r"\s*\([^)]*\)", "", x).strip() for x in g[0][3:9]]
+    cs = []
+    for r in g[1:]:
+        if r[0].startswith("Total") or r[0].startswith("Cancelled") or len(r) < 5: continue
+        d = _short_iso(r[0], 2024)
+        if not d: continue
+        raw_nm = r[2]
+        # Skip Nevada's non-delegate state-run primary so Nevada maps to its delegate-awarding caucus
+        if "(primary)" in raw_nm.lower() and "nevada" in raw_nm.lower(): continue
+        nm = re.sub(r"\s*\([^)]*\)", "", raw_nm).strip().replace("Virgin Islands", "U.S. Virgin Islands").replace("U.S. U.S.", "U.S.")
+        dl, v, pcts = {}, {}, {}
+        for n, x in zip(names, r[3:9]):
+            if a := re.search(r"(\d+)\s+delegate", x):
+                if int(a[1]): dl[n] = float(a[1])
+            if a := re.search(r"([\d,]+)\s+vote", x):
+                v[n] = int(a[1].replace(",", ""))
+            if a := re.search(r"([\d.]+)%", x):
+                pcts[n] = round(float(a[1]), 1)
+        c = {"d": d, "n": nm, "k": kind(raw_nm if ("caucus" in raw_nm.lower() or "convention" in raw_nm.lower()) else "primary"),
+             "ab": AB.get(nm), "del": dl}
+        if pcts:
+            c["p"] = [[n, x] for n, x in sorted(pcts.items(), key=lambda q: -q[1]) if x >= 0.5][:5]
+        elif v:
+            tot = sum(v.values())
+            if tot > 0:
+                c["p"] = [[n, round(x / tot * 100, 1)] for n, x in sorted(v.items(), key=lambda q: -q[1]) if x / tot >= 0.01][:5]
+        cs.append(finish(c))
+    cs.sort(key=lambda c: c["d"])
+    print("2024_R", len(cs), "contests;", {n: sum(c["del"].get(n, 0) for c in cs) for n in ("Donald Trump", "Nikki Haley", "Ron DeSantis", "Vivek Ramaswamy")})
+    ev = [
+        {"d": "2024-01-15", "t": "out", "w": "Vivek Ramaswamy", "x": "suspended campaign (endorsed Trump)"},
+        {"d": "2024-01-16", "t": "out", "w": "Asa Hutchinson", "x": "suspended campaign"},
+        {"d": "2024-01-21", "t": "out", "w": "Ron DeSantis", "x": "suspended campaign (endorsed Trump)"},
+        {"d": "2024-02-27", "t": "out", "w": "Ryan Binkley", "x": "suspended campaign (endorsed Trump)"},
+        {"d": "2024-03-06", "t": "out", "w": "Nikki Haley", "x": "suspended campaign after Super Tuesday"},
+        {"d": "2024-03-12", "t": "win", "w": "Donald Trump", "x": "passed the 1,215 delegates needed to clinch the nomination"},
+    ]
+    early = [
+        ["Mike Pence", "2023-10-28", ""], ["Tim Scott", "2023-11-12", "endorsed Trump"],
+        ["Doug Burgum", "2023-12-04", "endorsed Trump"], ["Chris Christie", "2024-01-10", ""],
+    ]
+    return {"c": ["Donald Trump", "Nikki Haley", "Ron DeSantis", "Vivek Ramaswamy"], "contests": cs, "ev": ev, "early": early, "need": 1215,
+            "note": "Delegates are bound delegates awarded per contest from Wikipedia's results table (excluding cancelled primaries in Delaware and South Dakota, whose 45 delegates were awarded directly to Trump). Nevada's map shows its delegate-awarding February 8 caucus."}
+
 os.makedirs(os.path.join(SITE, "data", "prim_time"), exist_ok=True)
-for k, f in (("2008_D", race_2008_D), ("2016_D", race_2016_D), ("2016_R", race_2016_R), ("2020_D", race_2020_D)):
+for k, f in (("2008_D", race_2008_D), ("2008_R", race_2008_R), ("2012_R", race_2012_R), ("2016_D", race_2016_D), ("2016_R", race_2016_R), ("2020_D", race_2020_D), ("2024_R", race_2024_R)):
     out = f(); [finish(c) for c in out["contests"]]; out["ev"].sort(key=lambda e: e["d"])
     json.dump(out, open(os.path.join(SITE, "data", "prim_time", k + ".json"), "w", encoding="utf-8"), separators=(",", ":"), ensure_ascii=False)

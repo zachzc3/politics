@@ -35,6 +35,17 @@ PRES_ALIASES = {
     "hutchinson": "Asa Hutchinson", "asa hutchinson": "Asa Hutchinson",
     "binkley": "Ryan Binkley", "ryan binkley": "Ryan Binkley",
     "burgum": "Doug Burgum", "doug burgum": "Doug Burgum",
+    "sanders": "Bernie Sanders", "bernie sanders": "Bernie Sanders",
+    "warren": "Elizabeth Warren", "elizabeth warren": "Elizabeth Warren",
+    "buttigieg": "Pete Buttigieg", "pete buttigieg": "Pete Buttigieg",
+    "bloomberg": "Michael Bloomberg", "michael bloomberg": "Michael Bloomberg", "mike bloomberg": "Michael Bloomberg",
+    "klobuchar": "Amy Klobuchar", "amy klobuchar": "Amy Klobuchar",
+    "gabbard": "Tulsi Gabbard", "tulsi gabbard": "Tulsi Gabbard",
+    "yang": "Andrew Yang", "andrew yang": "Andrew Yang",
+    "steyer": "Tom Steyer", "tom steyer": "Tom Steyer",
+    "weld": "Bill Weld", "bill weld": "Bill Weld", "william weld": "Bill Weld",
+    "walsh": "Joe Walsh", "joe walsh": "Joe Walsh",
+    "de la fuente": "Rocky De La Fuente", "rocky de la fuente": "Rocky De La Fuente",
     "none of these": "Uncommitted",
     "mccain": "John McCain", "john mccain": "John McCain",
     "romney": "Mitt Romney", "mitt romney": "Mitt Romney",
@@ -107,11 +118,14 @@ def parse_state_county_table(text, sf, cty, cset, alias, existing_cands, town_ma
         for ci in range(1, ncol):
             top_txt = W.plain((grid[0][ci] or ("", ""))[1]).split("\n")[0].strip()
             bot_txt = W.plain((grid[-1][ci] or ("", ""))[1]).split("\n")[0].strip() if len(grid) > 1 else ""
-            if not top_txt or re.search(r"(total|votes cast|margin|turnout|ballots|precincts|^#$|^%$|delegates|^state$|^county$|blank|overvote|undervote|spoiled)", top_txt, re.I):
+            if not top_txt or re.search(r"(total|votes cast|margin|turnout|ballots|precincts|^#$|^%$|delegates|^state$|^county$|blank|overvote|undervote|spoiled|eligible|registered|population|primary|primaries|caucus|election|various)", top_txt, re.I):
                 continue
             if len(grid) > 1 and re.search(r"^%|percent|share|margin|total", bot_txt, re.I):
                 continue
-            nm = norm_pres_cand(top_txt, existing_cands)
+            if re.search(r"^(various|others|other|write-?in|scatter)", top_txt, re.I):
+                nm = "Others"
+            else:
+                nm = norm_pres_cand(top_txt, existing_cands)
             if not nm or nm in seen_nm:
                 continue
             samples = []

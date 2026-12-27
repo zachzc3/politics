@@ -89,6 +89,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.cards>*{min-width:0}
 @media(max-width:640px){.cards{grid-template-columns:1fr}.row{grid-template-columns:20px 1fr 115px}}
 </style>
+<script src="theme.js"></script>
 </head>
 <body>
 <header class="top">
@@ -120,7 +121,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261222a";
+const DV = "?v=20261227a";
 const fmt = d3.format(","), fmtS = x => x >= 1e6 ? (x / 1e6).toFixed(x >= 10e6 ? 1 : 2).replace(/\.0+$/, "") + "M" : x >= 1e3 ? Math.round(x / 1e3) + "k" : String(x);
 const pct = d3.format(".1%"), pct2 = d3.format(".2%"), pct4 = x => (x * 100).toFixed(x < 0.001 ? 4 : x < 0.01 ? 3 : 2) + "%";
 const esc = s => String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

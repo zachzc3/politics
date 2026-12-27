@@ -241,6 +241,7 @@ def main():
     ap.add_argument("site_dir")
     ap.add_argument("cache_dir")
     ap.add_argument("--years", nargs="+", type=int, required=True)
+    ap.add_argument("--wiki-only", action="store_true", help="Only fetch Wikipedia wikitext pages, skip Commons SVG downloads")
     args = ap.parse_args()
 
     wiki_dir = os.path.join(args.cache_dir, "wiki")
@@ -311,7 +312,8 @@ def main():
                 seen_s.add(sv)
                 all_svgs.append(sv)
     print(f"Found {len(all_svgs)} unique primary SVG maps referenced across {len(races)} races.")
-    fetch_commons_svgs(all_svgs, svg_dir)
+    if not args.wiki_only:
+        fetch_commons_svgs(all_svgs, svg_dir)
 
 
 if __name__ == "__main__":

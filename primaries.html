@@ -93,6 +93,7 @@ svg#pmap .dc-lbl{font-size:10px;font-weight:700;fill:var(--muted);pointer-events
 /* Race cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}
 @media (max-width:500px){.grid{grid-template-columns:minmax(0,1fr)}.card table.c .pb{display:none}}
+@media (max-width:359px){.card{overflow-x:auto}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 8px;border-top:4px solid var(--c);transition:box-shadow .15s}
 .card.active{box-shadow:0 0 0 2px var(--ink)}
 .card h3{font-size:15px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -151,12 +152,24 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
 .tip .tl{display:inline-flex;align-items:center;gap:5px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0 0}
 .legend svg{vertical-align:middle;margin-right:4px}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
+@media(max-width:700px){.seg{flex-wrap:wrap;max-width:100%}}
 </style>
+<meta property="og:type" content="website">
+<meta property="og:title" content="U.S. Primaries — President, Senate &amp; Governor">
+<meta property="og:description" content="Interactive U.S. primary election maps and county results for President (1912–2024), U.S. Senate, and Governor races, plus convention roll calls and race timelines.">
+<meta property="og:url" content="https://zachzc3.github.io/politics/primaries.html">
+<meta property="og:image" content="https://zachzc3.github.io/politics/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <script src="theme.js"></script>
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a class="on" href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a></nav>
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a class="on" href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
+  <script src="nav.js?v=20261226"></script>
   <h1>U.S. primaries &amp; conventions</h1>
   <div class="sub">Presidential primaries and conventions (1912–2024) plus U.S. Senate and Governor primaries with county-level maps and results. Click any state to zoom into its counties.</div>
 </header>

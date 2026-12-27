@@ -44,12 +44,22 @@ svg#ideo{width:100%;height:auto;display:block}
 .tip .th{font-weight:700;margin-bottom:3px}
 .tip .tr{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums;line-height:1.45}
 .st-muted{color:var(--muted);font-size:11.5px}
+@media(max-width:700px){.seg{flex-wrap:wrap;max-width:100%}}
 </style>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ideological Spectrum — Presidents &amp; Nominees (DW-NOMINATE 1789–2024)">
+<meta property="og:description" content="Explore where every U.S. President and major congressional nominee sits on political science's empirical DW-NOMINATE ideological spectrum (1789–2024).">
+<meta property="og:url" content="https://zachzc3.github.io/politics/coalitions.html">
+<meta property="og:image" content="https://zachzc3.github.io/politics/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <script src="theme.js"></script>
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a class="on" href="coalitions.html">Ideological Spectrum</a></nav>
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a class="on" href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
+  <script src="nav.js?v=20261226"></script>
   <h1>Presidents &amp; Nominees on the Ideological Spectrum (1789–2024)</h1>
   <div class="sub">Empirical DW-NOMINATE scores from Poole &amp; Rosenthal's Voteview database (derived from roll-call votes and presidential position-taking). <b>Dimension 1</b> captures economic left–right; <b>Dimension 2</b> historically captured social, racial, and regional cleavages (such as slavery and civil rights). Switch to <b>Era-Relative</b> to see who was moderate or outside the mainstream <i>for their own time</i> (like Goldwater in 1964 or McGovern in 1972).</div>
 </header>
@@ -81,6 +91,7 @@ svg#ideo{width:100%;height:auto;display:block}
       <span><span class="dot" style="background:#8c564b"></span>Southern Dem / Dixiecrat</span>
       <span><span class="dot" style="background:#d98a1c"></span>Whig / Federalist / Dem-Rep</span>
       <span><span class="dot" style="background:#1b9e77"></span>Progressive / Other</span>
+      <span>Names that would overlap are left out: hover or tap a dot, or pick an era</span>
       <span>● Filled = President &nbsp; ○ Ring = Nominee / Primary contender</span>
     </div>
   </div>
@@ -93,7 +104,7 @@ svg#ideo{width:100%;height:auto;display:block}
 <div class="tip" id="tip"></div>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script>
-const DV = "?v=20261212d";
+const DV = "?v=20261226";
 const SPOTLIGHT = ["Barry Goldwater","George McGovern","Bill Clinton","Dwight D. Eisenhower","Ronald Reagan","Richard Russell Jr.","Strom Thurmond","Bernie Sanders","Barack Obama","Donald Trump","Joe Biden","Ted Cruz"];
 let IDEO = null;
 let IDEO_MODE = "2d", ERA_FLT = "all", SHOW_TRAJ = true, HL_PERSON = null;
@@ -143,7 +154,10 @@ function shortLbl(n) {
   if (n === "George H. W. Bush") return "Bush (H.W.)";
   if (n === "Theodore Roosevelt") return "T. Roosevelt";
   if (n === "Franklin D. Roosevelt") return "F.D.R.";
-  return n.replace(/\s+(Jr\.|Sr\.|II|III)$/, "").split(" ").pop();
+  if (n === "Martin Van Buren") return "Van Buren";
+  const last = x => x.replace(/\s+(Jr\.|Sr\.|II|III)$/, "").split(" ").pop();
+  // people who share a surname get an initial: J. Kennedy, R. Kennedy, T. Kennedy
+  return IDEO.people.filter(p => last(p.n) === last(n)).length > 1 ? n[0] + ". " + last(n) : last(n);
 }
 
 function renderIdeoControls() {
@@ -171,12 +185,12 @@ function placeLabels(g, items, getX, getY, W, H, m) {
   // Greedy collision-avoiding label placer: prioritizes highlighted person, presidents, spotlight figures, then all others
   const prio = d => (d.n === HL_PERSON ? 4 : 0) + (d.pres ? 2 : 0) + (SPOTLIGHT.includes(d.n) ? 1 : 0);
   const sorted = items.slice().sort((a, b) => prio(b) - prio(a) || b.y - a.y);
-  const placed = [];
+  // never cover another person's dot
+  const dots = items.map(d => [getX(d), getY(d), d]), placed = [];
   const offsets = [
     [8, 3.5, "start"], [-8, 3.5, "end"], [0, -10, "middle"], [0, 15, "middle"],
-    [8, -7, "start"], [-8, -7, "end"], [8, 13, "start"], [-8, 13, "end"]
+    [8, -7, "start"], [-8, -7, "end"], [8, 13, "start"], [-8, 13, "end"], [0, -20, "middle"], [0, 25, "middle"]
   ];
-  const showAll = items.length <= 45;
   for (const d of sorted) {
     const px = getX(d), py = getY(d), txt = shortLbl(d.n);
     const lw = txt.length * 6.0 + 4, lh = 11.5;
@@ -186,11 +200,12 @@ function placeLabels(g, items, getX, getY, W, H, m) {
       const x0 = anc === "start" ? lx : anc === "end" ? lx - lw : lx - lw / 2;
       const x1 = x0 + lw, y0 = ly - lh + 2, y1 = ly + 2;
       if (x0 < m.l || x1 > W - m.r || y0 < m.t || y1 > H - m.b) continue;
-      const hit = placed.some(b => !(x1 < b[0] || x0 > b[2] || y1 < b[1] || y0 > b[3]));
+      const hit = placed.some(b => !(x1 < b[0] || x0 > b[2] || y1 < b[1] || y0 > b[3])) ||
+        dots.some(([cx, cy, o]) => o !== d && cx > x0 - 5 && cx < x1 + 5 && cy > y0 - 4 && cy < y1 + 4);
       if (!hit) { best = {lx, ly, anc, box: [x0, y0, x1, y1]}; break; }
     }
-    if (!best && (d.n === HL_PERSON || showAll)) {
-      // Fall back to small offset if all 8 slots collided when showing single-era view
+    if (!best && d.n === HL_PERSON) {
+      // the highlighted person is always named, even in a crowd
       const dx = 8, dy = 3.5;
       best = {lx: px + dx, ly: py + dy, anc: "start", box: [px + dx, py - 8, px + dx + lw, py + 4]};
     }
@@ -204,9 +219,13 @@ function placeLabels(g, items, getX, getY, W, H, m) {
   }
 }
 
+let lastW = innerWidth;
+addEventListener("resize", () => { if (IDEO && innerWidth !== lastW) { lastW = innerWidth; renderIdeo(); } });
 function renderIdeo() {
   const svg = d3.select("#ideo").html("");
-  const W = 1040, H = 500, m = {l: 56, r: 28, t: 24, b: 40};
+  // drawn at the width it is shown, so the text stays readable on a phone
+  const W = Math.max(300, Math.round(svg.node().parentNode.clientWidth - 32)), small = W < 640, H = small ? 520 : Math.min(640, Math.max(500, Math.round(W * .48))), m = small ? {l: 52, r: 10, t: 14, b: 40} : {l: 56, r: 28, t: 24, b: 40};
+  svg.attr("viewBox", `0 0 ${W} ${H}`);
   const people = IDEO.people.filter(eraFilter);
 
   if (IDEO_MODE === "2d") {
@@ -214,15 +233,15 @@ function renderIdeo() {
     const y = d3.scaleLinear([-1.05, 1.05], [H - m.b, m.t]);
 
     // Grid & quadrant labels
-    svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(9));
+    svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(small ? 5 : 9));
     svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(8));
     svg.append("line").attr("class", "zero-line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.t).attr("y2", H - m.b);
     svg.append("line").attr("class", "zero-line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(0)).attr("y2", y(0));
 
     svg.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 8).attr("text-anchor", "middle").attr("fill", "var(--muted)").style("font-size", "11.5px")
-      .text("← More Liberal (Economic Dim 1)     |     More Conservative (Economic Dim 1) →");
-    svg.append("text").attr("transform", "rotate(-90)").attr("x", -(m.t + H - m.b) / 2).attr("y", 16).attr("text-anchor", "middle").attr("fill", "var(--muted)").style("font-size", "11.5px")
-      .text("Social / Racial / Regional (Dim 2: Southern / Traditional ↑)");
+      .text(small ? "← More liberal | More conservative →" : "← More Liberal (Economic Dim 1)     |     More Conservative (Economic Dim 1) →");
+    svg.append("text").attr("transform", "rotate(-90)").attr("x", -(m.t + H - m.b) / 2).attr("y", small ? 11 : 16).attr("text-anchor", "middle").attr("fill", "var(--muted)").style("font-size", "11.5px")
+      .text(small ? "Social and regional (Southern / traditional ↑)" : "Social / Racial / Regional (Dim 2: Southern / Traditional ↑)");
 
     // Party trajectories across eras
     if (SHOW_TRAJ) {
@@ -258,12 +277,12 @@ function renderIdeo() {
     const x = d3.scaleLinear([Math.max(1785, yMin - 4), Math.min(2028, yMax + 4)], [m.l, W - m.r]);
     const y = d3.scaleLinear([0, 100], [H - m.b, m.t]);
 
-    svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(12).tickFormat(d3.format("d")));
-    svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => v === 50 ? "50% (Median)" : v + "%"));
+    svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(small ? 5 : 12).tickFormat(d3.format("d")));
+    svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(v => v === 50 && !small ? "50% (Median)" : v + "%"));
     svg.append("line").attr("class", "zero-line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(50)).attr("y2", y(50));
     svg.append("rect").attr("x", m.l).attr("y", y(65)).attr("width", W - m.l - m.r).attr("height", y(35) - y(65)).attr("fill", "#f3f1ec").attr("opacity", 0.55);
-    svg.append("text").attr("x", W - m.r - 6).attr("y", y(50) - 5).attr("text-anchor", "end").attr("fill", "var(--muted)").style("font-size", "10.5px").text("Moderate / Median band (35th–65th pct)");
-    svg.append("text").attr("transform", "rotate(-90)").attr("x", -(m.t + H - m.b) / 2).attr("y", 16).attr("text-anchor", "middle").attr("fill", "var(--muted)").style("font-size", "11.5px")
+    if (!small) svg.append("text").attr("x", W - m.r - 6).attr("y", y(50) - 5).attr("text-anchor", "end").attr("fill", "var(--muted)").style("font-size", "10.5px").text("Moderate / Median band (35th–65th pct)");
+    svg.append("text").attr("transform", "rotate(-90)").attr("x", -(m.t + H - m.b) / 2).attr("y", small ? 11 : 16).attr("text-anchor", "middle").attr("fill", "var(--muted)").style("font-size", "11.5px")
       .text("Percentile in that era's Congress (← Left  |  Right →)");
 
     const g = svg.append("g");

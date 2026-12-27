@@ -56,12 +56,24 @@ h2.sec{font-size:17px;margin:22px 0 2px}
 .about p{margin:6px 0}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0}
 .legend svg{vertical-align:middle;margin-right:4px}
+/* iPhones zoom the page when a field under 16px gets focus */
+.ctl select{max-width:100%}
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
 </style>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Connections — how every president is linked to every other">
+<meta property="og:description" content="How America's presidents are connected through vice presidents, cabinets, running mates, rivals, primaries and family: find the chain between any two, and see the whole web.">
+<meta property="og:url" content="https://zachzc3.github.io/politics/connections.html">
+<meta property="og:image" content="https://zachzc3.github.io/politics/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <script src="theme.js"></script>
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a class="on" href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a></nav>
+  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a class="on" href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
+  <script src="nav.js?v=20261226"></script>
   <h1>How the presidents are connected</h1>
   <div class="sub">Every president can be reached from every other through vice presidents, cabinet members, running mates, opponents, primary rivals and family. Pick any two people to see the shortest chain, or explore the whole web below.</div>
 </header>
@@ -207,7 +219,8 @@ function draw() {
   stats(); chain(); grid();
   const svg = d3.select("#net"), W = 1400, H = 760;
   const g = svg.append("g");
-  svg.call(d3.zoom().scaleExtent([.5, 6]).on("zoom", ev => g.attr("transform", ev.transform)));
+  // One finger scrolls the page until the map is zoomed in; two fingers always work the map.
+  svg.style("touch-action", "pan-y").call(d3.zoom().scaleExtent([.5, 6]).filter(e=>e.touches?e.touches.length>1||d3.zoomTransform(svg.node()).k>1.01:(!e.ctrlKey||e.type==='wheel')&&!e.button).on("zoom", ev => { svg.style("touch-action", ev.transform.k > 1.01 ? "none" : "pan-y"); g.attr("transform", ev.transform); }));
   const x = d3.scaleLinear([1780, 2030], [40, W - 40]);
   const nodes = [...N.values()];
   const links = D.edges.map(e => ({source: e.a, target: e.b, r: e.r}));

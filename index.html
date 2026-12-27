@@ -19,6 +19,9 @@ header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
 .sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
 .sections a:hover{color:var(--ink)}
+.daily{float:right;margin-top:3px;padding:5px 13px;border-radius:99px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;text-decoration:none}
+.daily:hover{opacity:.85}
+@media(max-width:700px){.daily{margin:0 0 10px}}
 .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
 @media(max-width:700px){.sections{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sections::-webkit-scrollbar{display:none}.sections a{flex:none;white-space:nowrap;padding:7px 11px}}
 body.past #tabs,body.past .search{display:none}
@@ -54,7 +57,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 /* nav */
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
-@media(max-width:700px){.tabs{max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap}}
+@media(max-width:700px){header.top{padding:14px 12px 8px}.wrap{padding:0 12px 40px}.tabs{width:100%;max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap}#tabs button{padding:6px 7px;font-size:12.5px}.propsel{max-width:100%;margin-left:0}.yearctl{flex-wrap:wrap;max-width:100%}.toggles{max-width:100%}.toggles .yearctl select{min-width:0;max-width:150px}.toggles .yearctl input[type=range]{width:110px}.fun{white-space:normal;border-radius:12px}.bar .search{margin-left:0;width:100%}.bar .search input{width:100%}.bar .sugg{left:0;right:0;width:100%}}
 .tabs button{border:0;background:none;padding:6px 14px;border-radius:999px;font:inherit;cursor:pointer;color:var(--muted)}
 .tabs button.on{background:var(--ink);color:#fff}
 .tabs button:disabled{opacity:.35;cursor:default}
@@ -70,7 +73,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .sugg small{color:var(--muted)}
 /* main grid */
 .main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:14px}
-@media (max-width:980px){.main{grid-template-columns:1fr}.search input{width:180px}}
+@media (max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.search input{width:180px}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
 .mapcard{position:relative;padding:10px}
 .maphead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:2px 4px 8px}
@@ -80,7 +83,7 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .seg button{border:0;background:var(--panel);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
-svg.map{width:100%;height:auto;display:block;touch-action:none;position:relative}
+svg.map{width:100%;height:auto;display:block;touch-action:pan-y;position:relative}
 #pcan{position:absolute;display:none;pointer-events:none}
 #chart{display:none;max-height:78vh;overflow:auto;position:relative}
 .chartzoom{display:inline-flex;gap:4px}
@@ -187,6 +190,9 @@ th{position:sticky;top:0;background:#faf9f7;text-align:right;font-weight:600;col
 th:first-child,td:first-child{text-align:left}
 th.sorted{color:var(--ink)}
 td{padding:5px 8px;border-bottom:1px solid var(--soft);text-align:right;white-space:nowrap}
+.tscroll{container-type:inline-size}
+@container (max-width:520px){th{padding:6px 5px}td{padding:5px 5px}table{font-size:12px}}
+@container (max-width:450px){th{padding:6px 3.5px}td{padding:5px 3.5px}table{font-size:11.5px}}
 td:first-child{max-width:190px;overflow:hidden;text-overflow:ellipsis}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:#f7f6f3}
@@ -203,6 +209,8 @@ td.nomap{color:var(--muted)}
 footer{max-width:1400px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12.5px}
 footer h3{color:var(--ink);font-size:14px;margin:18px 0 6px}
 footer li{margin:3px 0}
+/* iPhones zoom the page when a field under 16px gets focus */
+@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
 </style>
 <meta property="og:type" content="website">
 <meta property="og:title" content="U.S. Election Atlas">
@@ -212,14 +220,17 @@ footer li{margin:3px 0}
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script defer src="/projects.js" data-project="El"></script>
 <script src="theme.js"></script>
 </head>
 <body>
 <header class="top">
 <a href="https://zachzc3.github.io/" style="display:inline-block;padding:6px 0;font-size:14px;color:inherit;opacity:.8;text-decoration:none;margin-left:12px;">← All projects</a>
-  <nav class="sections" id="sections"><a data-s="2024" href="#/">2024 Election</a><a data-s="past" href="#/history/2020">Past Elections · 1788–2020</a><a data-s="studio" href="studio.html">Make Your Own</a><a data-s="swing" href="swing.html">Swingometer</a><a data-s="pres" href="presidents.html">Presidents</a><a data-s="rec" href="records.html">Winners &amp; Losers</a><a data-s="pow" href="power.html">Congress, Court &amp; Governors</a><a data-s="cong" href="congress.html">Senate &amp; House</a><a data-s="shifts" href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a></nav>
+<a class="daily" href="play.html">Play today’s map challenge</a>
+  <nav class="sections" id="sections"><a data-s="2024" href="#/">2024 Election</a><a data-s="past" href="#/history/2020">Past Elections · 1788–2020</a><a data-s="studio" href="studio.html">Make Your Own</a><a data-s="swing" href="swing.html">Swingometer</a><a data-s="pres" href="presidents.html">Presidents</a><a data-s="rec" href="records.html">Winners &amp; Losers</a><a data-s="pow" href="power.html">Congress, Court &amp; Governors</a><a data-s="cong" href="congress.html">Senate &amp; House</a><a data-s="shifts" href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
+  <script src="nav.js?v=20261226"></script>
   <h1>2024 Presidential Election</h1>
-  <div class="sub">Official results by state, county, metro area and precinct. Hover for vote counts and margins; click to drill down.</div>
+  <div class="sub">Official results by state, county, metro area and precinct. Hover or tap for vote counts and margins; click to drill down.</div>
 </header>
 <div class="wrap">
   <section class="summary" id="summary"></section>
@@ -344,7 +355,8 @@ function showTip(ev, html) {
 const hideTip = () => tip.style("display", "none");
 
 // ---------- zoom ----------
-const zoom = d3.zoom().scaleExtent([1, 60]).on("zoom", e => { g.attr("transform", e.transform); npZoom(e.transform); });
+// One finger scrolls the page until the map is zoomed in; two fingers always work the map.
+const zoom = d3.zoom().scaleExtent([1, 60]).filter(e=>e.touches?e.touches.length>1||d3.zoomTransform(svg.node()).k>1.01:(!e.ctrlKey||e.type==='wheel')&&!e.button).on("zoom", e => { svg.style("touch-action", e.transform.k > 1.01 ? "none" : "pan-y"); g.attr("transform", e.transform); npZoom(e.transform); });
 svg.call(zoom).on("dblclick.zoom", null);
 d3.select("#zin").on("click", () => svg.transition().call(zoom.scaleBy, 1.6));
 d3.select("#zout").on("click", () => svg.transition().call(zoom.scaleBy, 1 / 1.6));
@@ -1317,7 +1329,7 @@ function histSummary(e) {
   const tot = d3.sum(e.ev), need = Math.floor(tot / 2) + 1, T = d3.sum(e.pv);
   const order = ranked(e.ev), [w, ru] = [order[0][1], order[1][1]];
   const side = (i, cls) => `<div class="cand ${cls}"><span class="nm">${e.c[i].n}${i === w ? " ✓" : ""}</span><span class="ev" style="color:${e.c[i].col}">${e.ev[i]}</span>` +
-    `<span class="pv">${e.c[i].p}${T && e.pv[i] ? ` · ${fmt(e.pv[i])} votes · ${pct(e.pv[i] / T)}` : ""}</span></div>`;
+    `<span class="pv">${[e.c[i].p, T && e.pv[i] ? `${fmt(e.pv[i])} votes · ${pct(e.pv[i] / T)}` : ""].filter(Boolean).join(" · ")}</span></div>`;
   const rest = order.slice(2).filter(([x]) => x > 0).map(([x, i]) => `${e.c[i].n} ${x}`).join(" · ");
   d3.select("#summary").html(`${side(w, "d")}
     <div class="need">${need} of ${tot} electoral votes to win${rest ? `<br>${rest}` : ""}${e.note ? `<br><span class="s">${e.note}</span>` : ""}</div>

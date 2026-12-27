@@ -109,6 +109,8 @@ def clean_pres_name(bioname):
         "CLINTON, William Jefferson (Bill)": "Bill Clinton", "BUSH, George Walker": "George W. Bush",
         "OBAMA, Barack": "Barack Obama", "TRUMP, Donald John": "Donald Trump",
         "BIDEN, Joseph Robinette (Joe), Jr.": "Joe Biden",
+        "MADISON, James, Jr.": "James Madison", "GRANT, Hiram Ulysses": "Ulysses S. Grant",
+        "McKINLEY, William, Jr.": "William McKinley", "COOLIDGE, Calvin": "Calvin Coolidge",
     }
     return OVERRIDES.get(bioname, bioname)
 
@@ -194,10 +196,11 @@ def main():
 
     people = []
     pres_names = set()
+    PARTY_FIX = {"Andrew Jackson": "Democratic", "John Quincy Adams": "National Republican"}   # Voteview codes them by later or minor labels
     for pr in pres_rows.values():
         y0 = cong_to_year(min(pr["congs"]))
         y1 = cong_to_year(max(pr["congs"])) + 2
-        item = {"n": pr["n"], "p": pr["p"], "d1": pr["d1"], "d2": pr["d2"], "y": y0, "span": f"{y0}–{min(y1, 2025)}", "pres": 1, "role": "President"}
+        item = {"n": pr["n"], "p": PARTY_FIX.get(pr["n"], pr["p"]), "d1": pr["d1"], "d2": pr["d2"], "y": y0, "span": f"{y0}–{min(y1, 2025)}", "pres": 1, "role": "President"}
         people.append(enrich(item))
         pres_names.add(pr["n"])
 

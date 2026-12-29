@@ -2,25 +2,113 @@ const $=id=>document.getElementById(id), svg=d3.select('svg'), proj=d3.geoAlbers
 const colors={D:'#2264af',R:'#c03934',O:'#8490a1',S:'#8051a2'}, fmt=d3.format(','), pct=d3.format('.1%');
 const modes={
  votes:'Where each party gets its votes',half:'Where half the votes come from',center:'The political center of gravity',
- mayors:'Big-city mayors',south:'The changing South',swing:'Swing counties',isolation:'Landslide counties',
+ mayors:'Big-city mayors · Top 10',south:'The changing South',swing:'Swing counties',isolation:'Landslide counties',
  metro:'The metro divide',college:'The college divide',income:'The income divide',region:'Regional realignment',
  split:'Split tickets in the Senate',ev:'Electoral vote redistribution',tri:'State government trifectas',leg:'State legislative control',gov:'Governors',battle:'Battleground states'
 };
-// July snapshots. Population in thousands, fixed at the 2020 Census for comparison.
-const cities=[
- ['New York City',-74,40.71,8804,'DDDDRDDRDDRODD','Van_Wyck Gaynor Hylan Walker La_Guardia O’Dwyer Wagner Lindsay Koch Dinkins Giuliani Bloomberg de_Blasio Adams'],
- ['Los Angeles',-118.24,34.05,3899,'RRDDRRRDDDRDDD','Eaton Alexander Snyder Porter Bowron Bowron Poulson Yorty Bradley Bradley Riordan Villaraigosa Garcetti Bass'],
- ['Chicago',-87.63,41.88,2746,'DRRRDDDDDDDDDD','Harrison Busse Thompson Thompson Kelly Kennelly Richard_J._Daley Richard_J._Daley Byrne Daley Daley Daley Lightfoot Johnson'],
- ['Houston',-95.37,29.76,2305,'UUUDDDDRRDDDDD','Brashear Rice Amerman Monteith Holcombe Holcombe Cutrer Welch McConn Whitmire Brown Parker Turner Whitmire'],
- ['Philadelphia',-75.16,39.95,1604,'RRRRRRDDDDDDDD','Ashbridge Reyburn Moore Mackey Lamberton Samuel Dilworth Tate Green Goode Street Nutter Kenney Parker'],
- ['San Diego',-117.16,32.72,1387,'DRRRRODDRDRRRD','Capps Conard Wilde Clark Benbough Knox Dail Curran Wilson O’Connor Golding Sanders Faulconer Gloria'],
- ['Detroit',-83.05,42.33,639,'DRRRRRRDDDDDDD','Maybury Breitmeyer Couzens Bowles Jeffries Cobo Miriani Gribbs Young Young Archer Bing Duggan Duggan'],
- ['Denver',-104.99,39.74,716,'DUUDDRRUUDDDDD','Johnson Speer Bailey Stapleton Stapleton Newton Batterton McNichols McNichols Peña Webb Hickenlooper Hancock Johnston'],
- ['Boston',-71.06,42.36,676,'RDDDDDDDDDDDDD','Hart Fitzgerald Peters Curley Tobin Hynes Collins White White Flynn Menino Menino Walsh Wu'],
- ['Baltimore',-76.61,39.29,586,'DDRRDDDDDDDDDD','Hayes Mahool Broening Broening Jackson D’Alesandro_Jr. Grady D’Alesandro_III Schaefer Schmoke O’Malley Rawlings-Blake Young Scott'],
- ['Atlanta',-84.39,33.75,499,'DDDDDDDDDDDDDD','Woodward Maddox Key Ragsdale Hartsfield Hartsfield Hartsfield Massell Jackson Jackson Campbell Reed Bottoms Dickens'],
- ['San Francisco',-122.42,37.77,874,'DORRRRRDDDDDDD','Phelan McCarthy Rolph Rolph Rossi Robinson Christopher Alioto Feinstein Agnos Brown Newsom Breed Breed']
-];
+// City proper, ranked by population. Each July officeholder is paired with the census or estimate for that year.
+const locations={
+ "Baltimore": [
+  -76.61,
+  39.29
+ ],
+ "Boston": [
+  -71.06,
+  42.36
+ ],
+ "Buffalo": [
+  -78.88,
+  42.89
+ ],
+ "Chicago": [
+  -87.63,
+  41.88
+ ],
+ "Cincinnati": [
+  -84.51,
+  39.1
+ ],
+ "Cleveland": [
+  -81.69,
+  41.5
+ ],
+ "Dallas": [
+  -96.8,
+  32.78
+ ],
+ "Detroit": [
+  -83.05,
+  42.33
+ ],
+ "Houston": [
+  -95.37,
+  29.76
+ ],
+ "Jacksonville": [
+  -81.66,
+  30.33
+ ],
+ "Los Angeles": [
+  -118.24,
+  34.05
+ ],
+ "New York City": [
+  -74,
+  40.71
+ ],
+ "Philadelphia": [
+  -75.16,
+  39.95
+ ],
+ "Phoenix": [
+  -112.07,
+  33.45
+ ],
+ "Pittsburgh": [
+  -79.99,
+  40.44
+ ],
+ "San Antonio": [
+  -98.49,
+  29.42
+ ],
+ "San Diego": [
+  -117.16,
+  32.72
+ ],
+ "San Francisco": [
+  -122.42,
+  37.77
+ ],
+ "San Jose": [
+  -121.89,
+  37.34
+ ],
+ "St. Louis": [
+  -90.2,
+  38.63
+ ],
+ "Washington": [
+  -77.04,
+  38.91
+ ]
+};
+const rankings={
+ 1900: [["New York City", 3437202, "D", "Van Wyck"], ["Chicago", 1698575, "D", "Harrison"], ["Philadelphia", 1293697, "R", "Ashbridge"], ["St. Louis", 575238, "R", "Ziegenhein"], ["Boston", 560892, "R", "Hart"], ["Baltimore", 508957, "D", "Hayes"], ["Cleveland", 391768, "D", "Farley"], ["Buffalo", 352387, "D", "Diehl"], ["San Francisco", 342782, "D", "Phelan"], ["Cincinnati", 325902, "R", "Fleischmann"]],
+ 1910: [["New York City", 4766883, "D", "Gaynor"], ["Chicago", 2185283, "R", "Busse"], ["Philadelphia", 1549008, "R", "Reyburn"], ["St. Louis", 687029, "R", "Kreismann"], ["Boston", 670585, "D", "Fitzgerald"], ["Cleveland", 560663, "R", "Baehr"], ["Baltimore", 558485, "D", "Mahool"], ["Pittsburgh", 533905, "R", "Magee"], ["Detroit", 465766, "R", "Breitmeyer"], ["Buffalo", 423715, "D", "Fuhrmann"]],
+ 1920: [["New York City", 5620048, "D", "Hylan"], ["Chicago", 2701705, "R", "Thompson"], ["Philadelphia", 1823779, "R", "Moore"], ["Detroit", 993069, "R", "Couzens"], ["Cleveland", 796841, "R", "Fitzgerald"], ["St. Louis", 772897, "R", "Kiel"], ["Boston", 748060, "D", "Peters"], ["Baltimore", 733826, "R", "Broening"], ["Pittsburgh", 588343, "R", "Babcock"], ["Los Angeles", 576673, "D", "Snyder"]],
+ 1930: [["New York City", 6930446, "D", "Walker"], ["Chicago", 3376438, "R", "Thompson"], ["Philadelphia", 1950961, "R", "Mackey"], ["Detroit", 1568662, "R", "Bowles"], ["Los Angeles", 1238048, "D", "Porter"], ["Cleveland", 900429, "R", "Morgan"], ["St. Louis", 821960, "R", "Miller"], ["Baltimore", 804874, "R", "Broening"], ["Boston", 781188, "D", "Curley"], ["Pittsburgh", 669817, "R", "Kline"]],
+ 1940: [["New York City", 7454995, "R", "La Guardia"], ["Chicago", 3396808, "D", "Kelly"], ["Philadelphia", 1931334, "R", "Lamberton"], ["Detroit", 1623452, "R", "Jeffries"], ["Los Angeles", 1504277, "R", "Bowron"], ["Cleveland", 878336, "R", "Burton"], ["Baltimore", 859100, "D", "Jackson"], ["St. Louis", 816048, "D", "Dickmann"], ["Boston", 770816, "D", "Tobin"], ["Pittsburgh", 671659, "D", "Scully"]],
+ 1950: [["New York City", 7891957, "D", "O’Dwyer"], ["Chicago", 3620962, "D", "Kennelly"], ["Philadelphia", 2071605, "R", "Samuel"], ["Los Angeles", 1970358, "R", "Bowron"], ["Detroit", 1849568, "R", "Cobo"], ["Baltimore", 949708, "D", "D’Alesandro Jr."], ["Cleveland", 914808, "D", "Burke"], ["St. Louis", 856796, "D", "Darst"], ["Washington", 802178, "R", "Young (commissioner)"], ["Boston", 801444, "D", "Hynes"]],
+ 1960: [["New York City", 7781984, "D", "Wagner"], ["Chicago", 3550404, "D", "Richard J. Daley"], ["Los Angeles", 2479015, "R", "Poulson"], ["Philadelphia", 2002512, "D", "Dilworth"], ["Detroit", 1670144, "R", "Miriani"], ["Baltimore", 939024, "D", "Grady"], ["Houston", 938219, "D", "Cutrer"], ["Cleveland", 876050, "D", "Celebrezze"], ["Washington", 783956, "R", "McLaughlin (commissioner)"], ["St. Louis", 750026, "D", "Tucker"]],
+ 1970: [["New York City", 7894862, "R", "Lindsay"], ["Chicago", 3366957, "D", "Richard J. Daley"], ["Los Angeles", 2816061, "D", "Yorty"], ["Philadelphia", 1948609, "D", "Tate"], ["Detroit", 1511482, "D", "Gribbs"], ["Houston", 1232802, "R", "Welch"], ["Baltimore", 905759, "D", "D’Alesandro III"], ["Dallas", 844401, "U", "Jonsson"], ["Washington", 756510, "D", "Washington (mayor-commissioner)"], ["Cleveland", 750903, "D", "Stokes"]],
+ 1980: [["New York City", 7071639, "D", "Koch"], ["Chicago", 3005072, "D", "Byrne"], ["Los Angeles", 2966850, "D", "Bradley"], ["Philadelphia", 1688210, "D", "Green"], ["Houston", 1595138, "R", "McConn"], ["Detroit", 1203339, "D", "Young"], ["Dallas", 904078, "U", "Folsom"], ["San Diego", 875538, "R", "Wilson"], ["Phoenix", 789704, "R", "Hance"], ["Baltimore", 786775, "D", "Schaefer"]],
+ 1990: [["New York City", 7322564, "D", "Dinkins"], ["Los Angeles", 3485398, "D", "Bradley"], ["Chicago", 2783726, "D", "Daley"], ["Houston", 1630553, "D", "Whitmire"], ["Philadelphia", 1585577, "D", "Goode"], ["San Diego", 1110549, "D", "O’Connor"], ["Detroit", 1027974, "D", "Young"], ["Dallas", 1006877, "U", "Strauss"], ["Phoenix", 992551, "D", "Johnson"], ["San Antonio", 935933, "U", "Cockrell"]],
+ 2000: [["New York City", 8008278, "R", "Giuliani"], ["Los Angeles", 3694820, "R", "Riordan"], ["Chicago", 2896016, "D", "Daley"], ["Houston", 1953631, "D", "Brown"], ["Philadelphia", 1517550, "D", "Street"], ["Phoenix", 1321045, "R", "Rimsza"], ["San Diego", 1223400, "R", "Golding"], ["Dallas", 1188580, "D", "Kirk"], ["San Antonio", 1144646, "U", "Peak"], ["Detroit", 951270, "D", "Archer"]],
+ 2010: [["New York City", 8175133, "O", "Bloomberg"], ["Los Angeles", 3792621, "D", "Villaraigosa"], ["Chicago", 2695598, "D", "Daley"], ["Houston", 2099451, "D", "Parker"], ["Philadelphia", 1526006, "D", "Nutter"], ["Phoenix", 1445632, "D", "Gordon"], ["San Antonio", 1327407, "D", "Castro"], ["San Diego", 1307402, "R", "Sanders"], ["Dallas", 1197816, "R", "Leppert"], ["San Jose", 945942, "D", "Reed"]],
+ 2020: [["New York City", 8804190, "D", "de Blasio"], ["Los Angeles", 3898747, "D", "Garcetti"], ["Chicago", 2746388, "D", "Lightfoot"], ["Houston", 2304580, "D", "Turner"], ["Phoenix", 1608139, "D", "Gallego"], ["Philadelphia", 1603797, "D", "Kenney"], ["San Antonio", 1434625, "O", "Nirenberg"], ["San Diego", 1386932, "R", "Faulconer"], ["Dallas", 1304379, "D", "Johnson"], ["San Jose", 1013240, "D", "Liccardo"]],
+ 2024: [["New York City", 8478072, "D", "Adams"], ["Los Angeles", 3878704, "D", "Bass"], ["Chicago", 2721308, "D", "Johnson"], ["Houston", 2390125, "D", "Whitmire"], ["Phoenix", 1673164, "D", "Gallego"], ["Philadelphia", 1573916, "D", "Parker"], ["San Antonio", 1526656, "O", "Nirenberg"], ["San Diego", 1404452, "D", "Gloria"], ["Dallas", 1326087, "R", "Johnson"], ["Jacksonville", 1009833, "D", "Deegan"]],
+};
 const params=new URLSearchParams(location.search), mode=$('mode'),group=$('group'),minimum=$('minimum'),slider=$('slider');
 for(const [id,title] of Object.entries(modes))mode.add(new Option(title,id));
 mode.value=Object.hasOwn(modes,params.get('map'))?params.get('map'):'votes';
@@ -62,21 +150,25 @@ function rebuild(first=false){
  const m=mode.value,control=['tri','leg','gov'].includes(m),state=control||['ev','split','battle'].includes(m);
  minimum.hidden=state||m==='center';
  $('rewind').hidden=m!=='mayors';
- const years=m==='mayors'?[...d3.range(1900,2021,10),2024]:control?d3.range(1939,2025):d3.range(m==='split'?1916:1900,2025,4);
+ const years=m==='mayors'?Object.keys(rankings).map(Number):control?d3.range(1939,2025):d3.range(m==='split'?1916:1900,2025,4);
  frames=years.map((y,j)=>{
  let rows=[],label='',note='',weight='unit';
  function push(c,p,size,text,extra={}){
  rows.push({id:c.i,name:c.n,xy:c.xy,p,size,text,unit:1,...extra})
  }
  if(m==='mayors'){
- for(const [name,x,z,pop,ps,names] of cities){
- if(pop*1000<+minimum.value)continue;
- const affiliation={D:'Democratic',R:'Republican',O:'Independent / other',U:'Unverified'}[ps[j]];
- push({i:name,n:name,xy:proj([x,z])},ps[j]==='U'?'O':ps[j],pop,names.split(' ')[j].replaceAll('_',' ')+' · '+affiliation+' · '+fmt(pop*1000)+' residents')
- }
+ const previous=rankings[years[j-1]];
+ rankings[y].forEach(([name,pop,p,office],rank)=>{
+ if(pop<+minimum.value)return;
+ const old=previous?.findIndex(a=>a[0]===name);
+ const change=!previous?'':old<0?'New':old===rank?'–':(old>rank?'▲':'▼')+Math.abs(old-rank);
+ const affiliation={D:'Democratic',R:'Republican',O:'Independent / other',U:'Unverified'}[p];
+ push({i:name,n:name,xy:proj(locations[name])},p==='U'?'O':p,pop/1000,
+ '#'+(rank+1)+' · '+fmt(pop)+' residents · '+office+' · '+affiliation,{rank:rank+1,pop,change});
+ });
  const unknown=rows.filter(r=>r.text.includes('Unverified')).length;
  label='Democratic '+rows.filter(r=>r.p==='D').length+' · Republican '+rows.filter(r=>r.p==='R').length+' · Other '+(rows.filter(r=>r.p==='O').length-unknown)+' · Unverified '+unknown;
- note='July snapshots of 12 selected cities. Circle area reflects 2020 Census population, rounded to thousands. Color indicates the mayor’s affiliation, including in nonpartisan elections. Gray groups independents, other parties and unverified affiliations. Select a city for details.';
+ note='Top 10 U.S. cities by city-proper population. Circle area uses '+(y===2024?'July 2024 estimates':'the '+y+' census')+'. Arrows compare ranks with the previous snapshot. New means outside the previous top ten. Filters apply after ranking. Colors show July officeholders. Washington, D.C. had appointed commissioners during these years.';
  }else if(state){
  for(const s of states){
  if(control){
@@ -179,20 +271,32 @@ function draw(){
  if(shapes)nodes.attr('d',d=>d.shape).attr('tabindex',0).on('keydown',(e,d)=>{if(e.key==='Enter'){selected=d.id;detail()}});
  else nodes.attr('cx',d=>d.xy[0]).attr('cy',d=>d.xy[1]).attr('r',d=>m==='center'?7:Math.sqrt(d.size)*(m==='mayors'?.255:m==='ev'?3.4:.015));
  layer.selectAll('text').data(m==='mayors'||m==='ev'?f.rows:[],d=>d.id).join('text')
- .attr('x',d=>d.xy[0]+({'New York City':70,Philadelphia:54,Baltimore:38}[d.id]||0)).attr('y',d=>d.xy[1]+(m==='mayors'?({'New York City':-2,Philadelphia:11,Baltimore:17}[d.id]||18):4))
+ .attr('x',d=>d.xy[0]+({'New York City':70,Philadelphia:54,Baltimore:65,Washington:64,Cleveland:-28,Pittsburgh:10,Buffalo:-10}[d.id]||0)).attr('y',d=>d.xy[1]+(m==='mayors'?({'New York City':-2,Philadelphia:11,Baltimore:20,Washington:33,Cleveland:-10,Pittsburgh:22,Buffalo:-14}[d.id]||18):4))
  .attr('text-anchor','middle').attr('font-size',m==='ev'?11:12).attr('font-weight',700).attr('pointer-events','none')
  .attr('fill','#14233a').attr('stroke','white').attr('stroke-width',2.5).attr('paint-order','stroke').text(d=>m==='ev'?d.size:d.name);
  $('legend').innerHTML='<b style="color:#2264af">● Democratic</b> &nbsp; <b style="color:#c03934">● Republican</b> '+(m==='mayors'?' · Gray = other or unverified':m==='split'?' · 🟣 Split':' · Gray = other / divided')+' · Bars show '+({ev:'electors',votes:'two-party votes',total:'two-party votes',unit:shapes?'states':m==='mayors'?'cities':'counties'})[f.weight];
+ const panel=$('ranking');
+ panel.hidden=m!=='mayors';
+ $('mapArea').classList.toggle('ranked',!panel.hidden);
+ if(!panel.hidden){
+ panel.replaceChildren(...f.rows.map(d=>{
+ const b=document.createElement('button');
+ b.innerHTML='<b>'+d.rank+'</b><span>'+d.name+'</span><strong>'+fmt(d.pop)+'</strong><small>'+d.change+'</small>';
+ b.style.borderLeftColor=colors[d.p];b.title=d.text;
+ b.onclick=()=>{stop();selected=d.id;detail()};
+ return b
+ }));
+ }
  detail();
  history.replaceState(null,'','?'+new URLSearchParams({map:m,year:f.y,filter:group.selectedIndex,min:minimum.value}));
 }
 function detail(){
  const el=$('detail');el.replaceChildren();
- if(!selected){el.textContent='Select a place to see its history.';return}
+ if(!selected||!frames.some(f=>f.rows.some(d=>d.id===selected))){el.textContent='Select a place to see its history.';return}
  const rows=frames.map(f=>[f.y,f.rows.find(a=>a.id===selected)]).filter(a=>a[1]);
  const name=rows[0][1].name;
  const a=document.createElement('a');a.textContent=name;
- if(mode.value==='mayors')a.href='https://en.wikipedia.org/wiki/List_of_mayors_of_'+name.replaceAll(' ','_');
+ if(mode.value==='mayors')a.href='https://en.wikipedia.org/wiki/List_of_mayors_of_'+(name+({Washington:', D.C.',Buffalo:', New York',Phoenix:', Arizona','San Jose':', California',Jacksonville:', Florida'}[name]||'')).replaceAll(' ','_');
  else if(/^\d{5}$/.test(selected))a.href='./#/county/'+selected;
  el.append(a,' · ',rows.map(([y,d])=>y+' '+d.text).join('  /  '));
 }

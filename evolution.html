@@ -16,17 +16,23 @@ svg{display:block;width:100%;max-height:51vh;margin:8px auto}circle{transition:r
 input{width:100%;accent-color:#182840;margin:6px 0}small,p,details{color:#56657a;font-size:13px}footer{margin-top:12px}#detail{margin-top:10px;border-left:3px solid #2865aa;padding-left:10px}#legend{font-size:13px}#tip{position:fixed;pointer-events:none;background:#132440;color:white;padding:8px;border-radius:6px;font-size:13px;max-width:230px}
 @media(max-width:600px){body{padding:7px}button,select{font-size:13px}nav select:first-child{width:100%}#metric{font-size:13px}#bars{height:38px;gap:1px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.ranked{display:grid;grid-template-columns:minmax(0,1fr) 285px;align-items:center;gap:12px;margin:12px 0}
+#ranking button{display:grid;width:100%;grid-template-columns:22px 1fr auto 34px;text-align:left;border:0;border-left:4px solid;border-radius:2px;padding:7px 4px;margin:2px 0;background:#f4f6f9;font:13px system-ui;font-variant-numeric:tabular-nums}
+#ranking small{text-align:right;font-size:11px}
+#ranking button:hover{background:#e1ebfb}
+@media(max-width:800px){.ranked{display:flex;flex-direction:column;gap:0}#ranking{width:100%}#ranking button{padding:3px 6px}}
 </style>
 <header><a href="./">← Election atlas</a><b>Political Evolution</b></header>
 <main>
 <nav><select id="mode" aria-label="Map"></select><select id="group" aria-label="Filter"></select><select id="minimum" aria-label="Minimum population"><option value="0">All populations</option><option value="50000">50k+ residents</option><option value="250000">250k+ residents</option><option value="500000">500k+ residents</option><option value="1000000">1M+ residents</option></select></nav>
 <section><div><h1 id="headline">Loading historical maps…</h1><div id="metric"></div></div><b id="year"></b></section>
-<svg viewBox="0 0 975 610" aria-label="Interactive map of the United States"></svg>
+<div id="mapArea"><svg viewBox="0 0 975 610" aria-label="Interactive map of the United States"></svg><aside hidden id="ranking" aria-label="Population rankings"></aside></div>
 <div id="legend"></div><div id="bars"></div><input type="range" min="0" id="slider" aria-label="Year">
 <section><small id="start"></small><small id="end"></small></section>
 <footer><button hidden id="rewind">↤ 1900</button><button id="play" disabled>▶ Play</button><select id="speed" aria-label="Playback speed"><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option></select><button id="full">Full screen</button><button disabled id="save">PNG</button><button disabled id="gif">GIF</button><button disabled id="video">Video</button><button id="share">Copy link</button></footer>
 <div id="detail"></div><p id="note"></p>
-<details><summary>Sources and coverage</summary>See the <a href="https://github.com/zachzc3/politics#readme">atlas data sources</a> for presidential and Senate returns, Census data and state control. County maps match historical returns by FIPS to current geography. Missing returns and unmatched places are excluded. Boundaries and coverage change over time. Population uses the most recent available census at each election, plus 2024 estimates. Party comparisons use Republican and Democratic votes only. Mayor names and terms come from the city lists on Wikipedia. Select a city and follow its name to the source. Denver affiliations also draw on individual biographies. The sample follows the same cities throughout, using fixed 2020 populations for filters and circle sizes.</details>
+<details><summary>Sources and coverage</summary>See the <a href="https://github.com/zachzc3/politics#readme">atlas data sources</a> for presidential and Senate returns, Census data and state control. County maps match historical returns by FIPS to current geography. Missing returns and unmatched places are excluded. Boundaries and coverage change over time. Population uses the most recent available census at each election, plus 2024 estimates. Party comparisons use Republican and Democratic votes only. Mayor names and terms come from the city lists on Wikipedia. Select a city and follow its name to the source.  Rankings use <a href="https://en.wikipedia.org/wiki/List_of_most_populous_cities_in_the_United_States_by_decade">historical census tables</a> and <a href="https://www.census.gov/newsroom/press-releases/2025/vintage-2024-popest.html">2024 Census Bureau estimates</a>. City boundaries change over time.</details>
 <div id="tip" hidden></div></main>
-<script src="https://cdn.jsdelivr.net/npm/d3@7"></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script><script src="evolution.js?v=1900"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script><script src="evolution.js?v=top10"></script>
 </html>

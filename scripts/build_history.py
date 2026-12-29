@@ -132,11 +132,19 @@ ST_NAME = {p["STUSPS"]: p["NAME"] for p, _ in modern_s}
 FIX_ROWS = {(1920, "50003"): (4172, 1615, 54), (1920, "50013"): (928, 354, 14), (1920, "50015"): (2311, 458, 47)}
 
 
+# Alabama listed Thurmond as its Democratic nominee. The original party
+# columns double count him. County rows in Dewey, Truman, Thurmond, Wallace,
+# Watson order from https://en.wikipedia.org/wiki/1948_United_States_presidential_election_in_Alabama
+al48 = json.load(open(os.path.join(os.path.dirname(__file__), "alabama1948.json")))
+
 def build(y):
     e = eday(y)
     feats, st = [], collections.defaultdict(lambda: [0, 0, 0])
     res = {}
     for f, s, n, R, D, O in rows[y]:
+        if y == 1948 and f in al48:
+            R, D, *others = al48[f]
+            O = sum(others)
         if (y, f) in FIX_ROWS:
             R, D, O = FIX_ROWS[y, f]
         if f == "29189" and O > 1000 and O == R + D:   # the source repeats the two-party total as "other" (St. Louis County, MO, 1888-2016)
@@ -202,6 +210,7 @@ def build(y):
         topo["objects"][g["properties"].pop("_l")]["geometries"].append(g)
     full = {ab: ST_NAME.get(ab, ab) for ab in st}
     out = {"y": y, "topo": topo, "st": {full[k]: v for k, v in st.items()}}
+    if y == 1948: out["al48"] = al48
     path = os.path.join(OUT, "%d.json" % y)
     json.dump(out, open(path, "w"), separators=(",", ":"))
     pv = [sum(v[k] for v in st.values()) for k in range(3)]

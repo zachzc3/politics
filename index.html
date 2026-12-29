@@ -289,7 +289,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=20261222a";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=al1948b";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -1278,7 +1278,7 @@ async function histYear(y) {
   const own = n => !st[n] && st[n.replace(/ Territory$/, "")] ? n.replace(/ Territory$/, "") : n;   // voted just before statehood (Indiana 1816, Michigan 1836)
   counties.forEach((f, i) => { f.r0 = vrow(f.properties.v, e); f.properties.s = own(f.properties.s); f.g = d.topo.objects.c.geometries[i]; });
   for (const f of states) f.properties.n = own(f.properties.n);
-  return (HIST.years[y] = {y, counties, states, topo: d.topo, mesh: topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b), st});
+  return (HIST.years[y] = {y, al48:d.al48, counties, states, topo: d.topo, mesh: topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b), st});
 }
 function shortN(c) {   // "Anti-Federalist electors" -> "Anti-Federalist"; "Adlai Stevenson II" -> "Stevenson"
   if (/electors$/.test(c.n)) return c.n.split(" ")[0];
@@ -1341,7 +1341,7 @@ async function viewHistory(y, stName) {
   const idx = await histIndex();
   if (!HIST.by[y]) y = 2020;
   state.hy = y;
-  const e = HIST.by[y], ys = idx.map(d => d.y), yi = ys.indexOf(y), prevY = yi > 0 ? ys[yi - 1] : null, nextY = ys[yi + 1];
+  let e = HIST.by[y], ys = idx.map(d => d.y), yi = ys.indexOf(y), prevY = yi > 0 ? ys[yi - 1] : null, nextY = ys[yi + 1];
   const P0 = prevY && HIST.by[prevY], canShift = e.iR >= 0 && e.iD >= 0 && P0 && P0.iR >= 0 && P0.iD >= 0;
   if (!canShift && state.mode === "shift") state.mode = "margin";
   const shift = state.mode === "shift";
@@ -1353,6 +1353,15 @@ async function viewHistory(y, stName) {
   if (state.view !== "history" || state.hy !== y) return;   // the user moved on while this loaded
   CAND = {r: "R", d: "D", rf: "", df: "", prev: prevY, y};
   histSummary(e);
+  const alabama = y === 1948 && stName === "Alabama" && Y.al48;
+  if (alabama) {
+    e = {...e, c:[...e.c.slice(0,2),
+      {n:"Strom Thurmond",p:"States’ Rights",col:OTH},
+      {n:"Henry A. Wallace",p:"Progressive",col:"#25816b"},
+      {n:"Claude A. Watson",p:"Prohibition",col:"#95701d"}], ev:[0,0,11,0,0], pv:Y.al48.state};
+    Y = {...Y, st:{...Y.st, Alabama:{v:Y.al48.state, ev:e.ev}},
+      counties:Y.counties.filter(f=>f.properties.s==="Alabama").map(f=>({...f,r0:vrow(Y.al48[f.properties.f],e)}))};
+  }
   d3.select("header.top h1").text(`${y === 1788 ? "1788–89" : y} Presidential Election`);
   d3.select("header.top .sub").text("Past elections, 1788–2020: every county as it stood on Election Day. Step through the years, hover a county, click a state.");
   document.title = `${y} Presidential Election by County — Past Elections`;
@@ -1405,7 +1414,7 @@ async function viewHistory(y, stName) {
   legend("No returns");
   d3.select("#legend").select("div").remove();
   const L = d3.select("#legend");
-  L.insert("span", ":first-child").html(e.c.filter((c, i) => e.ev[i] > 0 || d3.sum(Y.counties, f => f.r0 ? (ranked(f.r0.v)[0][1] === i) : 0) > 0)
+  L.insert("span", ":first-child").html(e.c.filter((c, i) => alabama ? e.pv[i]>0 : e.ev[i] > 0 || d3.sum(Y.counties, f => f.r0 ? (ranked(f.r0.v)[0][1] === i) : 0) > 0)
     .map(c => `<span class="nd" style="background:${c.col}"></span>${c.n}`).join(" &nbsp; "));
   if (nEst) L.append("span").html(`<span class="nd" style="background:#ccc;opacity:.55"></span>Faded: statewide result only`);
   if (shift || turn) { d3.select("#legend").html(""); legend(turn ? (y < 1900 ? "No county populations before 1900" : "No returns or no population") : "No returns"); }
@@ -1416,7 +1425,7 @@ async function viewHistory(y, stName) {
     if (!stName && d.properties.s && Y.st[d.properties.s]) d3.select("#result").append("div").attr("class", "chips").html(`<span class="chip">Open ${esc(d.properties.s)}, ${y}</span>`)
       .select(".chip").on("click", () => go(H(y, d.properties.s)));
     countyPanel(d.properties.f, y); };
-  const tcols = [...ranked(e.ev.map((x, i) => x * 1e9 + (e.pv[i] || 0))).slice(0, 3).map(([, i]) => ({k: "c" + i, t: shortN(e.c[i]),
+  const tcols = [...ranked(e.ev.map((x, i) => x * 1e9 + (e.pv[i] || 0))).filter(([, i])=>!alabama || e.pv[i]).slice(0, alabama?4:3).map(([, i]) => ({k: "c" + i, t: shortN(e.c[i]),
       f: r => r.T ? pct(r.v[i] / r.T) : "—", v: r => r.T ? r.v[i] / r.T : -1})),
     {k: "m", t: "Lead", f: r => r.T ? leadTxt(r, e) : "—", v: r => r.T ? (ranked(r.v)[0][0] - (ranked(r.v)[1] || [0])[0]) / r.T : -1}].concat(turn ? [TURN_COL] : []);
   if (stName) {
@@ -1426,6 +1435,7 @@ async function viewHistory(y, stName) {
     d3.select("#mapnote").text(`${dayNote} Use ◀ ▶ or the arrow keys to step through the years.`);
     draw(fs, {proj: localProj(sfeat || {type: "FeatureCollection", features: fs}), tipFn, outline: sfeat ? {geo: sfeat, dark: true} : null, onClick: click});
     g.selectAll("path.f").classed("est", d => d.est);
+    if (alabama) d3.select("#mapnote").html('Truman was absent from the Alabama ballot. Thurmond headed the state Democratic ticket. <a href="https://en.wikipedia.org/wiki/1948_United_States_presidential_election_in_Alabama">County returns</a>');
     const s = Y.st[stName], ev = s && s.ev && d3.sum(s.ev) ? `<div class="meta" style="margin-top:8px">Electoral votes: ${ranked(s.ev).filter(([x]) => x).map(([x, i]) => `${e.c[i].n} ${x}`).join(", ")}${s.leg ? " (chosen by the legislature)" : ""}</div>` : "";
     histResult(`${stName}, ${y}`, `${fmt(nVoted)} counties with returns`, srow(stName), e, ev);
     table("Counties", fs.filter(f => f.r).map(f => ({...f.r, n: f.properties.n, key: f.id, fill: f.fill})), {first: "County", cols: tcols,

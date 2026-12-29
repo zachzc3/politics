@@ -8,18 +8,18 @@ const modes={
 };
 // July snapshots. Population in thousands, fixed at the 2020 Census for comparison.
 const cities=[
- ['New York City',-74,40.71,8804,'DRODD','Dinkins Giuliani Bloomberg de_Blasio Adams'],
- ['Los Angeles',-118.24,34.05,3899,'DRDDD','Bradley Riordan Villaraigosa Garcetti Bass'],
- ['Chicago',-87.63,41.88,2746,'DDDDD','Daley Daley Daley Lightfoot Johnson'],
- ['Houston',-95.37,29.76,2305,'DDDDD','Whitmire Brown Parker Turner Whitmire'],
- ['Philadelphia',-75.16,39.95,1604,'DDDDD','Goode Street Nutter Kenney Parker'],
- ['San Diego',-117.16,32.72,1387,'DRRRD','O’Connor Golding Sanders Faulconer Gloria'],
- ['Detroit',-83.05,42.33,639,'DDDDD','Young Archer Bing Duggan Duggan'],
- ['Denver',-104.99,39.74,716,'DDDDD','Peña Webb Hickenlooper Hancock Johnston'],
- ['Boston',-71.06,42.36,676,'DDDDD','Flynn Menino Menino Walsh Wu'],
- ['Baltimore',-76.61,39.29,586,'DDDDD','Schmoke O’Malley Rawlings-Blake Young Scott'],
- ['Atlanta',-84.39,33.75,499,'DDDDD','Jackson Campbell Reed Bottoms Dickens'],
- ['San Francisco',-122.42,37.77,874,'DDDDD','Agnos Brown Newsom Breed Breed']
+ ['New York City',-74,40.71,8804,'DDDDRDDRDDRODD','Van_Wyck Gaynor Hylan Walker La_Guardia O’Dwyer Wagner Lindsay Koch Dinkins Giuliani Bloomberg de_Blasio Adams'],
+ ['Los Angeles',-118.24,34.05,3899,'RRDDRRRDDDRDDD','Eaton Alexander Snyder Porter Bowron Bowron Poulson Yorty Bradley Bradley Riordan Villaraigosa Garcetti Bass'],
+ ['Chicago',-87.63,41.88,2746,'DRRRDDDDDDDDDD','Harrison Busse Thompson Thompson Kelly Kennelly Richard_J._Daley Richard_J._Daley Byrne Daley Daley Daley Lightfoot Johnson'],
+ ['Houston',-95.37,29.76,2305,'UUUDDDDRRDDDDD','Brashear Rice Amerman Monteith Holcombe Holcombe Cutrer Welch McConn Whitmire Brown Parker Turner Whitmire'],
+ ['Philadelphia',-75.16,39.95,1604,'RRRRRRDDDDDDDD','Ashbridge Reyburn Moore Mackey Lamberton Samuel Dilworth Tate Green Goode Street Nutter Kenney Parker'],
+ ['San Diego',-117.16,32.72,1387,'DRRRRODDRDRRRD','Capps Conard Wilde Clark Benbough Knox Dail Curran Wilson O’Connor Golding Sanders Faulconer Gloria'],
+ ['Detroit',-83.05,42.33,639,'DRRRRRRDDDDDDD','Maybury Breitmeyer Couzens Bowles Jeffries Cobo Miriani Gribbs Young Young Archer Bing Duggan Duggan'],
+ ['Denver',-104.99,39.74,716,'DUUDDRRUUDDDDD','Johnson Speer Bailey Stapleton Stapleton Newton Batterton McNichols McNichols Peña Webb Hickenlooper Hancock Johnston'],
+ ['Boston',-71.06,42.36,676,'RDDDDDDDDDDDDD','Hart Fitzgerald Peters Curley Tobin Hynes Collins White White Flynn Menino Menino Walsh Wu'],
+ ['Baltimore',-76.61,39.29,586,'DDRRDDDDDDDDDD','Hayes Mahool Broening Broening Jackson D’Alesandro_Jr. Grady D’Alesandro_III Schaefer Schmoke O’Malley Rawlings-Blake Young Scott'],
+ ['Atlanta',-84.39,33.75,499,'DDDDDDDDDDDDDD','Woodward Maddox Key Ragsdale Hartsfield Hartsfield Hartsfield Massell Jackson Jackson Campbell Reed Bottoms Dickens'],
+ ['San Francisco',-122.42,37.77,874,'DORRRRRDDDDDDD','Phelan McCarthy Rolph Rolph Rossi Robinson Christopher Alioto Feinstein Agnos Brown Newsom Breed Breed']
 ];
 const params=new URLSearchParams(location.search), mode=$('mode'),group=$('group'),minimum=$('minimum'),slider=$('slider');
 for(const [id,title] of Object.entries(modes))mode.add(new Option(title,id));
@@ -61,7 +61,8 @@ function rebuild(first=false){
  stop();selected=null;layer.selectAll('*').remove();
  const m=mode.value,control=['tri','leg','gov'].includes(m),state=control||['ev','split','battle'].includes(m);
  minimum.hidden=state||m==='center';
- const years=m==='mayors'?[1990,2000,2010,2020,2024]:control?d3.range(1939,2025):d3.range(m==='split'?1916:1900,2025,4);
+ $('rewind').hidden=m!=='mayors';
+ const years=m==='mayors'?[...d3.range(1900,2021,10),2024]:control?d3.range(1939,2025):d3.range(m==='split'?1916:1900,2025,4);
  frames=years.map((y,j)=>{
  let rows=[],label='',note='',weight='unit';
  function push(c,p,size,text,extra={}){
@@ -70,9 +71,12 @@ function rebuild(first=false){
  if(m==='mayors'){
  for(const [name,x,z,pop,ps,names] of cities){
  if(pop*1000<+minimum.value)continue;
- push({i:name,n:name,xy:proj([x,z])},ps[j],pop,names.split(' ')[j].replaceAll('_',' ')+' · '+ps[j]+' · '+fmt(pop*1000)+' residents')
+ const affiliation={D:'Democratic',R:'Republican',O:'Independent / other',U:'Unverified'}[ps[j]];
+ push({i:name,n:name,xy:proj([x,z])},ps[j]==='U'?'O':ps[j],pop,names.split(' ')[j].replaceAll('_',' ')+' · '+affiliation+' · '+fmt(pop*1000)+' residents')
  }
- note='July snapshots of 12 selected cities. Circle area reflects 2020 Census population, rounded to thousands. Color indicates the mayor’s affiliation, including in nonpartisan elections. Gray indicates independent or other.';
+ const unknown=rows.filter(r=>r.text.includes('Unverified')).length;
+ label='Democratic '+rows.filter(r=>r.p==='D').length+' · Republican '+rows.filter(r=>r.p==='R').length+' · Other '+(rows.filter(r=>r.p==='O').length-unknown)+' · Unverified '+unknown;
+ note='July snapshots of 12 selected cities. Circle area reflects 2020 Census population, rounded to thousands. Color indicates the mayor’s affiliation, including in nonpartisan elections. Gray groups independents, other parties and unverified affiliations. Select a city for details.';
  }else if(state){
  for(const s of states){
  if(control){
@@ -178,7 +182,7 @@ function draw(){
  .attr('x',d=>d.xy[0]+({'New York City':70,Philadelphia:54,Baltimore:38}[d.id]||0)).attr('y',d=>d.xy[1]+(m==='mayors'?({'New York City':-2,Philadelphia:11,Baltimore:17}[d.id]||18):4))
  .attr('text-anchor','middle').attr('font-size',m==='ev'?11:12).attr('font-weight',700).attr('pointer-events','none')
  .attr('fill','#14233a').attr('stroke','white').attr('stroke-width',2.5).attr('paint-order','stroke').text(d=>m==='ev'?d.size:d.name);
- $('legend').innerHTML='<b style="color:#2264af">● Democratic</b> &nbsp; <b style="color:#c03934">● Republican</b> '+(m==='split'?' · 🟣 Split':' · Gray = other / divided')+' · Bars show '+({ev:'electors',votes:'two-party votes',total:'two-party votes',unit:shapes?'states':m==='mayors'?'cities':'counties'})[f.weight];
+ $('legend').innerHTML='<b style="color:#2264af">● Democratic</b> &nbsp; <b style="color:#c03934">● Republican</b> '+(m==='mayors'?' · Gray = other or unverified':m==='split'?' · 🟣 Split':' · Gray = other / divided')+' · Bars show '+({ev:'electors',votes:'two-party votes',total:'two-party votes',unit:shapes?'states':m==='mayors'?'cities':'counties'})[f.weight];
  detail();
  history.replaceState(null,'','?'+new URLSearchParams({map:m,year:f.y,filter:group.selectedIndex,min:minimum.value}));
 }
@@ -199,6 +203,7 @@ function start(){
  $('play').textContent='Ⅱ Pause';
  timer=setInterval(()=>{slider.stepUp();draw();if(slider.value===slider.max)stop()},+$('speed').value)
 }
+$('rewind').onclick=()=>seek(0);
 mode.onchange=()=>configure();group.onchange=minimum.onchange=()=>rebuild();
 slider.oninput=()=>seek(slider.value);$('play').onclick=()=>timer?stop():start();$('speed').onchange=()=>{if(timer)start()};
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('main').requestFullscreen();

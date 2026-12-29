@@ -3,8 +3,9 @@
 (() => {
   const nav = document.querySelector("nav.sections");
   if (!nav) return;
+  const evolution = document.createElement("a"); evolution.href = "evolution.html"; evolution.textContent = "Political Evolution"; nav.insertBefore(evolution, nav.children[2]);
   const GROUPS = [["Elections", ["2024 Election", "Past Elections", "Senate & House", "Primaries"]], ["Make and play", ["Play", "Make Your Own", "Swingometer"]],
-    ["Presidents", ["Presidents", "Connections", "Ideological Spectrum"]], ["Power and trends", ["Congress, Court", "Winners & Losers", "American Shifts"]]];
+    ["Presidents", ["Presidents", "Connections", "Ideological Spectrum"]], ["Power and trends", ["Congress, Court", "Winners & Losers", "American Shifts", "Political Evolution"]]];
   const css = document.createElement("style");
   css.textContent = `.navbtn,.sections .navgrp{display:none}
 @media(max-width:700px){

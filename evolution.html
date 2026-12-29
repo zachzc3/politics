@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Political Evolution · American election maps</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1040px;background:#f4f5f7;color:#152139;font:15px/1.45 system-ui;padding:16px}
+header,nav,section,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+a{color:#24579b}header{justify-content:space-between;margin-bottom:14px}header b{letter-spacing:.14em;font-size:12px;text-transform:uppercase}
+main{background:white;padding:clamp(12px,3vw,30px);border-radius:18px;box-shadow:0 3px 20px #17304a0c}
+main:fullscreen{overflow:auto;border-radius:0}button,select{font:inherit;background:white;color:inherit;padding:7px 10px;border:1px solid #cfd6df;border-radius:8px;cursor:pointer;max-width:100%}
+button:hover,select:hover{background:#edf3ff}#play{background:#172640;color:white;min-width:85px}
+section{flex-wrap:nowrap;justify-content:space-between}h1{font-size:clamp(21px,3.3vw,36px);letter-spacing:-.045em;line-height:1.08;margin:16px 0 6px}
+#year{font-size:clamp(32px,5vw,58px);letter-spacing:-.05em}#metric{font-weight:650;color:#374965}
+svg{display:block;width:100%;max-height:51vh;margin:8px auto}circle{transition:r .45s,fill .45s}path{transition:fill .35s}
+[tabindex]:hover,circle:hover{stroke:#101728;stroke-width:2;cursor:pointer}
+#bars{height:52px;display:flex;gap:2px;margin-top:10px}#bars button{flex:1;padding:0;border:0;border-radius:1px;opacity:.43}#bars button.active{opacity:1;outline:2px solid #182840;outline-offset:1px}
+input{width:100%;accent-color:#182840;margin:6px 0}small,p,details{color:#56657a;font-size:13px}footer{margin-top:12px}#detail{margin-top:10px;border-left:3px solid #2865aa;padding-left:10px}#legend{font-size:13px}#tip{position:fixed;pointer-events:none;background:#132440;color:white;padding:8px;border-radius:6px;font-size:13px;max-width:230px}
+@media(max-width:600px){body{padding:7px}button,select{font-size:13px}nav select:first-child{width:100%}#metric{font-size:13px}#bars{height:38px;gap:1px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<header><a href="./">← Election atlas</a><b>Political Evolution</b></header>
+<main>
+<nav><select id="mode" aria-label="Map"></select><select id="group" aria-label="Filter"></select><select id="minimum" aria-label="Minimum population"><option value="0">All populations</option><option value="50000">50k+ residents</option><option value="250000">250k+ residents</option><option value="500000">500k+ residents</option><option value="1000000">1M+ residents</option></select></nav>
+<section><div><h1 id="headline">Loading historical maps…</h1><div id="metric"></div></div><b id="year"></b></section>
+<svg viewBox="0 0 975 610" aria-label="Interactive map of the United States"></svg>
+<div id="legend"></div><div id="bars"></div><input type="range" min="0" id="slider" aria-label="Year">
+<section><small id="start"></small><small id="end"></small></section>
+<footer><button id="play" disabled>▶ Play</button><select id="speed" aria-label="Playback speed"><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option></select><button id="full">Full screen</button><button disabled id="save">PNG</button><button disabled id="gif">GIF</button><button disabled id="video">Video</button><button id="share">Copy link</button></footer>
+<div id="detail"></div><p id="note"></p>
+<details><summary>Sources and coverage</summary>See the <a href="https://github.com/zachzc3/politics#readme">atlas data sources</a> for presidential and Senate returns, Census data and state control. County maps match historical returns by FIPS to current geography. Missing returns and unmatched places are excluded. Boundaries and coverage change over time. Population uses the most recent available census at each election, plus 2024 estimates. Party comparisons use Republican and Democratic votes only. Click a city for its mayoral history source.</details>
+<div id="tip" hidden></div></main>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script><script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script><script src="evolution.js"></script>
+</html>

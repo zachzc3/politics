@@ -110,7 +110,27 @@ const rankings={
  2024: [["New York City", 8478072, "D", "Adams"], ["Los Angeles", 3878704, "D", "Bass"], ["Chicago", 2721308, "D", "Johnson"], ["Houston", 2390125, "D", "Whitmire"], ["Phoenix", 1673164, "D", "Gallego"], ["Philadelphia", 1573916, "D", "Parker"], ["San Antonio", 1526656, "O", "Nirenberg"], ["San Diego", 1404452, "D", "Gloria"], ["Dallas", 1326087, "R", "Johnson"], ["Jacksonville", 1009833, "D", "Deegan"]],
 };
 const params=new URLSearchParams(location.search), mode=$('mode'),group=$('group'),minimum=$('minimum'),slider=$('slider');
-for(const [id,title] of Object.entries(modes))mode.add(new Option(title,id));
+const compactMap=matchMedia('(max-width:800px)');
+function positionRanking(){
+ (compactMap.matches?$('mobileRank'):$('mapArea')).append($('ranking'));
+}
+compactMap.addEventListener('change',positionRanking);
+positionRanking();
+const categories = {
+ votes:['votes','half','center','swing','isolation','metro','college','income'],
+ mayors:['mayors'], south:['south','region'], tri:['tri','leg','gov','split','ev','battle']
+};
+const shortcuts=document.querySelectorAll('.picks button');
+for(const button of shortcuts){
+ const category=document.createElement('optgroup');
+ category.label=button.textContent;
+ for(const id of categories[button.dataset.map])category.append(new Option(modes[id],id));
+ mode.append(category);
+ button.onclick=()=>{mode.value=button.dataset.map;configure()};
+ button.disabled=true;
+}
+mode.disabled=true;
+$('headline').style.display='block';
 mode.value=Object.hasOwn(modes,params.get('map'))?params.get('map'):'votes';
 let states,counties,historyData,leg,metro,frames,timer,selected,layer;
 const party=(r,d)=>r===d?'O':r>d?'R':'D';
@@ -132,6 +152,7 @@ async function init(){
  counties=features(geo,'counties').filter(c=>data[c.i]).map(c=>({...c,...data[c.i],i:c.i,iIncome:data[c.i].i,a:res.states[c.i.slice(0,2)].po}));
  svg.append('g').selectAll('path').data(states).join('path').attr('d',d=>d.shape).attr('fill','#e9edf1').attr('stroke','white');
  layer=svg.append('g');
+ $('headline').style.display='';mode.disabled=false;shortcuts.forEach(b=>b.disabled=false);
  configure(true);
 }
 const filters={
@@ -140,6 +161,7 @@ const filters={
  region:['Rust Belt','New England','West','Sun Belt']
 };
 function configure(first=false){
+ shortcuts.forEach(b=>b.setAttribute('aria-pressed',categories[b.dataset.map].includes(mode.value)));
  group.replaceChildren(...(filters[mode.value]||[]).map(x=>new Option(x,x)));
  group.hidden=!group.length;
  if(first){group.selectedIndex=Math.min(group.length-1,Math.max(0,+params.get('filter')||0));minimum.value=params.get('min')||0}
@@ -240,6 +262,7 @@ function finish(first){
  slider.max=frames.length-1;
  const pos=frames.findIndex(f=>f.y===(first?+params.get('year'):+$('year').textContent));
  slider.value=pos<0?slider.max:pos;
+ if(!first && pos<0 && +$('year').textContent)slider.value=d3.leastIndex(frames,f=>Math.abs(f.y-Number($('year').textContent)));
  $('headline').textContent=modes[mode.value];
  $('start').textContent=frames[0].y;$('end').textContent=frames.at(-1).y;
  const max=d3.max(frames,f=>d3.sum(f.totals))||1;
@@ -274,7 +297,7 @@ function draw(){
  .attr('x',d=>d.xy[0]+({'New York City':70,Philadelphia:54,Baltimore:65,Washington:64,Cleveland:-28,Pittsburgh:10,Buffalo:-10}[d.id]||0)).attr('y',d=>d.xy[1]+(m==='mayors'?({'New York City':-2,Philadelphia:11,Baltimore:20,Washington:33,Cleveland:-10,Pittsburgh:22,Buffalo:-14}[d.id]||18):4))
  .attr('text-anchor','middle').attr('font-size',m==='ev'?11:12).attr('font-weight',700).attr('pointer-events','none')
  .attr('fill','#14233a').attr('stroke','white').attr('stroke-width',2.5).attr('paint-order','stroke').text(d=>m==='ev'?d.size:d.name);
- $('legend').innerHTML='<b style="color:#2264af">● Democratic</b> &nbsp; <b style="color:#c03934">● Republican</b> '+(m==='mayors'?' · Gray = other or unverified':m==='split'?' · 🟣 Split':' · Gray = other / divided')+' · Bars show '+({ev:'electors',votes:'two-party votes',total:'two-party votes',unit:shapes?'states':m==='mayors'?'cities':'counties'})[f.weight];
+ $('legend').innerHTML='<b style="color:var(--dem)">● Democratic</b> &nbsp; <b style="color:var(--rep)">● Republican</b> '+(m==='mayors'?' · Gray = other or unverified':m==='split'?' · 🟣 Split':' · Gray = other / divided')+' · Bars show '+({ev:'electors',votes:'two-party votes',total:'two-party votes',unit:shapes?'states':m==='mayors'?'cities':'counties'})[f.weight];
  const panel=$('ranking');
  panel.hidden=m!=='mayors';
  $('mapArea').classList.toggle('ranked',!panel.hidden);
@@ -323,11 +346,11 @@ $('save').onclick=async()=>{
  const c=await snapshot();
  const a=document.createElement('a');a.href=c.toDataURL();a.download=mode.value+'-'+$('year').textContent+'.png';a.click()
 };
-init().catch(e=>{console.error(e);$('headline').textContent='Map data unavailable. Reload to retry.'});
+init().catch(e=>{console.error(e);$('headline').style.display='block';$('headline').textContent='Map data unavailable. Reload to retry.'});
 async function exportTimeline(button){
  stop();
  const original=slider.value,title=button.textContent,delay=+$('speed').value;
- const controls=document.querySelectorAll('main button,main select,main input');
+ const controls=document.querySelectorAll('.picks button,main button,main select,main input');
  controls.forEach(el=>el.disabled=true);
  let recorder,stream;
  try{

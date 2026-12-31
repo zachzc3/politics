@@ -120,7 +120,8 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
 <header class="top">
   <nav class="sections"><a href="elections.html#/">2024 Election</a><a href="elections.html#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a class="on" href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
   <script src="nav.js?v=home1"></script>
-  <div class="h1row"><h1><span id="yr">2024</span> Swingometer</h1><div class="seg" id="years"><button data-y="2024" class="on">2024</button><button data-y="2020">2020</button><button data-y="2016">2016</button></div></div>
+  <div class="h1row"><h1><span id="yr">2024</span> Swingometer</h1><div class="seg" id="years"><button data-y="2024" class="on">2024</button><button data-y="2020">2020</button><button data-y="2016">2016</button></div>
+    <div class="seg" id="evmap" role="group" aria-label="Electoral votes"><button type="button" data-e="">Real electoral votes</button><button type="button" data-e="2030">Projected 2030</button></div></div>
   <div class="sub">Change how each group voted and how many of its citizens turned out, and watch the map move. The starting point is the real result in every state, built up from the national exit poll, state differences in the Cooperative Election Study, and Census turnout figures.</div>
 </header>
 <div class="wrap">
@@ -156,6 +157,7 @@ svg.map path.sel{stroke:#f0b400;stroke-width:3}
   <p><b>Trends.</b> Under each group, a small line shows its starting estimate in 2016, 2020 and 2024 (Democratic share; dot color: which side it favored). The Trend map colors each state by how far a group's two-party margin moved between two of those years. These are the model's estimates, built from each year's exit poll and each state's real result, not separate polls of every state.</p>
   <p><b>One state.</b> Click a state (or a county, or a name in the table) to see the model's estimate of its groups: share of citizens and of voters, turnout and vote. Its sliders move that state only, on top of the national sliders; "Reset to the real result" clears them.</p>
   <p><b>Moving a slider.</b> The vote slider sets the group's national Democratic share; every state's group moves by the same amount on a log-odds scale (a 5-point move is a bit smaller where the group was already lopsided). Third-party shares stay as they were. The turnout slider multiplies every state's turnout for that group by the same factor. Maine's and Nebraska's districts move with their state, by the same amount on a log-odds scale.</p>
+  <p><b>Projected 2030 electoral votes.</b> The switch at the top keeps the votes and changes only how many electors each state has. Each state's population is carried from July 2025 to 2030 at its 2020–25 growth rate (Census Bureau estimates), and the 435 House seats are shared out with the Census Bureau's Huntington–Hill method, as in the <a href="https://zachzc3.github.io/state-migration/#politics" target="_blank" rel="noopener">U.S. State Atlas</a>. The real numbers come from the 2030 census and first apply in 2032; a small change in growth can move the last few seats.</p>
   <p><b>Limits.</b> Exit polls and the CPS are surveys, and the exit poll overstates college graduates; this is a guesstimate for exploring "what if", not a forecast. Inspired by the Cook Political Report's swingometer; no Cook data or code is used.</p>
 </div>
 </div>
@@ -178,6 +180,16 @@ const START = {
   2020: `Each group's 2020 vote is the national exit poll (National Election Pool / Edison Research, as published by NBC News; summarized by the Roper Center): white non-college Biden 32%, Trump 67%; white college 51–48; Black 87–12; Hispanic 65–32; Asian 61–34 and other 55–41. How many citizens are in each group in each state, and how many voted, comes from the Census Bureau's November 2020 Current Population Survey (Table 4b)`,
   2016: `Each group's 2016 vote is the national exit poll (National Election Pool / Edison Research; by race as summarized by the Roper Center, white voters by education as reported by Pew Research Center): white non-college Clinton 28%, Trump 67%; white college 45–49; Black 89–8; Hispanic 66–28; Asian 65–27 and other 56–36. The 2016 summaries give no share of voters for the two white groups. How many citizens are in each group in each state, and how many voted, comes from the Census Bureau's November 2016 Current Population Survey (Table 4b)`};
 let Y = YEARS[2024], YR = 2024, CACHE = {}, CGEO = {}, ADJ = {}, OPEN = null, LASTS = null;
+// Electoral votes: the year's own, or the State Atlas's 2030 projection (data/ev2030.json; ?ev=2030 in the address)
+let EV30 = null, use30 = new URLSearchParams(location.search).get("ev") === "2030";
+const evOf = d => use30 && EV30 ? EV30.ev[d.po] : d.ev;
+const evChg = d => { const c = evOf(d) - d.ev; return c ? ` (${c > 0 ? "+" : "−"}${Math.abs(c)})` : ""; };
+function ev30Note(E, S) {   // under the totals: what these votes give on the year's own map, and how firm the projection is
+  if (!use30 || !EV30) return "";
+  const own = evs(S, true), nm = po => Object.values(SW.states).find(d => d.po === po).n, [miss, by] = EV30.next[0];
+  evs(S);   // evs() also stores each state's electors, so leave them as the map needs them
+  return `<div><b>Projected 2030 electoral votes.</b> With the real ${YR} electoral votes this would be ${Y.Ds} ${own.D}, ${Y.Rs} ${own.R}. The projection carries each state's 2020–25 growth to 2030; ${nm(EV30.last[0])} gets the last House seat, and ${nm(miss)} misses it by about ${fmt(Math.round(by / 1000) * 1000)} people.</div>`;
+}
 let SW, BASE, cur, SHIFT, sort = {k: "ev", dir: -1}, layer = "states", GEO, CF = null, CR = {};
 const proj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]), path = d3.geoPath(proj);
 const svg = d3.select("#map"), tip = d3.select("#tip");
@@ -271,12 +283,12 @@ function run(vals) {   // vals: [{h: national Democratic share, t: national turn
     return {dl: logit(H1 / (1 - O)) - logit(H0 / (1 - O)), k: x.t / (b.v / b.c)}; });
   return runShift(SHIFT, true);
 }
-function evs(S) {
+function evs(S, own) {   // own: with the year's real electoral votes, whatever the switch says
   let D = 0, R = 0;
   const dist = [];
   for (const s of Object.values(S)) {
     const split = s.d.po === "ME" || s.d.po === "NE";
-    const ev = split ? 2 : s.d.ev;
+    const ev = split ? 2 : own ? s.d.ev : evOf(s.d);   // Maine and Nebraska keep their seats in the projection
     if (s.D > s.R) D += ev; else R += ev;
     s.evD = s.D > s.R ? ev : 0; s.evR = ev - s.evD;
   }
@@ -312,7 +324,7 @@ function groupsUI() {
 }
 function setSliders() { cur.forEach((x, i) => { d3.select("#h" + i).property("value", x.h * 100); d3.select("#t" + i).property("value", x.t * 100); }); }
 function update() {
-  const b0 = evs(runShift(ZERO(), false));   // the real result
+  const b0 = evs(runShift(ZERO(), false), true);   // the real result
   const S = run(cur), E = evs(S), N = nationalOf(S), V = d3.sum(N.slice(0, 5), x => x.v);
   const H = d3.sum(N.slice(0, 5), x => x.h), O = d3.sum(N.slice(0, 5), x => x.o), R = V - H - O;
   N.forEach((x, i) => {
@@ -339,7 +351,7 @@ function update() {
     <div class="evbar"><div style="width:${E.D / 538 * 100}%;background:var(--dem)"></div><div style="flex:1"></div><div style="width:${E.R / 538 * 100}%;background:var(--rep)"></div><span class="mark"></span></div>
     <div class="delta">${dD === 0 ? `Same electoral vote totals as the ${baseline} (${Y.real})` : `Compared with the ${baseline} &middot; <b class="${dD > 0 ? "d" : "r"}">${dD > 0 ? Y.Ds : Y.Rs} +${Math.abs(dD)} EV</b>`}${!win ? " · <b>269–269: the House would decide</b>" : ""}
       ${YR === 2016 ? "<div>2016 baseline counts electoral votes as pledged based on election results.</div>" : ""}
-      ${flipped.length ? `<div><b>Flipped</b> &middot; ${flipped.join(", ")}</div>` : ""}</div>`);
+      ${flipped.length ? `<div><b>Flipped</b> &middot; ${flipped.join(", ")}</div>` : ""}${ev30Note(E, S)}</div>`);
   LASTS = S;
   d3.select("#trc").property("hidden", layer !== "trend");
   if (layer !== "trend" && LEG) d3.select("#legend").html(LEG);
@@ -493,13 +505,13 @@ function drawMap(S, E) {
     .attr("class", f => "st" + (f.id === OPEN ? " sel" : "") + (S[f.id] && (S[f.id].D > S[f.id].R) !== (SW.states[f.id].D > SW.states[f.id].R) ? " flip" : ""))
     .attr("d", path).attr("fill", f => S[f.id] ? marginColor(S[f.id].m) : "#d9d7d2")
     .on("mousemove", (e, f) => { const s = S[f.id]; if (!s) return; const d = s.d, m0 = (d.R - d.D) / d.T;
-      tip.style("display", "block").html(`<div class="t">${d.n} · ${d.ev} EV</div><div class="r"><span>${Y.Ds}</span><b>${fmt(Math.round(s.D))} · ${pct(s.D / s.T)}</b></div><div class="r"><span>${Y.Rs}</span><b>${fmt(Math.round(s.R))} · ${pct(s.R / s.T)}</b></div>
+      tip.style("display", "block").html(`<div class="t">${d.n} · ${evOf(d)} EV${evChg(d)}</div><div class="r"><span>${Y.Ds}</span><b>${fmt(Math.round(s.D))} · ${pct(s.D / s.T)}</b></div><div class="r"><span>${Y.Rs}</span><b>${fmt(Math.round(s.R))} · ${pct(s.R / s.T)}</b></div>
         <div class="r"><span>Margin</span><b>${mtxt(s.m)}</b></div><div class="r"><span>Real ${YR}</span><span>${mtxt(m0)}</span></div><div style="color:#6b6f78;margin-top:2px">Click to see and change its groups</div>
         <div style="margin-top:4px;color:#6b6f78">Voters: ${SW.groups.map((g, i) => `${g.n.replace("White, ", "White ").replace("no college degree", "non-college").replace("college graduate", "college")} ${pct(s.g[i].v / s.T)}`).join(" · ")}</div>`)
         .style("left", Math.min(innerWidth - 260, e.clientX + 14) + "px").style("top", (e.clientY + 14) + "px"); })
     .on("mouseleave", () => tip.style("display", "none"))
     .on("click", (e, f) => openPanel(f.id));
-  const items = FEATS.filter(f => S[f.id]).map(f => { const b = bigPart(f), s = S[f.id]; return {c: path.centroid(b), a: path.area(b), ab: s.d.po, ev: s.d.po === "ME" || s.d.po === "NE" ? `${s.evD}·${s.evR}` : s.d.ev}; }).filter(o => isFinite(o.c[0]));
+  const items = FEATS.filter(f => S[f.id]).map(f => { const b = bigPart(f), s = S[f.id]; return {c: path.centroid(b), a: path.area(b), ab: s.d.po, ev: s.d.po === "ME" || s.d.po === "NE" ? `${s.evD}·${s.evR}` : evOf(s.d)}; }).filter(o => isFinite(o.c[0]));
   const L = svg.append("g"), side = items.filter(o => o.a < 650 && o.c[0] > 640).sort((a, b) => a.c[1] - b.c[1]);
   items.filter(o => !side.includes(o)).forEach(o => L.append("text").attr("class", "evl").attr("x", o.c[0]).attr("y", o.c[1] - 1).style("font-size", o.a < 1500 ? "9.5px" : null).text(o.ab).append("tspan").attr("x", o.c[0]).attr("dy", "1.1em").text(o.ev));
   const top0 = Math.max(70, (side[0] ? side[0].c[1] : 200) - 60);
@@ -508,7 +520,7 @@ function drawMap(S, E) {
 }
 const GA = ["WNC", "WC", "Black", "Hisp.", "Asian/oth."];
 function drawTable(S, N, V) {
-  const rows = Object.values(S).map(s => ({f: s.f, n: s.d.n, ev: s.d.ev, sh: s.g.slice(0, 5).map(x => x.v / s.T), D: s.D, R: s.R, T: s.T, m: s.m, m0: (s.d.R - s.d.D) / s.d.T, flip: (s.D > s.R) !== (s.d.D > s.d.R)}));
+  const rows = Object.values(S).map(s => ({f: s.f, n: s.d.n, ev: evOf(s.d), evc: evChg(s.d), sh: s.g.slice(0, 5).map(x => x.v / s.T), D: s.D, R: s.R, T: s.T, m: s.m, m0: (s.d.R - s.d.D) / s.d.T, flip: (s.D > s.R) !== (s.d.D > s.d.R)}));
   const cols = [["n", "State"], ["ev", "Electoral votes"], ...GA.map((g, i) => ["g" + i, g]), ["D", Y.Ds + " votes"], ["R", Y.Rs + " votes"], ["m", "Margin"], ["dm", "Change from " + YR]];
   const val = (r, k) => k === "n" ? r.n : k[0] === "g" && k.length === 2 ? r.sh[+k[1]] : k === "dm" ? r.m - r.m0 : r[k];
   rows.sort((a, b) => { const x = val(a, sort.k), y = val(b, sort.k); return (typeof x === "string" ? x.localeCompare(y) : x - y) * sort.dir; });
@@ -516,14 +528,14 @@ function drawTable(S, N, V) {
     .selectAll("th").on("click", function () { const k = this.dataset.k; if (sort.k === k) sort.dir *= -1; else { sort.k = k; sort.dir = k === "n" ? 1 : -1; } update(); });
   const H = d3.sum(N.slice(0, 5), x => x.h), O = d3.sum(N.slice(0, 5), x => x.o), R = V - H - O;
   const us = `<tr class="us"><td>United States</td><td>538</td>${N.slice(0, 5).map(x => `<td>${pct(x.v / V)}</td>`).join("")}<td>${fmt(Math.round(H))}</td><td>${fmt(Math.round(R))}</td><td class="m ${R > H ? "R" : "D"}">${mtxt((R - H) / V)}</td><td></td></tr>`;
-  d3.select("#table tbody").html(us + rows.map(r => `<tr><td><span class="dot" style="background:${marginColor(r.m)}"></span><a href="#" class="stl" data-f="${r.f}">${r.n}</a>${r.flip ? '<span class="flipt">flipped</span>' : ""}${ADJ[r.f] ? '<span class="adjt">adjusted</span>' : ""}</td><td>${r.ev}</td>${r.sh.map(x => `<td>${pct(x)}</td>`).join("")}<td>${fmt(Math.round(r.D))}</td><td>${fmt(Math.round(r.R))}</td><td class="m ${r.m > 0 ? "R" : "D"}">${mtxt(r.m)}</td><td>${Math.abs(r.m - r.m0) < 0.0005 ? "—" : (r.m - r.m0 > 0 ? "R +" : "D +") + (Math.abs(r.m - r.m0) * 100).toFixed(1)}</td></tr>`).join(""));
+  d3.select("#table tbody").html(us + rows.map(r => `<tr><td><span class="dot" style="background:${marginColor(r.m)}"></span><a href="#" class="stl" data-f="${r.f}">${r.n}</a>${r.flip ? '<span class="flipt">flipped</span>' : ""}${ADJ[r.f] ? '<span class="adjt">adjusted</span>' : ""}</td><td>${r.ev}${r.evc}</td>${r.sh.map(x => `<td>${pct(x)}</td>`).join("")}<td>${fmt(Math.round(r.D))}</td><td>${fmt(Math.round(r.R))}</td><td class="m ${r.m > 0 ? "R" : "D"}">${mtxt(r.m)}</td><td>${Math.abs(r.m - r.m0) < 0.0005 ? "—" : (r.m - r.m0 > 0 ? "R +" : "D +") + (Math.abs(r.m - r.m0) * 100).toFixed(1)}</td></tr>`).join(""));
   d3.selectAll("#table a.stl").on("click", function (e) { e.preventDefault(); openPanel(this.dataset.f); });
 }
 // One state's groups: the model's estimate (citizens, turnout, vote), with sliders that move only this state on top of the national ones.
 function openPanel(f) {
   if (!SW.states[f]) return;
   OPEN = f; const d = SW.states[f];
-  const box = d3.select("#stcard").property("hidden", false).html(`<div class="top"><h2>${d.n} · ${d.ev} electoral votes</h2><span class="res" id="pres"></span>
+  const box = d3.select("#stcard").property("hidden", false).html(`<div class="top"><h2>${d.n} · <span id="pev"></span> electoral votes</h2><span class="res" id="pres"></span>
     <span><button class="x" id="pclear">Clear this state's changes</button> <button class="x" id="pclose">Close</button></span></div>
     <div class="ex">Estimated breakdown under the current sliders. Moving these changes ${d.n} only, on top of the national sliders (its counties${d.po === "ME" || d.po === "NE" ? " and districts" : ""} move with it).</div><div class="like" id="plike"></div><div class="pg" id="pg"></div>`);
   likeCtl(d3.select("#plike"), "p", f, (sc, T, turn, flat) => applyLike([f], sc, T, turn, flat));
@@ -580,6 +592,7 @@ function refreshPanel() {
   const f = OPEN, s = LASTS[f];
   if (!s) return;
   const d = s.d, b = BASES[f], m0 = (d.R - d.D) / d.T, C = d3.sum(s.g.slice(0, 5), x => x.c);
+  d3.select("#pev").text(evOf(d) + evChg(d));
   d3.select("#pres").html(`<b class="d">${Y.Ds} ${pct(s.D / s.T)}</b> · <b class="r">${Y.Rs} ${pct(s.R / s.T)}</b> · <b class="${s.m > 0 ? "r" : "d"}">${mtxt(s.m)}</b> (real ${mtxt(m0)}) · ${fmt(Math.round(s.T))} votes`);
   s.g.forEach((x, i) => {
     const h = x.h / x.v, o = x.o / x.v, bb = b.g[i];
@@ -618,6 +631,16 @@ Promise.all([d3.json("data/geo.json" + DV), d3.json("data/religion.json" + DV)])
   GEO = geo; REL = rel;
   d3.selectAll("#layer button").on("click", function () { layer = this.dataset.l; d3.selectAll("#layer button").classed("on", b => false); d3.select(this).classed("on", true); CF = null; svg.selectAll("*").remove(); update(); });
   d3.selectAll("#years button").on("click", function () { setYear(this.dataset.y); });
+  const evBtns = () => d3.selectAll("#evmap button").each(function () { const on = (this.dataset.e === "2030") === use30; this.classList.toggle("on", on); this.setAttribute("aria-pressed", on); });
+  const load30 = async () => { if (!EV30) EV30 = await d3.json("data/ev2030.json" + DV).catch(() => null); if (!EV30) use30 = false; };
+  if (use30) await load30();
+  evBtns();
+  d3.selectAll("#evmap button").on("click", async function () {
+    use30 = this.dataset.e === "2030"; if (use30) await load30();
+    const q = new URLSearchParams(location.search); if (use30) q.set("ev", "2030"); else q.delete("ev");
+    history.replaceState(null, "", location.pathname + (q.size ? "?" + q : "") + location.hash);
+    evBtns(); if (cur) update();
+  });
   FEATS = topojson.feature(geo, geo.objects.states).features.map(rewind).map(f => { f.id = f.properties.i; return f; });
   d3.select("#reset").on("click", () => { ADJ = {}; LIKE = {}; CCC = {}; cur = resetVals(); setSliders(); d3.select("#nls").property("value", ""); update(); });
   d3.selectAll(".btns button[data-p]").on("click", function () {

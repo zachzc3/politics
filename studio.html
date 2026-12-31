@@ -36,6 +36,8 @@ h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
 .yearctl{display:inline-flex;align-items:center;gap:6px;max-width:100%}.yearctl select{min-width:0;flex:0 1 auto}.yearctl button{flex:none}
 .yearctl button,.yearctl select{border:1px solid var(--line);background:var(--panel);border-radius:7px;font-size:13px;padding:4px 9px;cursor:pointer}
 .yearctl button:disabled{opacity:.35;cursor:default}
+.yearctl button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media(max-width:700px){.yearctl{flex-wrap:wrap}}
 .grid3{display:grid;grid-template-columns:270px minmax(0,1fr) 290px;gap:14px;align-items:start}
 @media (max-width:1150px){.grid3{grid-template-columns:1fr}}
 .col{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -174,6 +176,7 @@ footer li{margin:3px 0}
   <ul>
     <li><b>Starting maps:</b> each state's real result. 1788–1864 electoral votes as cast, from A New Nation Votes (Tufts, CC0) and Wikipedia (CC BY-SA 4.0); 1868–2020 each state's popular-vote leader from Algara &amp; Amlani's county returns (CC0), so split or faithless electors are not shown; 2024 the official results. Maine and Nebraska district splits are included for 2008–2024.</li>
     <li><b>Electoral votes and House seats:</b> House seats from each census apportionment (Wikipedia, "United States congressional apportionment", CC BY-SA 4.0), electoral votes as seats + 2, or as cast where known. Before 1804 every elector cast two votes; the map counts electors.</li>
+    <li><b>Projected 2030 electoral votes</b> (elections from 1964): each state's population carried to 2030 at its 2020–25 growth rate (Census Bureau estimates), with the 435 House seats shared out by the Huntington–Hill method, as in the <a href="https://zachzc3.github.io/state-migration/#politics">U.S. State Atlas</a>. The real numbers come from the 2030 census and first apply in 2032; a small change in growth can move the last few seats.</li>
     <li><b>Senate:</b> 2024 is the real Senate. For earlier years both seats start with the state's presidential winner; change them as you like.</li>
     <li><b>Shapes:</b> states and territories as they stood on each Election Day, from the Newberry Library's Atlas of Historical County Boundaries and Census Bureau files.</li>
     <li><b>New states:</b> a new state gets 2 senators and House seats by population. The House keeps its size, so seats are re-apportioned with the Census Bureau's Huntington–Hill method, once with the new states and once without; each state's change is the difference. Populations from each census (U.S. Census Bureau, public domain; 1790–1900 from Wikipedia's "List of U.S. states and territories by historical population", CC BY-SA 4.0, counting three-fifths of enslaved people before 1870, as the Constitution did). A proposed state's share of its parent comes from county populations in 2024 and from its share of the votes before that. Proposed states are drawn from whole counties and use those counties' real returns, so most are approximate. Shapes for the territories, Cuba and Baja California from Natural Earth (public domain); their early populations are rough.</li>
@@ -293,6 +296,38 @@ const KEY = y => "studio_v1_" + y;
 function save() { try { localStorage.setItem(KEY(Y.y), JSON.stringify(S)); } catch (e) {} }
 function loadSaved(y) { try { const raw = localStorage.getItem(KEY(y)); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
 
+// ---------- projected 2030 electoral votes ----------
+// data/ev2030.json (scripts/build_ev2030.py). Offered from 1964, the first election with today's 50 states and D.C.
+let EV30 = null;
+const has30 = () => Y.y >= 1964;
+async function apply30() {   // S.ev2030: the switch, saved with the map; r.ev0 keeps the year's own electoral votes
+  if (!S.ev2030 || !has30()) return;
+  if (!EV30) EV30 = await d3.json("data/ev2030.json" + DV).catch(() => null);
+  if (!EV30) return;
+  Y.rows.forEach(r => { const e = EV30.ev[r.ab]; if (e == null) return; r.ev0 = r.ev; r.ev = e; if (r.kind === "S" && r.ab !== "DC") r.hs = e - 2; });
+}
+async function toggle30(on) {
+  if (!EV30) EV30 = await d3.json("data/ev2030.json" + DV).catch(() => null);
+  if (!EV30 || on === !!S.ev2030) return;
+  // votes moved by hand and district states hold their own numbers, so move those by the same change
+  Y.rows.forEach(r => {
+    const e = EV30.ev[r.ab]; if (e == null || r.isNew) return;
+    const d = on ? e - (r.ev - ((Y.seatChanges || {})[r.n] || 0)) : 0; r.d30 = d;
+    const k = on ? d : -((S.ev30d || {})[r.n] || 0);
+    if (!k) return;
+    if (S.districts[r.n]) S.districts[r.n].atLargeEv = Math.max(0, S.districts[r.n].atLargeEv + k);
+    else if (S.evOv[r.n] != null) S.evOv[r.n] = Math.max(0, S.evOv[r.n] + k);
+  });
+  S.ev30d = on ? Object.fromEntries(Y.rows.filter(r => r.d30).map(r => [r.n, r.d30])) : null;
+  S.ev2030 = on; save(); await go(Y.y);
+}
+function note30() {   // under the tally: the biggest changes, and how firm the projection is
+  if (!S.ev2030 || !EV30 || !has30()) return "";
+  const ch = Y.rows.filter(r => r.ev0 != null && EV30.ev[r.ab] !== r.ev0).map(r => [r.n, EV30.ev[r.ab] - r.ev0]).sort((a, b) => b[1] - a[1]);
+  const nm = ab => (Y.rows.find(r => r.ab === ab) || {n: ab}).n, t = a => a.map(([n, d]) => `${esc(n)} ${d > 0 ? "+" : "−"}${Math.abs(d)}`).join(", "), up = ch.filter(c => c[1] > 0), dn = ch.filter(c => c[1] < 0).reverse();
+  return `<div class="hint" style="margin-top:6px"><b>Projected 2030 electoral votes.</b> Biggest changes from ${Y.y}: ${t(up.slice(0, 3))}; ${t(dn.slice(0, 3))}. ${esc(nm(EV30.last[0]))} gets the last House seat, and ${esc(nm(EV30.next[0][0]))} misses it by about ${fmt(Math.round(EV30.next[0][1] / 1000) * 1000)} people.</div>`;
+}
+
 // ---------- helpers ----------
 const rowsOf = kind => Y.rows.filter(r => kind ? r.kind === kind : r.kind !== "T");
 const partyOf = id => S.parties.find(p => p.id === id);
@@ -334,7 +369,7 @@ function tallyCard(mode) {
   const el = document.createElement("div"); el.className = "card";
   el.innerHTML = `<div class="tally-labels">${ps.map(p => `<span><b class="mono" style="color:${p.color}">${totals[p.id]}</b>${esc(p.nominee && mode === "president" ? p.nominee : p.name)}${won && p === lead ? " ✓" : ""}</span>`).join("") || `<span class="hint">Nothing assigned yet: click a state.</span>`}</div>
     <div class="tally-bar">${ps.map(p => `<div class="tally-seg mono" style="background:${p.color};flex:${totals[p.id]} 1 0">${totals[p.id]}</div>`).join("")}<div style="flex:${Math.max(0, grand - d3.sum(ps, p => totals[p.id]))} 1 0"></div><span class="mark"></span></div>
-    <div class="tally-caption">${need} of ${grand} ${unit} to win${mode === "president" && ps.length && !won && grand - d3.sum(ps, p => totals[p.id]) === 0 ? " · <b>no majority: the House decides</b>" : ""}</div>${mode === "president" ? lowEvWarn() : ""}`;
+    <div class="tally-caption">${need} of ${grand} ${unit} to win${mode === "president" && ps.length && !won && grand - d3.sum(ps, p => totals[p.id]) === 0 ? " · <b>no majority: the House decides</b>" : ""}</div>${mode === "president" ? note30() + lowEvWarn() : ""}`;
   return el;
 }
 
@@ -578,7 +613,7 @@ function evEditView(C) {
   const live = rowsOf().filter(r => S.included[r.n]), total = d3.sum(live, r => evOf(r.n)), base = d3.sum(live, r => r.ev);
   const el = card(`Move electoral votes <span class="mono" style="float:right">${total} in the Electoral College${total !== base ? ` (real ${Y.y}: ${base})` : ""}</span>`);
   el.insertAdjacentHTML("beforeend", `<div class="hint" style="margin-bottom:8px">Every marble is one electoral vote, coloured by who wins it. Drag a marble from one state to another; hold Shift to move 5 at once. Drop marbles in the spare jar to take them out of the Electoral College, or drag them back out to add them anywhere.</div>`);
-  const rb = document.createElement("button"); rb.className = "scenario-btn"; rb.textContent = `Put every marble back (${Y.y} apportionment)`;
+  const rb = document.createElement("button"); rb.className = "scenario-btn"; rb.textContent = `Put every marble back (${S.ev2030 ? "projected 2030" : Y.y} apportionment)`;
   rb.addEventListener("click", () => {
     S.evOv = {}; S.bank = 0;
     Object.entries(S.districts).forEach(([n, sp]) => { const d0 = districtsFor(Y.byName[n], S.assign[n] && S.assign[n].party); sp.atLargeEv = d0 ? d0.atLargeEv : Y.byName[n].ev - d3.sum(sp.districts, d => d.ev); });
@@ -677,6 +712,7 @@ async function applyNew() {
   if (!POP) POP = await d3.json("data/studio/pop.json" + DV).catch(() => ({}));
   if (!ISLAND_GEO) ISLAND_GEO = await d3.json("data/studio/islands.json" + DV).catch(() => ({}));
   const cy = censusFor(Y.y), cpop = censusPops(cy);
+  if (S.ev2030 && EV30 && has30()) Y.rows.forEach(r => { if (cpop[r.n] && EV30.pop[r.ab]) cpop[r.n] = EV30.pop[r.ab]; });   // the seats were shared out by these
   // states the House method can work with: on the map, with a census count, not split by district
   const units = {}; let house = 0;
   rowsOf("S").forEach(r => { if (cpop[r.n] && !S.districts[r.n] && r.hs > 0) { units[r.n] = cpop[r.n]; house += r.hs; } });
@@ -824,7 +860,7 @@ function newStateCard() {
 }
 function newStateInfo(r) {   // lines for the state detail panel
   const i = r.info || {}, parts = [`<div class="hint" style="margin-bottom:6px">${esc(i.about || "")}</div>`];
-  parts.push(`<div class="hint">${i.pop ? `About ${fmt(i.pop)} people in the ${censusFor(Y.y)} census${i.prop ? " (its counties' share of their states)" : ""}: ` : ""}2 senators and ${r.hs} House seat${r.hs === 1 ? "" : "s"}. Seats given up across the House: ${changesTxt()}.</div>`);
+  parts.push(`<div class="hint">${i.pop ? `About ${fmt(i.pop)} people ${S.ev2030 && i.prop ? "projected for 2030" : `in the ${censusFor(Y.y)} census`}${i.prop ? " (its counties' share of their states)" : ""}: ` : ""}2 senators and ${r.hs} House seat${r.hs === 1 ? "" : "s"}. Seats given up across the House: ${changesTxt()}.</div>`);
   if (i.votes) {
     const tot = d3.sum(i.votes);
     parts.push(`<div style="margin-top:6px">${Y.c.map((c, k) => [c, i.votes[k]]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div style="display:flex;justify-content:space-between;font-size:12.5px"><span><span class="dot" style="background:${c.col}"></span>${esc(c.n)}</span><span class="mono">${fmt(v)} · ${(v / tot * 100).toFixed(1)}%</span></div>`).join("")}</div>
@@ -964,6 +1000,10 @@ function yearControl() {
   yc.append("select").on("change", function () { go(+this.value); }).selectAll("option").data(IDX).join("option")
     .attr("value", e => e.y).property("selected", e => e.y === Y.y).text(e => `${e.y === 1788 ? "1788–89" : e.y}: ${e.w[0]}`);
   yc.append("button").text("▶").attr("title", "Next election").attr("disabled", i < ys.length - 1 ? null : true).on("click", () => go(ys[i + 1]));
+  if (has30()) {
+    yc.append("span").attr("class", "hint").style("margin-left", "8px").text("Electoral votes");
+    [[false, `Real ${Y.y}`], [true, "Projected 2030"]].forEach(([on, t]) => yc.append("button").attr("type", "button").attr("class", on === !!S.ev2030 ? "on" : null).attr("aria-pressed", on === !!S.ev2030).text(t).on("click", () => toggle30(on)));
+  }
 }
 function render() {
   hideTip();
@@ -981,6 +1021,7 @@ async function go(y) {   // also rebuilds the year after a state is added or rem
   if (!IDX.some(e => e.y === y)) y = 2024;
   await loadYear(y);
   S = loadSaved(y) || defaults();
+  await apply30();
   await applyNew();
   sel = null;
   yearControl(); render();

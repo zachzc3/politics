@@ -95,6 +95,7 @@ footer{margin-top:24px;font-size:12.5px;color:var(--muted);max-width:90ch}
   <nav class="sections"><a href="elections.html#/">2024 Election</a><a href="elections.html#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
   <script src="nav.js?v=home1"></script>
   <h1>Democrats won the House and the Senate in 2026</h1>
+  <p class="s"><strong>Provisional results · December 2026</strong> · Some counts were awaiting certification. <a href="https://github.com/zachzc3/politics#readme">Sources and methods</a></p>
   <div class="sub">Midterm results for the Senate, the House and governors, and maps of every U.S. election since 1788.</div>
 </header>
 <main class="wrap">
@@ -108,7 +109,8 @@ footer{margin-top:24px;font-size:12.5px;color:var(--muted);max-width:90ch}
     </section>
     <div class="stack">
       <section class="card"><h2><label for="q">How did your county vote?</label></h2>
-        <div class="find"><input id="q" type="search" placeholder="Type a county, such as Bucks" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list"><div id="sugg" role="listbox" hidden></div></div>
+        <div class="find"><input id="q" type="search" placeholder="County or ZIP code" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list"><div id="sugg" role="listbox" hidden></div></div>
+        <p class="s">ZIP search uses <a href="https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt">2020 Census ZIP areas</a>. Select your county if several overlap. New codes and changed county boundaries may be missing.</p>
         <div id="cty" aria-live="polite"></div></section>
       <section class="card"><h2>Closest races</h2><table id="close"></table></section>
     </div>
@@ -195,9 +197,15 @@ function finds() {
 let CQ = null, C = null, hits = [], hi = -1;
 const loadC = () => CQ || (CQ = fetch("data/home_cty.json" + DV).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { C = d; C.L = Object.entries(d.c).map(([f, v]) => ({f, n: v[0], s: v[1], t: norm(`${v[0]} ${v[1]} ${H.name[v[1]]}`)})); }).catch(() => { CQ = null; $("cty").innerHTML = `<div class="s">The county results couldn’t be loaded. Try again in a moment.</div>`; }));
 const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+let zipIndex, zipPending;
 function suggest() {
   const q = norm($("q").value); hi = -1; hits = [];
-  if (C && q) hits = C.L.filter(c => q.split(" ").every(w => (" " + c.t).includes(" " + w))).sort((a, b) => b.t.startsWith(q) - a.t.startsWith(q) || a.t.localeCompare(b.t)).slice(0, 12);
+  if (/^\d{5}$/.test(q)) {
+    if(!zipIndex && !zipPending) {
+      zipPending=fetch("data/zip-counties.json").then(r=>r.json()).then(data=>{zipIndex=data;suggest()}).catch(()=>{zipPending=null;$("cty").textContent="ZIP lookup unavailable. Search by county."});
+    }
+    if(C && zipIndex) hits=C.L.filter(c=>zipIndex[q]?.includes(c.f));
+  } else if (C && q) hits = C.L.filter(c => q.split(" ").every(w => (" " + c.t).includes(" " + w))).sort((a, b) => b.t.startsWith(q) - a.t.startsWith(q) || a.t.localeCompare(b.t)).slice(0, 12);
   $("sugg").innerHTML = hits.map((c, i) => `<div role="option" id="o${i}" data-i="${i}">${esc(c.n)}, ${H.name[c.s]}</div>`).join("") || (C && q ? `<div class="s">No county by that name. Alaska counts votes by state house district, such as “District 20 Alaska”.</div>` : "");
   $("sugg").hidden = !$("sugg").innerHTML; $("q").setAttribute("aria-expanded", !!hits.length); $("q").removeAttribute("aria-activedescendant");
 }

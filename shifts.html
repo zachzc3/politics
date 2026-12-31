@@ -67,6 +67,7 @@ table.sh th.n{text-align:right}
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="theme.js"></script>
+<script src="fold.js?v=1"></script>
 </head>
 <body>
 <header class="top">
@@ -219,6 +220,7 @@ function render() {
   }
   setYear(HY && years.includes(HY) ? HY : years[years.length - 1]);
   shiftTable(years, names);
+  FOLD(main.node()); FOLD(main.node().parentNode, 0); FOLD(document.getElementById("about"), 0);
 }
 
 let LAST = null;

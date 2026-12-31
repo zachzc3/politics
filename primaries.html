@@ -94,6 +94,8 @@ svg#pmap .dc-lbl{font-size:10px;font-weight:700;fill:var(--muted);pointer-events
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}
 @media (max-width:500px){.grid{grid-template-columns:minmax(0,1fr)}.card table.c .pb{display:none}}
 @media (max-width:359px){.card{overflow-x:auto}}
+#races-more{display:none}
+@media (max-width:700px){#races.short .card:nth-child(n+7){display:none}#races-more:not([hidden]){display:block;width:100%;min-height:44px;margin-top:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px 8px;border-top:4px solid var(--c);transition:box-shadow .15s}
 .card.active{box-shadow:0 0 0 2px var(--ink)}
 .card h3{font-size:15px;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -219,6 +221,7 @@ table.c td.n,table.c th.n{text-align:right;font-variant-numeric:tabular-nums;whi
   <h2 class="sec">Every race</h2>
   <div class="secnote">Candidates as Wikipedia's summary lists them, usually the leading three to six. Vote shares are of all primary votes cast for the party's candidates; delegates are as pledged or won (for deadlocked conventions, as the summary gives them). ✓ marks the nominee. Click "Map" on any card to explore that race above, or click a candidate's name to see how they connect to the presidents.</div>
   <div class="grid" id="races"></div>
+  <button type="button" id="races-more" hidden></button>
   </div>
 
   <div id="db-wrap" style="display:none">
@@ -997,9 +1000,14 @@ function buildCandTable(container, r) {
   }
 }
 
+let ALL_RACES = false;
 function renderCards() {
   const el = d3.select("#races").html("");
   const list = filteredRaces();
+  // phones: the six newest first, the rest behind a button
+  const more = d3.select("#races-more").property("hidden", list.length <= 6 || ALL_RACES).text(`Show all ${list.length} races`)
+    .on("click", () => { ALL_RACES = true; more.property("hidden", true); el.classed("short", false); el.select(".card:nth-child(7)").attr("tabindex", -1).node().focus({preventScroll: true}); });
+  el.classed("short", !ALL_RACES);
   for (const r of list) {
     const m = MAPS[r.key] || {};
     const hasPrim = m.prim && Object.keys(m.prim).length > 0;

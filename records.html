@@ -98,6 +98,7 @@ h2.sec{font-size:17px;margin:22px 0 4px}
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script src="theme.js"></script>
+<script src="fold.js?v=1"></script>
 </head>
 <body>
 <header class="top">
@@ -680,10 +681,12 @@ async function drawMode() {
   if (MODE === "pres") {
     if (!R_PRES) R_PRES = await d3.json("data/records.json" + DV);
     renderPres(R_PRES);
+    FOLD(main.node());
   } else {
     main.html('<div class="secnote" style="margin-top:16px">Loading all-elections records…</div>');
     if (!R_ALL) R_ALL = await d3.json("data/records_all.json" + DV);
     renderAll(R_ALL);
+    FOLD(main.node());
   }
 }
 

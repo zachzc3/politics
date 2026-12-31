@@ -110,6 +110,8 @@ svg.spec .t270{fill:#fff;font-size:12px;font-weight:700}
 svg.map path.f{stroke:#fff;stroke-width:.5;vector-effect:non-scaling-stroke;cursor:pointer}
 svg.map path.f.thin{stroke-width:.25}
 svg.map path.f:hover{stroke:var(--ink);stroke-width:1.5}
+svg.map path.f:focus{outline:none}
+svg.map path.f:focus-visible{stroke:var(--ink);stroke-width:3}
 svg.map path.f.sel{stroke:var(--ink);stroke-width:2.2}
 svg.map path.f.dim{opacity:.35}
 svg.map path.f.est{opacity:.6}
@@ -260,7 +262,7 @@ footer li{margin:3px 0}
     <div class="card mapcard">
       <div class="maphead"><h2 id="maptitle"></h2><div class="toggles" id="toggles"></div></div>
       <canvas id="pcan"></canvas>
-      <svg class="map" id="map" viewBox="0 0 975 610"></svg>
+      <svg class="map" id="map" viewBox="0 0 975 610" role="group" aria-labelledby="maptitle" aria-describedby="mapkeys"></svg>
       <div id="chart"></div>
       <div class="zoombtns"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zreset" title="Reset view">⟲</button></div>
       <div class="legend" id="legend"></div>
@@ -271,6 +273,7 @@ footer li{margin:3px 0}
       <div class="card result" id="result"></div>
       <div class="card tablecard">
         <div class="tablehead"><h4 id="ttitle"></h4><input id="tfilter" type="search" placeholder="Filter…"></div>
+        <span id="mapkeys" hidden>Use the arrow keys to move between areas, Enter to open one and Escape to go back up.</span>
         <div class="tscroll"><table id="table"><thead></thead><tbody></tbody></table></div>
       </div>
     </div>
@@ -425,7 +428,7 @@ function funText(n, total) {
     const ft = n * 2, mi = ft / 5280;
     return mi < 1 ? `a line of people ${fmt(Math.round(ft))} feet long` : `a line of people ${mi < 10 ? mi.toFixed(1) : fmt(Math.round(mi))} miles long`;
   }
-  const p = x => (x >= 0.9 && x <= 1.1 ? (x * 100).toFixed(2) : x < 0.1 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
+  const p = x => (x < 0.1 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
   const times = x => (x < 10 ? x.toFixed(1) : fmt(Math.round(x))) + "×";
   const S = FUN.stadiums.filter(x => x[1] >= 25000), N = FUN.nba || [], CAR = FUN.carrier || 5000;
   const closest = (L, v) => L.reduce((a, b) => Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a);
@@ -542,8 +545,12 @@ function setTabs() {
   d3.select("#tabs button[data-v=precinct]").attr("title", "Every precinct in the country, or open a county and pick one");
 }
 function crumbs(items) {
-  d3.select("#crumbs").html(items.map(([t, h]) => h ? `<a data-h="${h}">${t}</a>` : `<b>${t}</b>`).join('<span class="sep">›</span>'))
-    .selectAll("a").on("click", function () { go(this.dataset.h); });
+  if (state.view !== "history" && items.length > 1) {   // "Collin County, Texas · 2024 Presidential Election Results"
+    const t = items.map(x => x[0]), own = t[t.length - 1], up = {county: 1, precinct: 1}[state.view] ? t.slice(1, -1).reverse() : [];
+    document.title = [own, ...up].join(", ") + " · 2024 Presidential Election";
+  }
+  d3.select("#crumbs").html(items.map(([t, h]) => h ? `<a href="${h}" data-h="${h}">${t}</a>` : `<b>${t}</b>`).join('<span class="sep">›</span>'))
+    .selectAll("a").on("click", function (ev) { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); go(this.dataset.h); });
 }
 function toggles(list) {
   const t = d3.select("#toggles").html("");
@@ -606,8 +613,9 @@ function drawTable() {
   const col = cols.find(c => c.k === sort);
   let rs = rows.filter(r => !q || r.n.toLowerCase().includes(q));
   if (col) rs = rs.slice().sort((a, b) => { const x = col.v(a), y = col.v(b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir; });
-  d3.select("#table thead").html("<tr>" + cols.map(c => `<th data-k="${c.k}" class="${c.k === sort ? "sorted" : ""}">${c.t}${c.k === sort ? (dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>")
-    .selectAll("th").on("click", function () {
+  d3.select("#table thead").html("<tr>" + cols.map(c => `<th data-k="${c.k}" tabindex="0" aria-sort="${c.k === sort ? (dir < 0 ? "descending" : "ascending") : "none"}" class="${c.k === sort ? "sorted" : ""}">${c.t}${c.k === sort ? (dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>")
+    .selectAll("th").on("keydown", function (e) { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); const k = this.dataset.k; this.click(); d3.select(`#table th[data-k="${k}"]`).node().focus(); })
+    .on("click", function () {
       const k = this.dataset.k;
       if (tableState.sort === k) tableState.dir *= -1; else { tableState.sort = k; tableState.dir = k === "n" ? 1 : -1; }
       drawTable();
@@ -619,7 +627,13 @@ function drawTable() {
     .html(r => cols.map((c, i) => `<td class="${i === 0 && r.nomap ? "nomap" : ""}" title="${i === 0 ? r.n.replace(/"/g, "&quot;") : ""}">${c.f(r)}</td>`).join(""))
     .on("click", (e, r) => onClick && onClick(r))
     .on("mouseenter", (e, r) => r.key != null && hilite(r.key, true))
-    .on("mouseleave", (e, r) => r.key != null && hilite(r.key, false));
+    .on("mouseleave", (e, r) => r.key != null && hilite(r.key, false))
+    .attr("tabindex", (r, i) => onClick && i === 0 ? 0 : null)   // one tab stop; up and down move through the rows
+    .on("keydown", function (e, r) {
+      const to = {ArrowDown: this.nextElementSibling, ArrowUp: this.previousElementSibling}[e.key];
+      if (to) { e.preventDefault(); this.removeAttribute("tabindex"); to.setAttribute("tabindex", 0); to.focus(); }
+      else if (e.key === "Enter" && onClick) { e.preventDefault(); onClick(r); }
+    });
   if (rs.length > shown.length) tb.append("tr").html(`<td colspan="${cols.length}">… ${fmt(rs.length - shown.length)} more — use the filter</td>`);
 }
 d3.select("#tfilter").on("input", drawTable);
@@ -642,7 +656,40 @@ function draw(feats, {proj, cls = "", onClick, tipFn, outline, bg, dim}) {
   const est = feats.filter(d => d.grp);
   if (est.length) g.append("g").selectAll("path").data(est).join("path").attr("class", "hatch").attr("d", path);
   if (outline) g.append("path").attr("class", "outline" + (outline.dark ? " dark" : "")).attr("d", path(outline.geo));
+  mapKeys(path, tipFn, onClick);
   return path;
+}
+// The map by keyboard: one tab stop, arrow keys step to the next area that way, Enter opens it, Escape goes up a level.
+// Each area's label for screen readers is its tooltip, made when it gets focus.
+let keyNav = false;
+function mapKeys(path, tipFn, onClick) {
+  const F = g.selectAll("path.f"), N = F.nodes();
+  if (!N.length) return;
+  const data = F.data(), mid = new Array(N.length), at = i => mid[i] || (mid[i] = path.centroid(data[i]));
+  const label = el => { const b = document.createElement("div"); b.innerHTML = tipFn(d3.select(el).datum()).replace(/<\/(div|span|b|td|tr)>|<br>/g, "$& "); return b.textContent.replace(/\s+/g, " ").trim(); };
+  let cur = data.findIndex(d => tableState.selKey != null && d.key === tableState.selKey);
+  if (cur < 0) cur = d3.minIndex(N, (n, i) => Math.hypot(at(i)[0] - W / 2, at(i)[1] - H / 2));   // else start mid-map
+  const focus = i => { N[cur].removeAttribute("tabindex"); cur = i; N[i].setAttribute("tabindex", 0); N[i].setAttribute("aria-label", label(N[i])); N[i].focus({preventScroll: true}); };
+  N[cur].setAttribute("tabindex", 0); N[cur].setAttribute("aria-label", label(N[cur]));
+  F.attr("role", onClick ? "link" : "img").on("focus", function () {
+    cur = N.indexOf(this);
+    if (!this.matches(":focus-visible")) return;
+    const r = this.getBoundingClientRect(); showTip({clientX: r.left + r.width / 2, clientY: r.top + r.height / 2}, tipFn(d3.select(this).datum()));
+  }).on("blur", hideTip).on("keydown", (e, d) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const V = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+    if (V) {
+      e.preventDefault(); e.stopPropagation();   // Past Elections also uses the arrow keys, to change the year
+      const [x, y] = at(cur); let best = -1, bd = Infinity;
+      for (let i = 0; i < N.length; i++) {
+        const [a, b] = at(i), along = (a - x) * V[0] + (b - y) * V[1], off = Math.abs((a - x) * V[1]) + Math.abs((b - y) * V[0]);
+        if (i !== cur && along > 0.01 && off <= along * 1.5 && along + 2 * off < bd) { bd = along + 2 * off; best = i; }
+      }
+      if (best >= 0) focus(best);
+    } else if ((e.key === "Enter" || e.key === " ") && onClick) { e.preventDefault(); keyNav = true; hideTip(); onClick(d); }
+    else if (e.key === "Escape") { const up = d3.selectAll("#crumbs a").nodes().pop(); if (up) { e.preventDefault(); keyNav = true; go(up.dataset.h); } }
+  });
+  if (keyNav) { keyNav = false; focus(cur); }   // opened from the keyboard: stay on the map
 }
 function loading(on) { d3.select("#loading").style("display", on ? "flex" : "none"); }
 
@@ -837,7 +884,9 @@ async function loadPrec(po, quiet) {
   if (PREC[po]) return PREC[po];
   if (!quiet) loading(true);
   try {
-    const d = await d3.json(`data/p/${po}.json` + DV);
+    const [d, pl] = await Promise.all([d3.json(`data/p/${po}.json` + DV), po === "CA" ? d3.json("data/p/CA_places.json" + DV).catch(() => null) : null]);
+    // California's file has only codes, so its precincts are named for the place they are in
+    if (pl) d.rows.forEach((x, i) => { const n = pl.n[pl.r[i]], c = String(x[1]).startsWith(x[0]) ? String(x[1]).slice(5) : x[1]; x[1] = n ? `${n} · ${c}` : `Precinct ${c}`; });
     const rows = d.rows.map((x, i) => ({key: i, c: x[0], n: x[1], R: x[2], D: x[3], T: x[2] + x[3] + x[4]}));
     const groups = (d.groups || []).map(([label, R, D, O, n]) => ({label, R, D, T: R + D + O, n}));
     let feats = [];
@@ -1413,7 +1462,7 @@ async function viewHistory(y, stName) {
   }
   d3.select("header.top h1").text(`${y === 1788 ? "1788–89" : y} Presidential Election`);
   d3.select("header.top .sub").text("Past elections, 1788–2020: every county as it stood on Election Day. Step through the years, hover a county, click a state.");
-  document.title = `${y} Presidential Election by County — Past Elections`;
+  document.title = `${stName ? stName + ", " : ""}${y} Presidential Election by County — Past Elections`;
   const H = (yy, s) => `#/history/${yy}` + (s ? "/" + encodeURIComponent(s) : "");
   const t = d3.select("#toggles").html("");
   const yc = t.append("div").attr("class", "yearctl");

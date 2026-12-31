@@ -146,6 +146,16 @@ svg.spark rect.up,svg.spark .lab.up{fill:#2f8a5b} svg.spark rect.dn,svg.spark .l
 .dtab td,.dtab th{padding:2px 4px;text-align:right}.dtab td:first-child{text-align:left}
 .dtab .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
 .demo .src{margin-top:8px}
+.moves{margin-top:12px}
+.mvhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}
+.moves .lead{font-size:13px;margin:6px 0 4px}
+.mvrow{display:grid;grid-template-columns:128px 1fr 52px;gap:8px;align-items:center;font-size:12px;padding:3px 0}
+.mvrow b{text-align:right;font-variant-numeric:tabular-nums}
+.mvbar{position:relative;height:12px;background:var(--soft);border-radius:3px}
+.mvbar i{position:absolute;top:0;bottom:0;border-radius:3px}
+.mvbar u{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.moves .dtab a{text-decoration-color:var(--line);text-underline-offset:2px}
+.moves .dtab th{background:none}.moves .dtab{margin:6px 0 4px}.moves .dtab th:first-child{text-align:left}
 .propchip{border:1px dashed #1d1f24;background:var(--panel);border-radius:999px;font:inherit;font-size:12px;padding:2px 9px;cursor:pointer;margin-left:4px}
 svg.map path.bg{fill:#e9e7e2;stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke}
 .legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);padding:6px 4px 0;flex-wrap:wrap}
@@ -289,7 +299,7 @@ footer li{margin:3px 0}
 <script>
 "use strict";
 const W = 975, H = 610;
-const DV = "?v=al1948b";            // bump when data/ changes, so browsers never mix a new page with old data
+const DV = "?v=moves1";            // bump when data/ changes, so browsers never mix a new page with old data
 const fmt = d3.format(","), pct = d3.format(".1%");
 const ST = {}, CTY = {}, MET = {};   // features by id
 let RES, GEO, PIDX = {};
@@ -1132,17 +1142,56 @@ function demoHTML(o, cy) {
   if (o.e && d3.sum(o.e)) facts.push(`<div class="drow"><span>No high school diploma</span><b>${pct(o.e[0] / d3.sum(o.e))}</b></div>`);
   if (o.m && o.m[0] + o.m[1]) facts.push(`<div class="drow"><span>Women</span><b>${pct(o.m[1] / (o.m[0] + o.m[1]))}</b></div>`);
   if (facts.length) parts.push(`<div class="ttl" style="margin-top:8px">People, 2020–24</div>${facts.join("")}`);
-  return parts.length ? `<div class="demo">${parts.join("")}<div class="s src">Census Bureau: county populations 1790–2024 (before 1900, Schroeder's estimates within today's county lines, CC BY 4.0), race estimates 2000–2024, American Community Survey 2020–24. Via <a href="https://zachzc3.github.io/state-migration/" target="_blank" rel="noopener">Where Americans come from</a>.</div></div>` : "";
+  return parts.length ? `<div class="demo">${parts.join("")}<div class="s src">Census Bureau: county populations 1790–2024 (before 1900, Schroeder's estimates within today's county lines, CC BY 4.0), race estimates 2000–2024, American Community Survey 2020–24. Via <a href="https://zachzc3.github.io/state-migration/" target="_blank" rel="noopener">U.S. State Atlas</a>.</div></div>` : "";
+}
+// data/moves/<state FIPS>.json, built by scripts/build_moves.py: people who moved between counties (IRS, 2023-24)
+const MOVQ = {};
+const movData = sf => MOVQ[sf] || (MOVQ[sf] = d3.json(`data/moves/${sf}.json` + DV).catch(() => null));
+const MOVE_MIN = 0.4;   // an average is shown only if the listed counties cover this share of everyone who moved
+let moveDir = "i";
+function movesHTML(fips, d) {   // how the counties that newcomers left (or leavers went to) voted in 2024, against this one
+  const c = d && d.c[fips], home = RES.counties[fips];
+  if (!c || !home || !home.T) return "";
+  const avg = k => { const n = d3.sum(c[k], r => r[1]); return {n, cov: c.t[k === "i" ? 0 : 1] ? n / c.t[k === "i" ? 0 : 1] : 0, m: n ? d3.sum(c[k], r => r[1] * mg(RES.counties[r[0]])) / n : null}; };
+  const k = moveDir, inn = k === "i", A = avg(k), total = c.t[inn ? 0 : 1], ok = A.m != null && A.cov >= MOVE_MIN, hm = mg(home);
+  const yrs = d.y.replace("-", "–"), who = inn ? "Newcomers’ old counties" : "Leavers’ new counties";
+  const cname = f => `${RES.counties[f].n}, ${RES.states[f.slice(0, 2)].po}`;
+  const col = m => m > 0 ? "var(--rep)" : "var(--dem)";
+  const mx = Math.max(0.2, Math.abs(hm), ok ? Math.abs(A.m) : 0);
+  const bar = (lab, m) => { const w = Math.abs(m) / mx * 50; return `<div class="mvrow"><span>${lab}</span><div class="mvbar"><i style="${m > 0 ? "left" : "right"}:50%;width:${w}%;background:${col(m)}"></i><u></u></div><b style="color:${col(m)}">${mtxt(m)}</b></div>`; };
+  let lead;
+  if (!total) lead = `The IRS doesn’t report how many people ${inn ? "moved in from" : "left for"} other U.S. counties in ${yrs}, usually because too few did.`;
+  else if (!ok) lead = `About ${fmt(total)} people ${inn ? "moved in from" : "left for"} other U.S. counties in ${yrs}, but too few of their ${inn ? "old" : "new"} counties are listed to average how those places voted.`;
+  else {
+    const g = A.m - hm, pts = Math.abs(g * 100).toFixed(1);
+    lead = `About ${fmt(total)} people ${inn ? "moved in from" : "left for"} other U.S. counties in ${yrs}. On average, the counties they ${inn ? "left" : "went to"} voted ` +
+      (Math.abs(g) < 0.01 ? "about the same as this one." : `<b>${pts} points more ${g > 0 ? "Republican" : "Democratic"}</b> than this one.`);
+  }
+  return `<div class="moves"><div class="mvhead"><div class="ttl">${inn ? "How newcomers’ old counties voted" : "How leavers’ new counties voted"}</div>
+    <span class="seg"><button type="button" data-d="i" class="${inn ? "on" : ""}" aria-pressed="${inn}">Moved in</button><button type="button" data-d="o" class="${inn ? "" : "on"}" aria-pressed="${!inn}">Moved out</button></span></div>
+    <div class="lead">${lead}</div>${ok ? bar("This county", hm) + bar(who, A.m) : ""}
+    ${c[k].length ? `<table class="dtab"><tr><th>${inn ? "Most came from" : "Most went to"}</th><th>People</th><th>2024 vote</th></tr>${c[k].slice(0, 6).map(([f, n]) =>
+      `<tr><td><a href="#/county/${f}">${esc(cname(f))}</a></td><td>${fmt(n)}</td><td><b style="color:${col(mg(RES.counties[f]))}">${mtxt(mg(RES.counties[f]))}</b></td></tr>`).join("")}</table>` : ""}
+    ${c[k].length ? `<div class="s">This is how those counties voted in 2024, not how the people who moved voted${ok ? `. The average is weighted by movers and covers ${Math.round(A.cov * 100)}% of them` : ""}. The IRS names a county only when at least 20 tax returns moved between the two, so nearby and large counties count for more; Alaska is left out.</div>` : ""}
+    <div class="s src">IRS migration data, ${yrs}, via <a href="https://zachzc3.github.io/state-migration/?state=${RES.states[fips.slice(0, 2)].po}#moves/counties" target="_blank" rel="noopener">U.S. State Atlas</a>.</div></div>`;
+}
+function drawMoves(el, fips, d) {
+  el.html(movesHTML(fips, d)).selectAll(".seg button").on("click", function () {
+    moveDir = this.dataset.d; drawMoves(el, fips, d);
+    el.select(`.seg button[data-d="${moveDir}"]`).node().focus();
+  });
 }
 let PANEL_TOKEN = 0;
 async function countyPanel(fips, y) {   // appended under the result card; y = the year being looked at (Past Elections)
   if (!fips) return;
   const tok = ++PANEL_TOKEN, el = d3.select("#result").append("div").attr("class", "cpanel").html(`<div class="s">Loading this county's history…</div>`);
-  const [d, P] = await Promise.all([ctyData(fips.slice(0, 2)), popData(), histIndex()]);
+  const now = !y || y === 2024;   // the moves are compared with 2024 votes, so Past Elections leaves them out
+  const [d, P, , mv] = await Promise.all([ctyData(fips.slice(0, 2)), popData(), histIndex(), now && !fips.startsWith("02") ? movData(fips.slice(0, 2)) : null]);
   if (tok !== PANEL_TOKEN || !el.node().isConnected) return;
   const o = d[fips];
   if (!o) { el.html(`<div class="s">No history or demographics for this county code (${fips}).</div>`); return; }
-  el.html((o.h ? trendHTML(o.h, o.p, P && P.cy) : "") + demoHTML(o, P ? P.cy : []));
+  el.html((o.h ? trendHTML(o.h, o.p, P && P.cy) : "") + `<div class="mvslot"></div>` + demoHTML(o, P ? P.cy : []));
+  if (mv) drawMoves(el.select(".mvslot"), fips, mv);
 }
 async function metroPanel(k) {
   const m = RES.metros[k]; if (!m) return;

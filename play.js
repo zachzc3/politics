@@ -143,7 +143,7 @@ async function ask(q) {
       s.disabled = true; ok.remove();
       const now = st === "11" ? usMap([[q.k, "", color(m)]]) : stateMap(st, null, "2024 results by county"); map.replaceWith(now);
       if (st !== "11") { const p = d3.select(now).selectAll("g path").filter(f => f.id === q.k); p.raise().attr("stroke", "#1d1f24").attr("stroke-width", 3.5); }
-      done(pts, `It was <b>${show(m)}</b>. You were ${off.toFixed(1)} points off${off < 3 ? ". Superb!" : "."}`, ["./#/county/" + q.k, "See the county"]);
+      done(pts, `It was <b>${show(m)}</b>. You were ${off.toFixed(1)} points off${off < 3 ? ". Superb!" : "."}`, ["elections.html#/county/" + q.k, "See the county"]);
     };
     add(g, s, ends, ok);
   } else if (q.t === "duel") {
@@ -157,14 +157,14 @@ async function ask(q) {
     }));
   } else if (q.t === "state") {
     add(el("h2", "", "Which state is this?"), el("p", "hint", "Its counties, colored by how they voted in 2024. Not drawn to the same scale as other states."), stateMap(q.k, null, "Counties of a mystery state"));
-    add(options(q.o, q.k, k => esc(RES.states[k].n), hit => done(hit ? 100 : 0, `${hit ? "Right." : "Not this time."} It's <b>${esc(RES.states[q.k].n)}</b>, ${show(mg(RES.states[q.k]))} in 2024.`, ["./#/state/" + RES.states[q.k].po, "See the state"])));
+    add(options(q.o, q.k, k => esc(RES.states[k].n), hit => done(hit ? 100 : 0, `${hit ? "Right." : "Not this time."} It's <b>${esc(RES.states[q.k].n)}</b>, ${show(mg(RES.states[q.k]))} in 2024.`, ["elections.html#/state/" + RES.states[q.k].po, "See the state"])));
   } else {
     let map, d;
     try { d = await loadYear(q.k); map = await yearMap(q.k); }
     catch (e) { add(el("p", "", "That map didn't load.")); const again = btn("Try again", "go"); again.onclick = () => ask(q); add(again); return put(); }
     const won = d.c.filter(c => c.evr > 0).sort((a, b) => b.evr - a.evr);
     add(el("h2", "", "Which election is this?"), el("p", "hint", `Electoral votes: ${won.map(c => `<b style="color:${c.col}">${c.evr}</b>`).join(" · ")}`), map);
-    add(options(q.o, q.k, String, hit => done(hit ? 100 : 0, `${hit ? "Right." : "Not this time."} It's <b>${q.k}</b>: ${won.slice(0, 4).map(c => `${esc(c.n)} ${c.evr}`).join(", ")}.`, [q.k === 2024 ? "./#/" : "./#/history/" + q.k, "See the county map"])));
+    add(options(q.o, q.k, String, hit => done(hit ? 100 : 0, `${hit ? "Right." : "Not this time."} It's <b>${q.k}</b>: ${won.slice(0, 4).map(c => `${esc(c.n)} ${c.evr}`).join(", ")}.`, [q.k === 2024 ? "elections.html#/" : "elections.html#/history/" + q.k, "See the county map"])));
   }
   put();
 }

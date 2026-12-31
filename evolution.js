@@ -320,7 +320,7 @@ function detail(){
  const name=rows[0][1].name;
  const a=document.createElement('a');a.textContent=name;
  if(mode.value==='mayors')a.href='https://en.wikipedia.org/wiki/List_of_mayors_of_'+(name+({Washington:', D.C.',Buffalo:', New York',Phoenix:', Arizona','San Jose':', California',Jacksonville:', Florida'}[name]||'')).replaceAll(' ','_');
- else if(/^\d{5}$/.test(selected))a.href='./#/county/'+selected;
+ else if(/^\d{5}$/.test(selected))a.href='elections.html#/county/'+selected;
  el.append(a,' · ',rows.map(([y,d])=>y+' '+d.text).join('  /  '));
 }
 function stop(){clearInterval(timer);timer=null;$('play').textContent='▶ Play';$('tip').hidden=true}

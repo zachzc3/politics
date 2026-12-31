@@ -1,5 +1,5 @@
 "use strict";
-// Shared by index.html (Past Elections) and studio.html (Make Your Own): states that could have been.
+// Shared by elections.html (Past Elections) and studio.html (Make Your Own): states that could have been.
 // County lists follow each proposal's usual description; most are approximate, with whole counties.
 const PROPOSED = [   // county lists follow each proposal's usual description; most are approximate, with whole counties
   {id: "sequoyah", n: "Sequoyah", ab: "SQ", yr: 1905, about: "Proposed in 1905 for the Indian Territory, to be run by the Five Tribes. Congress refused and merged it into Oklahoma in 1907. Shown here as the counties of the old Indian Territory.",

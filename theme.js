@@ -56,7 +56,7 @@
 [data-theme="dark"] svg#pmap path.cty,[data-theme="dark"] svg#db-map path.cty{stroke:rgba(18,20,24,.45)}
 .theme-btn{margin-left:auto;align-self:center;flex:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:3px 10px;font:600 12px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:nowrap}
 .theme-btn:hover{color:var(--ink);border-color:var(--ink)}
-[data-theme="dark"] nav.sections.fold a.on{background:#e8eaef;color:#121418}
+@media (max-width:700px){[data-theme="dark"] nav.sections.fold a.on{background:#e8eaef;color:#121418}}
 @media (max-width:700px){.theme-btn{margin-left:6px;min-height:32px;padding:4px 10px}nav.sections.fold .theme-btn{order:999;grid-column:1/-1;margin:8px 0 0;min-height:38px}}
 `;
   const st = document.createElement("style");

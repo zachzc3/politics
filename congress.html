@@ -120,8 +120,8 @@ svg.trend{width:100%;height:auto;display:block;overflow:visible}
 </head>
 <body>
 <header class="top">
-  <nav class="sections"><a href="./#/">2024 Election</a><a href="./#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a class="on" href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
-  <script src="nav.js?v=20261226"></script>
+  <nav class="sections"><a href="elections.html#/">2024 Election</a><a href="elections.html#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a class="on" href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
+  <script src="nav.js?v=home1"></script>
   <h1>Senate, House and governor elections</h1>
   <div class="sub">Every Senate and governor race since 1914 by state and county, plus every U.S. House election in American history (1788–2026, 1st–120th Congresses) with historical district maps. Hover for votes; click a state to zoom in.</div>
 </header>
@@ -445,7 +445,7 @@ async function renderCountyPanel(P) {
         <div class="cty-sub">${ser.s.length} Senate · ${ser.g.length} Governor · ${ser.p.length} Presidential county results (1912–2026). Click any Senate or Governor dot/row to jump to that year.</div></div>
       <div class="cty-acts">
         ${primBtn}
-        <a class="cty-btn" href="./#/county/${cf}">Full county profile →</a>
+        <a class="cty-btn" href="elections.html#/county/${cf}">Full county profile →</a>
         <button class="cty-btn" id="${P.p}cty-close">✕ Close</button>
       </div>
     </div>
@@ -963,9 +963,14 @@ Promise.all([d3.json("data/geo.json" + DV), d3.json("data/cong/senate.json" + DV
   d3.select("#hprev").on("click", () => { if (HY > HYRS[HYRS.length - 1]) { HY -= 2; drawHouse(); } });
   d3.select("#hnext").on("click", () => { if (HY < HYRS[0]) { HY += 2; drawHouse(); } });
   drawHouse();
-  // Deep-link support from primaries.html: #sen/<year>[/<ST>] or #gov/<year>[/<ST>]
+  // Deep-link support from primaries.html: #sen/<year>[/<ST>] or #gov/<year>[/<ST>], and #hou/<year>
   function applyCongHash() {
     const parts = location.hash.replace(/^#/, "").split("/").filter(Boolean);
+    if (parts[0] === "hou") {   // #hou/<year>
+      if (HYRS.includes(+parts[1])) { HY = +parts[1]; drawHouse(); }
+      document.getElementById("hou").scrollIntoView({block: "start"});
+      return;
+    }
     if (parts[0] !== "sen" && parts[0] !== "gov") return;
     const P = parts[0] === "sen" ? PS : PG;
     const yr = +parts[1];

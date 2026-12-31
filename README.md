@@ -3,6 +3,10 @@
 An interactive map of the 2024 U.S. presidential election, from the whole country down to single precincts.
 Live page: https://zachzc3.github.io/politics/
 
+- **Front page** (`index.html`): the 2026 midterms at a glance (seats, Senate and governor maps, closest races, what stands
+  out), a county lookup, and links to every page. Its numbers come from `data/home.json` and `data/home_cty.json`, built by
+  `scripts/build_home.py`; only the headline is written by hand. The presidential maps below are in `elections.html`;
+  their old addresses (`politics/#/county/06037`) are sent there.
 - **National:** a state map (or every county) with the electoral-vote count, the popular vote and a sortable state table.
   Switch the colors between the 2024 margin, the shift since 2020 and turnout; the States map writes each state's
   electoral votes on it (split states as R·D).
@@ -19,7 +23,7 @@ Live page: https://zachzc3.github.io/politics/
   On the 2024 map it also shows how the counties its newcomers left, or its leavers went to, voted in 2024 (IRS moves,
   2023–24, weighted by people). That is how those places voted, not how the movers did. The IRS names a county pair only
   from 20 tax returns up, so the average appears only where the named counties cover at least 40% of the movers
-  (`MOVE_MIN` in `index.html`; about 2,050 counties with 95% of the votes). Alaska is left out: its results are by house
+  (`MOVE_MIN` in `elections.html`; about 2,050 counties with 95% of the votes). Alaska is left out: its results are by house
   district, with codes that collide with its boroughs'.
 - **Precinct:** click a precinct (on the map or in the table) for its result, with the rest of the county dimmed around it.
 - **Metro:** every metropolitan (and, if you like, micropolitan) area, built from its counties, with a table and a
@@ -28,7 +32,7 @@ Live page: https://zachzc3.github.io/politics/
   drawn by a random generator seeded with the date), plus endless practice for each question type: a county's margin,
   which of two counties was more Republican, the mystery state, and the year of an unlabeled electoral map. Scores and
   streaks are kept in the browser only. Changing the question code or the data changes the day's questions.
-- **Menu** (`nav.js`, on every page): the tabs on wide screens; on phones, one button with the pages grouped. To add a
+- **Menu** (`nav.js`, on every page): the pages in four groups, as drop-down menus on wide screens and one button on phones. To add a
   page, add its link to each page's `<nav class="sections">` and its name to a group in `nav.js`.
 - **Past Elections** (its own section, switched from the header): a county map of every presidential election from
   1788 to 2020, with each county drawn as it stood
@@ -242,7 +246,7 @@ whose depth is proportional to population, split at 50% of the two-party vote, w
 population, margin or shift since 2020. Connecticut metros have no 2020 comparison, because 2020 results are by
 the old counties and 2024 by planning region. Each metro page can also show its precincts (Counties / Precincts). A "Spectrum" style draws every metro as one line on a
 dark strip, ordered from most Harris to most Trump (or by shift), line height growing with population. Data files
-are requested with a version query (`DV` in `index.html`); bump it whenever `data/` changes.
+are requested with a version query (`DV` in `elections.html`); bump it whenever `data/` changes.
 
 The national precinct map (National → Precincts, or the Precinct tab from the national view) uses
 `data/p/us.json`, built from the per-state files by `scripts/build_national.py`: every outline simplified to about
@@ -283,6 +287,7 @@ python -I scripts/add_alaska.py <dl>/United_States_presidential_elections_in_Ala
 python -I scripts/build_pop.py <dl>/historical_population.wiki <dl>/apportionment.csv .   # data/studio/pop.json: census populations for Huntington-Hill
 python -I scripts/build_cty.py . <state-migration checkout>   # data/cty/: county and metro vote histories, populations, demographics; after the data/h files
 python -I scripts/build_moves.py . <state-migration checkout>   # data/moves/: who moved between counties (IRS); after data/results.json
+python -I scripts/build_home.py . <states-albers-10m.json>   # data/home.json, data/home_cty.json: the front page; after the 2026 scripts and build_power
 python -I scripts/build_records.py .   # data/records.json (after the election data)
 python -I -X utf8 scripts/build_statewide.py <dl>/statewide_pages.json   # data/statewide_races.json from the Wikipedia pages in scripts/statewide_titles.json (pages missing from the cache are fetched); run before build_records_all
 python -I -X utf8 scripts/build_records_all.py .   # data/records_all.json (all-elections lifetime, closest & per-state records)

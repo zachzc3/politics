@@ -2,234 +2,89 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+// The map app used to be this page: send its old links (#/county/06037, #/history/1932...) to where it lives now
+if (/^#\/./.test(location.hash)) location.replace("elections.html" + location.search + location.hash);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>2024 Presidential Election Results — national, state, county, metro and precinct</title>
-<meta name="description" content="Interactive 2024 U.S. presidential election results: states, counties, metro areas and precincts, built from open data.">
+<title>U.S. Election Atlas — 2026 midterm results and every election since 1788</title>
+<meta name="description" content="2026 midterm results for the Senate, House and governors, how your county voted, and maps of every U.S. election since 1788.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='8' height='16' fill='%232f6db5'/><rect x='8' width='8' height='16' fill='%23d03f3a'/></svg>">
-<style>
-:root{
-  --bg:#f6f5f2; --panel:#fff; --ink:#1d1f24; --muted:#6b6f78; --line:#e3e1dc; --soft:#efede8;
-  --dem:#2f6db5; --rep:#d03f3a; --dem-soft:#dbe6f4; --rep-soft:#f6dcda; --nodata:#d9d7d2; --oth:#7b4fa6;
-  --accent:#1d1f24; --radius:10px;
-}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:inherit}
-header.top{padding:18px 24px 10px;max-width:1400px;margin:0 auto}
-.sections{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
-.sections a:hover{color:var(--ink)}
-.daily{float:right;margin-top:3px;padding:5px 13px;border-radius:99px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;text-decoration:none}
-.daily:hover{opacity:.85}
-@media(max-width:700px){.daily{margin:0 0 10px}}
-.sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
-@media(max-width:700px){.sections{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}.sections::-webkit-scrollbar{display:none}.sections a{flex:none;white-space:nowrap;padding:7px 11px}}
-body.past #tabs,body.past .search{display:none}
-h1{font-size:22px;margin:0 0 2px;letter-spacing:-.01em}
-.sub{color:var(--muted);font-size:13px}
-.wrap{max-width:1400px;margin:0 auto;padding:0 24px 40px}
-/* national summary */
-.summary{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin:10px 0 14px}
-.cand{display:flex;flex-direction:column}
-.cand .nm{font-weight:650;font-size:15px}
-.cand .ev{font-size:34px;font-weight:750;line-height:1}
-.cand .pv{color:var(--muted);font-size:13px}
-.cand.r{align-items:flex-end;text-align:right}
-.cand.d .ev{color:var(--dem)} .cand.r .ev{color:var(--rep)}
-.evbar{grid-column:1/-1;position:relative;height:14px;border-radius:7px;overflow:hidden;background:var(--soft);display:flex}
-.evbar div{height:100%}
-.evbar .mark{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
-.need{color:var(--muted);font-size:12px;text-align:center}
-.tiprow{grid-column:1/-1;color:var(--muted);font-size:12.5px;text-align:center;margin-top:-4px}
-.tiprow b{color:var(--ink)}
-.fun{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:0 8px;font:inherit;font-size:11.5px;color:var(--ink);cursor:pointer;white-space:nowrap;vertical-align:1px}
-.fun:hover{border-color:#bbb}
-.rankbtn{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:12px;padding:3px 10px;cursor:pointer;margin-left:6px}
-.rank{padding:4px 2px}
-.rank .rr{display:grid;grid-template-columns:28px 150px 1fr 150px;gap:8px;align-items:center;font-size:12.5px;padding:2px 4px;border-radius:6px;cursor:pointer}
-.rank .rr:hover{background:var(--soft)}
-.rank .rr .k{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
-.rank .rr .bar{height:12px;border-radius:3px;min-width:2px}
-.rank .rr .val{font-variant-numeric:tabular-nums;white-space:nowrap}
-.rank .rr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rrow.fl{grid-template-columns:1fr;color:var(--muted);font-size:12px}
-.tiprow span[title]{border-bottom:1px dotted #aaa;cursor:help}
-/* nav */
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-.tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
-@media(max-width:700px){header.top{padding:14px 12px 8px}.wrap{padding:0 12px 40px}.tabs{width:100%;max-width:100%;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;white-space:nowrap}#tabs button{padding:6px 7px;font-size:12.5px}.propsel{max-width:100%;margin-left:0}.yearctl{flex-wrap:wrap;max-width:100%}.toggles{max-width:100%}.toggles .yearctl select{min-width:0;max-width:150px}.toggles .yearctl input[type=range]{width:110px}.fun{white-space:normal;border-radius:12px}.bar .search{margin-left:0;width:100%}.bar .search input{width:100%}.bar .sugg{left:0;right:0;width:100%}}
-.tabs button{border:0;background:none;padding:6px 14px;border-radius:999px;font:inherit;cursor:pointer;color:var(--muted)}
-.tabs button.on{background:var(--ink);color:#fff}
-.tabs button:disabled{opacity:.35;cursor:default}
-.crumbs{font-size:13px;color:var(--muted)}
-.crumbs a{cursor:pointer;text-decoration:none;color:var(--ink);font-weight:550}
-.crumbs a:hover{text-decoration:underline}
-.crumbs span.sep{margin:0 6px;color:#b5b2ab}
-.search{margin-left:auto;position:relative}
-.search input{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:999px;width:260px;background:var(--panel)}
-.sugg{position:absolute;right:0;top:38px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.08);width:320px;z-index:20;display:none;max-height:340px;overflow:auto}
-.sugg div{padding:7px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
-.sugg div:hover,.sugg div.hi{background:var(--soft)}
-.sugg small{color:var(--muted)}
-/* main grid */
-.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);gap:14px}
-@media (max-width:980px){.main{grid-template-columns:minmax(0,1fr)}.search input{width:180px}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
-.mapcard{position:relative;padding:10px}
-.maphead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:2px 4px 8px}
-.maphead h2{font-size:17px;margin:0}
-.toggles{display:flex;gap:6px;flex-wrap:wrap}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:var(--panel);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;color:var(--muted)}
-.seg button+button{border-left:1px solid var(--line)}
-.seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
-svg.map{width:100%;height:auto;display:block;touch-action:pan-y;position:relative}
-#pcan{position:absolute;display:none;pointer-events:none}
-#chart{display:none;max-height:78vh;overflow:auto;position:relative}
-.chartzoom{display:inline-flex;gap:4px}
-.chartzoom button{width:26px;height:24px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer}
-svg.bars text{font-size:12px;dominant-baseline:middle}
-svg.bars .hd{font-weight:600;fill:var(--ink)} svg.bars .hd50{fill:var(--muted);font-size:11.5px}
-svg.bars .in{fill:#fff;font-size:11.5px;pointer-events:none}
-svg.bars .nm{font-weight:600;fill:var(--ink)} svg.bars .sub{fill:var(--muted);font-size:11px}
-svg.bars .row{cursor:pointer} svg.bars .row:hover rect{opacity:.85}
-svg.bars .tick20{fill:#111;opacity:.75}
-svg.bars .l50{stroke:#111;stroke-dasharray:2 3;stroke-width:1}
-#chart.dark{border-radius:8px;background:#0b0f17;overflow-x:auto;overflow-y:hidden;max-height:none}
-svg.spec{display:block}
-svg.spec .hit{fill:transparent;cursor:pointer}
-svg.spec .b.on .line{filter:drop-shadow(0 0 4px rgba(255,255,255,.8))}
-svg.spec .lab{fill:#e8eaf0;font-size:11px;font-weight:600;pointer-events:none;stroke:#0b0f17;stroke-width:3px;paint-order:stroke}
-svg.spec .big{fill:rgba(255,255,255,.88);font-size:22px;font-weight:800;letter-spacing:.5px}
-svg.spec .arrow{fill:#e8eaf0;font-size:12px;font-weight:600}
-svg.spec .axis{stroke:rgba(255,255,255,.18)}
-svg.spec .m270{stroke:#fff;stroke-width:2;stroke-dasharray:5 4}
-svg.spec .t270{fill:#fff;font-size:12px;font-weight:700}
-.legend .sw{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
-.legend .tk{display:inline-block;width:2px;height:12px;background:#111;margin:0 5px -2px 4px}
-svg.map path.f{stroke:#fff;stroke-width:.5;vector-effect:non-scaling-stroke;cursor:pointer}
-svg.map path.f.thin{stroke-width:.25}
-svg.map path.f:hover{stroke:var(--ink);stroke-width:1.5}
-svg.map path.f.sel{stroke:var(--ink);stroke-width:2.2}
-svg.map path.f.dim{opacity:.35}
-svg.map path.f.est{opacity:.6}
-svg.map path.outline{fill:none;stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke;pointer-events:none}
-svg.map path.outline.dark{stroke:#555;stroke-width:1.1}
-svg.map text.evl{font-size:12px;font-weight:700;fill:#1d1f24;stroke:#fff;stroke-width:3px;stroke-linejoin:round;paint-order:stroke;text-anchor:middle;pointer-events:none}
-svg.map text.evl.co{font-size:10.5px;text-anchor:start}
-svg.map path.evlead{stroke:#9a968e;stroke-width:.7;fill:none;pointer-events:none;vector-effect:non-scaling-stroke}
-svg.map path.propline{fill:none;stroke:#1d1f24;stroke-width:1.6;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
-.propsel{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:12px;padding:3px 6px;margin-left:6px}
-.hyp{grid-column:1/-1;margin-top:8px;padding:7px 10px;border:1px dashed #1d1f24;border-radius:8px;font-size:13px;text-align:center}
-.hyp .s{color:var(--muted)}
-.cpanel{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
-.cpanel .s,.demo .s{color:var(--muted);font-size:11.5px}
-.cpanel .ttl{font-weight:700;font-size:13px}
-svg.trend{width:100%;height:auto;display:block;margin:4px 0}
-svg.trend .lab{font-size:8.5px;fill:var(--muted)}
-svg.trend .lab.r{fill:var(--rep)} svg.trend .lab.d{fill:var(--dem)} svg.trend .lab.ax{text-anchor:middle}
-svg.trend .zero{stroke:#cfccc5;stroke-width:.7}
-svg.trend .mline{fill:none;stroke:#8d8980;stroke-width:1}
-svg.trend .tline{fill:none;stroke:#155e4b;stroke-width:1.2}
-svg.trend .tdot{fill:#155e4b}
-.demo{margin-top:10px}
-.drow{display:flex;flex-wrap:wrap;gap:0 8px;align-items:baseline;font-size:12.5px;padding:2px 0}
-.drow span:first-child{flex:1}
-.drow .s{flex-basis:100%}
-.demo .split{margin:4px 0}
-svg.spark{width:100%;height:auto;display:block;margin-top:2px}
-svg.spark .sa{fill:#e7e3da} svg.spark .sl{fill:none;stroke:#6b6f78;stroke-width:1.2} svg.spark .sd{fill:#6b6f78}
-svg.spark .lab{font-size:8.5px;fill:var(--muted)} svg.spark .lab.ax{text-anchor:middle} svg.spark .zero{stroke:#cfccc5;stroke-width:.7}
-svg.spark rect.up,svg.spark .lab.up{fill:#2f8a5b} svg.spark rect.dn,svg.spark .lab.dn{fill:#c8572d}
-.pshift b.up{color:#2f8a5b} .pshift b.dn{color:#c8572d}
-.dtab{width:100%;font-size:12px;border-collapse:collapse}
-.dtab td,.dtab th{padding:2px 4px;text-align:right}.dtab td:first-child{text-align:left}
-.dtab .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
-.demo .src{margin-top:8px}
-.moves{margin-top:12px}
-.mvhead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:space-between}
-.moves .lead{font-size:13px;margin:6px 0 4px}
-.mvrow{display:grid;grid-template-columns:128px 1fr 52px;gap:8px;align-items:center;font-size:12px;padding:3px 0}
-.mvrow b{text-align:right;font-variant-numeric:tabular-nums}
-.mvbar{position:relative;height:12px;background:var(--soft);border-radius:3px}
-.mvbar i{position:absolute;top:0;bottom:0;border-radius:3px}
-.mvbar u{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
-.moves .dtab a{text-decoration-color:var(--line);text-underline-offset:2px}
-.moves .dtab th{background:none}.moves .dtab{margin:6px 0 4px}.moves .dtab th:first-child{text-align:left}
-.propchip{border:1px dashed #1d1f24;background:var(--panel);border-radius:999px;font:inherit;font-size:12px;padding:2px 9px;cursor:pointer;margin-left:4px}
-svg.map path.bg{fill:#e9e7e2;stroke:#fff;stroke-width:.6;vector-effect:non-scaling-stroke}
-.legend{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);padding:6px 4px 0;flex-wrap:wrap}
-.legend .grad{height:10px;width:220px;border-radius:5px}
-.legend .ticks{display:flex;justify-content:space-between;width:220px}
-.legend .hz{display:inline-block;width:12px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:3px;background:repeating-linear-gradient(45deg,#c9a9a6 0 2px,#fff 2px 4px)}
-svg.map path.hatch{fill:url(#hatch);pointer-events:none}
-.legend .nd{display:inline-block;width:12px;height:10px;background:var(--nodata);border-radius:2px;vertical-align:-1px;margin-right:3px}
-.zoombtns{position:absolute;right:16px;bottom:44px;display:flex;flex-direction:column;gap:4px}
-.zoombtns button{width:28px;height:28px;border:1px solid var(--line);background:var(--panel);border-radius:6px;cursor:pointer;font-size:15px;line-height:1}
-.note{font-size:12px;color:var(--muted);padding:4px 6px}
-.loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.6);font-weight:600;border-radius:var(--radius)}
-/* side panel */
-.side{display:flex;flex-direction:column;gap:14px;min-width:0}
-.result{padding:14px 16px}
-.result h3{margin:0 0 2px;font-size:18px}
-.result .meta{color:var(--muted);font-size:12px;margin-bottom:10px}
-.rrow{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--soft)}
-.rrow:first-of-type{border-top:0}
-.sw{width:12px;height:12px;border-radius:3px}
-.rrow .v{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
-.rrow .p{font-variant-numeric:tabular-nums;font-weight:650;min-width:52px;text-align:right}
-.win{font-size:11px;font-weight:700;color:#fff;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px}
-.split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 4px;background:var(--soft)}
-.marg{font-weight:700}
-.marg.R{color:var(--rep)} .marg.D{color:var(--dem)} .marg.O{color:var(--oth)}
-.yearctl{display:inline-flex;align-items:center;gap:6px;margin-right:8px}
-.yearctl button,.yearctl select{border:1px solid var(--line);background:var(--panel);border-radius:7px;font:inherit;font-size:12px;padding:3px 8px;cursor:pointer}
-.yearctl button:disabled{opacity:.35;cursor:default}
-.yearctl input[type=range]{width:150px}
-.yearctl .yv{font-weight:700;min-width:34px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chip{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;background:var(--panel)}
-.chip:hover{background:var(--soft)}
-.tablecard{display:flex;flex-direction:column;min-height:0}
-.tablehead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px 6px}
-.tablehead h4{margin:0;font-size:14px}
-.tablehead input{font:inherit;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;width:150px}
-.tscroll{max-height:560px;overflow:auto;border-top:1px solid var(--line)}
-table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
-th{position:sticky;top:0;background:#faf9f7;text-align:right;font-weight:600;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
-th:first-child,td:first-child{text-align:left}
-th.sorted{color:var(--ink)}
-td{padding:5px 8px;border-bottom:1px solid var(--soft);text-align:right;white-space:nowrap}
-.tscroll{container-type:inline-size}
-@container (max-width:520px){th{padding:6px 5px}td{padding:5px 5px}table{font-size:12px}}
-@container (max-width:450px){th{padding:6px 3.5px}td{padding:5px 3.5px}table{font-size:11.5px}}
-td:first-child{max-width:190px;overflow:hidden;text-overflow:ellipsis}
-tbody tr{cursor:pointer}
-tbody tr:hover{background:#f7f6f3}
-tbody tr.sel{background:#efeee9}
-td .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
-td.nomap{color:var(--muted)}
-#tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.12);padding:9px 11px;font-size:12.5px;z-index:50;display:none;min-width:210px;max-width:300px}
-#tip b.t{display:block;font-size:13.5px;margin-bottom:4px}
-#tip .l{display:grid;grid-template-columns:10px 1fr auto auto;gap:6px;align-items:center;font-variant-numeric:tabular-nums}
-#tip .l .p{font-weight:650;text-align:right;min-width:46px}
-#tip .l .v{color:var(--muted);text-align:right}
-#tip .m{margin-top:5px;padding-top:5px;border-top:1px solid var(--soft);display:flex;justify-content:space-between;gap:10px}
-#tip .s{color:var(--muted);font-size:11.5px}
-footer{max-width:1400px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:12.5px}
-footer h3{color:var(--ink);font-size:14px;margin:18px 0 6px}
-footer li{margin:3px 0}
-/* iPhones zoom the page when a field under 16px gets focus */
-@media(pointer:coarse){input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=button],[type=submit]),select,textarea{font-size:16px!important}}
-</style>
 <meta property="og:type" content="website">
 <meta property="og:title" content="U.S. Election Atlas">
-<meta property="og:description" content="Every presidential election since 1788 and 2024 down to the precinct, plus presidents, Congress, governors, primaries, a swingometer, voting-group shifts and a make-your-own map.">
+<meta property="og:description" content="2026 midterm results, how your county voted, and maps of every U.S. election since 1788.">
 <meta property="og:url" content="https://zachzc3.github.io/politics/">
 <meta property="og:image" content="https://zachzc3.github.io/politics/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1dc;--soft:#efede8;--dem:#2f6db5;--rep:#d03f3a;--ind:#7b4fa6;--none:#e2e0da;--radius:10px}
+[data-theme="dark"]{--none:#343a46}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+header.top{padding:18px 24px 6px;max-width:1240px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
+.daily{float:right;margin-top:3px;padding:5px 13px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;text-decoration:none}
+.daily:hover{opacity:.85}
+h1{font-size:28px;line-height:1.2;margin:0 0 4px;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:17px;margin:0}
+.sub{color:var(--muted);font-size:14px;max-width:100ch}
+.wrap{max-width:1240px;margin:0 auto;padding:8px 24px 48px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.R{color:var(--rep)} .D{color:var(--dem)} .I,.L{color:var(--ind)}
+.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.seats a{display:block;text-decoration:none}
+.seats a:hover,.go a:hover{border-color:var(--muted)}
+.seats .hd{display:flex;justify-content:space-between;align-items:baseline}
+.seats .hd small{color:var(--muted);font-size:12.5px}
+.nums{display:flex;justify-content:space-between;align-items:baseline;font-size:30px;font-weight:750;line-height:1.25;font-variant-numeric:tabular-nums}
+.nums small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.sbar{display:flex;position:relative;height:12px;border-radius:6px;overflow:hidden;background:var(--soft);margin:4px 0 8px}
+.sbar i{height:100%}.sbar u{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.was{font-size:12.5px;color:var(--muted)}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:14px;margin-top:14px;align-items:start}
+.maphd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);font:inherit;font-size:13px;padding:5px 12px;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
+#map{width:100%;height:auto;display:block}
+#map path{stroke:var(--panel);stroke-width:1;stroke-linejoin:round}
+#map path.flip{stroke:var(--ink);stroke-width:2.2}
+#map a{cursor:pointer;outline:none} #map a:hover path,#map a:focus-visible path{stroke:var(--ink);stroke-width:3}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.leg i{display:inline-block;width:13px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.info{min-height:42px;font-size:13px;padding-top:8px;margin-top:8px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-weight:600;color:var(--muted);text-align:left;font-size:12px}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line)} tr:last-child td{border-bottom:0}
+td:last-child,th:last-child{text-align:right;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+td a{text-underline-offset:2px;text-decoration-color:var(--line)}
+.stack{display:grid;gap:14px}
+.find{position:relative;margin:8px 0 0}
+.find input{width:100%;font:inherit;font-size:16px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
+#sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.14);max-height:300px;overflow:auto}
+#sugg div{padding:8px 12px;cursor:pointer}#sugg div.hi,#sugg div:hover{background:var(--soft)}
+#cty{margin-top:10px}#cty .nm{font-weight:700;font-size:15px}
+.s{font-size:12.5px;color:var(--muted)}
+.finds{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}
+.finds .big{font-size:24px;font-weight:750;line-height:1.2}
+.finds p{margin:4px 0 8px}
+.finds a{font-weight:600;font-size:13px}
+h2.sec{margin:28px 0 0;font-size:19px}
+.go{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}
+.go h3{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 8px}
+.go a{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:8px}
+.go a b{display:block}.go a span{color:var(--muted);font-size:12.5px}
+footer{margin-top:24px;font-size:12.5px;color:var(--muted);max-width:90ch}
+@media(max-width:1000px){.finds,.go{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.daily{margin:0 0 10px}header.top{padding:14px 12px 4px}.wrap{padding:8px 12px 40px}h1{font-size:24px}.seats,.finds{grid-template-columns:1fr;gap:10px}.card{padding:13px 14px}.sections{flex-wrap:nowrap}}
+@media(max-width:560px){.go{grid-template-columns:1fr}}
+</style>
 <script defer src="/projects.js" data-project="El"></script>
 <script src="theme.js"></script>
 </head>
@@ -237,1627 +92,147 @@ footer li{margin:3px 0}
 <header class="top">
 <a href="https://zachzc3.github.io/" style="display:inline-block;padding:6px 0;font-size:14px;color:inherit;opacity:.8;text-decoration:none;margin-left:12px;">← All projects</a>
 <a class="daily" href="play.html">Play today’s map challenge</a>
-  <nav class="sections" id="sections"><a data-s="2024" href="#/">2024 Election</a><a data-s="past" href="#/history/2020">Past Elections · 1788–2020</a><a data-s="studio" href="studio.html">Make Your Own</a><a data-s="swing" href="swing.html">Swingometer</a><a data-s="pres" href="presidents.html">Presidents</a><a data-s="rec" href="records.html">Winners &amp; Losers</a><a data-s="pow" href="power.html">Congress, Court &amp; Governors</a><a data-s="cong" href="congress.html">Senate &amp; House</a><a data-s="shifts" href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
-  <script src="nav.js?v=evolution1"></script>
-  <h1>2024 Presidential Election</h1>
-  <div class="sub">Official results by state, county, metro area and precinct. Hover or tap for vote counts and margins; click to drill down.</div>
+  <nav class="sections"><a href="elections.html#/">2024 Election</a><a href="elections.html#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
+  <script src="nav.js?v=home1"></script>
+  <h1>Democrats won the House and the Senate in 2026</h1>
+  <div class="sub">Midterm results for the Senate, the House and governors, and maps of every U.S. election since 1788.</div>
 </header>
-<div class="wrap">
-  <section class="summary" id="summary"></section>
-  <div class="bar">
-    <div class="tabs" id="tabs">
-      <button data-v="national">National</button>
-      <button data-v="state">State</button>
-      <button data-v="county">County</button>
-      <button data-v="metro">Metro</button>
-      <button data-v="chart">Charts</button>
-      <button data-v="precinct">Precinct</button>
-    </div>
-    <div class="crumbs" id="crumbs"></div>
-    <div class="search"><input id="q" type="search" placeholder="Find a state, county or metro…" autocomplete="off"><div class="sugg" id="sugg"></div></div>
-  </div>
-  <div class="main">
-    <div class="card mapcard">
-      <div class="maphead"><h2 id="maptitle"></h2><div class="toggles" id="toggles"></div></div>
-      <canvas id="pcan"></canvas>
-      <svg class="map" id="map" viewBox="0 0 975 610"></svg>
-      <div id="chart"></div>
-      <div class="zoombtns"><button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">−</button><button id="zreset" title="Reset view">⟲</button></div>
-      <div class="legend" id="legend"></div>
-      <div class="note" id="mapnote"></div>
-      <div class="loading" id="loading">Loading…</div>
-    </div>
-    <div class="side">
-      <div class="card result" id="result"></div>
-      <div class="card tablecard">
-        <div class="tablehead"><h4 id="ttitle"></h4><input id="tfilter" type="search" placeholder="Filter…"></div>
-        <div class="tscroll"><table id="table"><thead></thead><tbody></tbody></table></div>
-      </div>
+<main class="wrap">
+  <section class="seats" id="seats" aria-label="Seats after the 2026 elections"></section>
+  <div class="two">
+    <section class="card">
+      <div class="maphd"><h2 id="mapt">Senate races, 2026</h2><span class="seg" id="office"><button type="button" data-o="sen">Senate</button><button type="button" data-o="gov">Governors</button></span></div>
+      <svg id="map" viewBox="0 0 975 610" role="group" aria-labelledby="mapt"></svg>
+      <div class="leg" id="leg"></div>
+      <div class="info" id="info" aria-live="polite"></div>
+    </section>
+    <div class="stack">
+      <section class="card"><h2><label for="q">How did your county vote?</label></h2>
+        <div class="find"><input id="q" type="search" placeholder="Type a county, such as Bucks" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list"><div id="sugg" role="listbox" hidden></div></div>
+        <div id="cty" aria-live="polite"></div></section>
+      <section class="card"><h2>Closest races</h2><table id="close"></table></section>
     </div>
   </div>
-</div>
-<footer>
-  <h3>About the data</h3>
-  <ul>
-    <li><b>States:</b> official certified totals compiled by the MIT Election Data + Science Lab (MEDSL), CC0. Electoral votes as cast (Maine and Nebraska split by district).</li>
-    <li><b>Counties:</b> Tony McGovern's county-level results (MIT License). Alaska reports by state house district, so its "counties" are the 40 districts; Connecticut uses its nine planning regions. The 2020 comparison uses the same source.</li>
-    <li><b>Metro areas:</b> county results summed over the Census Bureau's 2023 metropolitan and micropolitan statistical area (CBSA) delineations. Alaska's boroughs are summed from precinct returns. Populations: Census Bureau 2024 estimates.</li>
-    <li><b>Precincts:</b> 2024 precinct boundaries with their 2024 general-election results from the <a href="https://redistrictingdatahub.org/">Redistricting Data Hub</a> (RDH), which compiles them from state and county election offices, OpenElections and VEST-style processing; each state's file lists its own sources. Every precinct shape carries its own result. Where a county reports some votes (such as absentee or early) only countywide, the Hub spreads them over that county's precincts, so those precinct numbers are estimates. RDH files are downloaded with an RDH account under the Hub's terms of use; the files state no open license and are used at the site owner's decision, with credit to the Hub. D.C. still uses MEDSL 2024 precinct returns (CC0) matched to the Census Bureau's 2020 voting districts.</li>
-    <li><b>Past elections (1868–2020):</b> county returns from Javier Algara and Isaac Amlani's county-level presidential returns (Harvard Dataverse, <a href="https://doi.org/10.7910/DVN/DGUMFI">doi:10.7910/DVN/DGUMFI</a>, CC0), which give Democratic, Republican and total votes, so all other candidates are one "other" column; there are no Alaska county returns. Counties are drawn as they stood on each Election Day, from the Newberry Library's <a href="https://digital.newberry.org/ahcb/">Atlas of Historical County Boundaries</a> (through 2000; free to reuse) and Census Bureau shapes after. National popular-vote figures there are sums of the county returns, so they can differ slightly from official totals; electoral votes are as cast.</li>
-    <li><b>Past elections (1788–1864):</b> county returns from <a href="https://elections.lib.tufts.edu/">A New Nation Votes</a> (Tufts University, CC0) through 1824 and from the county tables of Wikipedia's state election pages (CC BY-SA 4.0) after; statewide results and electoral votes from those pages' infoboxes. County returns survive for only some states each year; the rest show their statewide result, faded. Counties and states are drawn as they stood on each Election Day.</li>
-    <li><b>Tipping point and swing voters:</b> the tipping-point state is the one whose electoral votes put the winner over the top, counting the winner's states from safest to closest. The swing figure is the fewest voters who, switching from a state's leader to the runner-up, would have given the runner-up a majority of electoral votes, found exactly over the states that chose electors by popular vote (Maine and Nebraska's district electors stay as cast). Before 1868 statewide totals are incomplete in places, and 1868–2020 count all third parties as one "other".</li>
-    <li><b>"≈" comparisons:</b> click one to switch between stadiums (the nearest in size, from Wikipedia's "List of U.S. stadiums by capacity", CC BY-SA 4.0), indoor arenas for smaller numbers (Wikipedia's "List of indoor arenas in the United States", CC BY-SA 4.0), full Boeing 747s (416 passengers, the 747-400's typical load per Wikipedia's "Boeing 747"), the county closest in population (Census Bureau 2024 estimates), and a line of people standing 2 feet apart. The share of all votes cast is always shown beside the number.</li>
-    <li><b>Make Your Own:</b> starts from each year's real result, with electoral votes by state from Wikipedia's national election pages and House seats from its "United States congressional apportionment" table (both CC BY-SA 4.0).</li>
-    <li><b>Shapes:</b> Census Bureau cartographic boundary files (2024 states and counties, 2023 CBSAs, Alaska's 2024 state house districts), simplified.</li>
-  </ul>
-  <p>Sources, licenses and build scripts: <a href="https://github.com/zachzc3/politics">github.com/zachzc3/politics</a>.</p>
-</footer>
-<div id="tip"></div>
-<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
-<script src="proposed.js?v=20261211b"></script>
+  <h2 class="sec">What stands out</h2>
+  <section class="finds" id="finds"></section>
+  <h2 class="sec">Explore the atlas</h2>
+  <section class="go">
+    <div><h3>Elections</h3>
+      <a href="congress.html"><b>Senate &amp; House</b><span>Every Senate and governor race since 1914, every House race since 1788</span></a>
+      <a href="elections.html#/"><b>2024 Election</b><span>President, by state, county, metro and precinct</span></a>
+      <a href="elections.html#/history/2020"><b>Past Elections</b><span>County maps of every presidential race, 1788–2020</span></a>
+      <a href="primaries.html"><b>Primaries</b><span>President, Senate and governor nominations</span></a></div>
+    <div><h3>Trends and power</h3>
+      <a href="evolution.html"><b>Political Evolution</b><span>Animated maps of how places changed sides</span></a>
+      <a href="shifts.html"><b>American Shifts</b><span>How groups of voters moved since 1848</span></a>
+      <a href="power.html"><b>Congress, Court &amp; Governors</b><span>Who held power, year by year</span></a>
+      <a href="records.html"><b>Winners &amp; Losers</b><span>Records, margins and politicians’ careers</span></a></div>
+    <div><h3>Presidents</h3>
+      <a href="presidents.html"><b>Presidents</b><span>Where they were born and died, and when they lived</span></a>
+      <a href="connections.html"><b>Connections</b><span>How every president is linked to every other</span></a>
+      <a href="coalitions.html"><b>Ideological Spectrum</b><span>Presidents and nominees, left to right</span></a></div>
+    <div><h3>Make and play</h3>
+      <a href="play.html"><b>Play</b><span>Five map questions a day</span></a>
+      <a href="studio.html"><b>Make Your Own</b><span>Redraw the 2024 election</span></a>
+      <a href="swing.html"><b>Swingometer</b><span>Change how groups voted and watch the map move</span></a></div>
+  </section>
+  <footer>2026 counts were read in December 2026; some were not yet certified. Sources are listed on <a href="congress.html">Senate &amp; House</a> and in the <a href="https://github.com/zachzc3/politics#readme">data notes</a>. For population, migration and the economy, see the <a href="https://zachzc3.github.io/state-migration/">U.S. State Atlas</a>.</footer>
+</main>
 <script>
-"use strict";
-const W = 975, H = 610;
-const DV = "?v=moves1";            // bump when data/ changes, so browsers never mix a new page with old data
-const fmt = d3.format(","), pct = d3.format(".1%");
-const ST = {}, CTY = {}, MET = {};   // features by id
-let RES, GEO, PIDX = {};
-const PREC = {};                      // state po -> {rows, feats}
-const state = {view: "national", st: null, cty: null, met: null, prec: null, mode: "margin", natLayer: "states", metType: "metro", sel: null, chartSet: "top25", chartSort: "pop", chartStyle: "bars", chartLevel: "metros", chartZoom: 1, metLayer: "counties"};
-const svg = d3.select("#map");
-svg.append("defs").html('<pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="rgba(255,255,255,.75)"/></pattern>');
-const g = svg.append("g");
-const tip = d3.select("#tip");
+const DV = "?v=home1";   // bump when data/home*.json change
+const $ = id => document.getElementById(id), fmt = n => n.toLocaleString("en-US");
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+const PARTY = {D: "Democrat", R: "Republican", I: "independent", L: "Libertarian"}, VAR = {D: "var(--dem)", R: "var(--rep)", I: "var(--ind)"};
+const BASE = {D: [23, 79, 151], R: [179, 32, 28], I: [91, 45, 142]}, NEUT = [244, 241, 236];
+const shade = (p, m) => { const k = 0.15 + 0.85 * Math.pow(Math.min(1, m / 60), 0.75), b = BASE[p] || BASE.I; return `rgb(${b.map((v, i) => Math.round(NEUT[i] + (v - NEUT[i]) * k))})`; };
+const lead = (p, m) => `<span class="${p}">${p}+${m < 0.05 ? "0" : m.toFixed(1)}</span>`;
+const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+let H, office = "sen";
+const url = (o, s) => `congress.html#${o}/2026/${s}`, noun = {sen: "Senate", gov: "governor"};
 
-// ---------- colors ----------
-const NEUT = "#f4f1ec";
-function marginColor(m) {          // m = (R - D) / total; positive = Republican
-  if (m == null || isNaN(m)) return getComputedStyle(document.documentElement).getPropertyValue("--nodata");
-  const t = Math.min(1, Math.abs(m) / 0.6), k = Math.pow(t, 0.75);
-  return d3.interpolateLab(NEUT, m > 0 ? "#b3201c" : "#174f97")(0.12 + 0.88 * k);
-}
-function shiftColor(s) {           // s = change in (R-D)/T since 2020
-  if (s == null || isNaN(s)) return "#d9d7d2";
-  const t = Math.min(1, Math.abs(s) / 0.2), k = Math.pow(t, 0.8);
-  return d3.interpolateLab(NEUT, s > 0 ? "#c2410c" : "#3b5bdb")(0.1 + 0.9 * k);
-}
-const mg = r => r && r.T ? (r.R - r.D) / r.T : null;
-const sh = r => r && r.p && r.p[2] && r.T ? mg(r) - (r.p[0] - r.p[1]) / r.p[2] : null;
-function mtxt(m) { if (m == null) return "—"; const v = Math.abs(m) * 100; return (m > 0 ? "R+" : m < 0 ? "D+" : "") + (v < 0.05 ? "0" : v.toFixed(1)); }
-function stxt(s) { if (s == null) return "—"; return (s > 0 ? "R +" : "D +") + (Math.abs(s) * 100).toFixed(1); }
-const TITLE24 = document.title, SUB24 = document.querySelector("header.top .sub").textContent;
-let CAND = null;                      // History tab: {r, d, rf, df, prev, y}; null = 2024
-const CN = () => CAND || {r: "Trump", d: "Harris", rf: "Donald Trump (R)", df: "Kamala Harris (D)", prev: 2020, y: 2024};
-// turnout: votes cast per 100 residents of all ages (eligible-voter counts don't exist for most years and counties)
-const TURN_MAX = 0.7;
-function turnColor(t) {
-  if (t == null || !isFinite(t) || t <= 0 || t > 1.2) return getComputedStyle(document.documentElement).getPropertyValue("--nodata");
-  return d3.interpolateLab("#f1eee4", "#155e4b")(0.08 + 0.92 * Math.pow(Math.min(1, t / TURN_MAX), 0.9));
-}
-const turnTxt = t => t == null || !isFinite(t) || t > 1.2 ? "—" : (t * 100).toFixed(1);
-const tpOf = r => r && r.T && r.pop ? r.T / r.pop : null;
-const fillFor = r => CAND ? histFill(r) : state.mode === "turnout" ? turnColor(tpOf(r)) : state.mode === "shift" ? shiftColor(sh(r)) : marginColor(mg(r));
-const MODES24 = [["margin", "Margin"], ["shift", "Shift from 2020"], ["turnout", "Turnout"]];
-const TURN_COL = {k: "tp", t: "Turnout", f: r => turnTxt(tpOf(r)), v: r => tpOf(r) ?? -1};
-
-// ---------- tooltip ----------
-function tipHTML(title, r, extra) {
-  const C = CN();
-  if (!r || !r.T) return `<b class="t">${title}</b><div class="s">${extra || `No ${C.y} results matched here`}</div>`;
-  const O = Math.max(0, r.T - r.R - r.D);
-  const lines = [[C.r, r.R, "var(--rep)"], [C.d, r.D, "var(--dem)"], [C.o || "Other", O, C.o ? "var(--oth)" : "#a9a59c"]]
-    .map(([n, v, c]) => `<div class="l"><span class="sw" style="background:${c}"></span><span>${n}</span><span class="v">${fmt(v)}</span><span class="p">${pct(v / r.T)}</span></div>`).join("");
-  const m = mg(r), s = sh(r);
-  return `<b class="t">${title}</b>${lines}<div class="m"><span>Margin <b class="marg ${m > 0 ? "R" : "D"}">${mtxt(m)}</b></span><span>${fmt(r.T)} votes</span></div>` +
-    (s != null ? `<div class="s">Shift since ${C.prev}: <b>${stxt(s)}</b> (${C.prev} margin ${mtxt((r.p[0] - r.p[1]) / r.p[2])})</div>` : "") +
-    (state.mode === "turnout" ? `<div class="s">Turnout: <b>${turnTxt(tpOf(r))}</b> votes per 100 residents${r.pop ? ` (${fmt(r.pop)} people)` : ""}</div>` : "") +
-    (extra ? `<div class="s">${extra}</div>` : "");
-}
-function showTip(ev, html) {
-  tip.html(html).style("display", "block");
-  const tw = tip.node().offsetWidth, th = tip.node().offsetHeight;
-  let x = ev.clientX + 14, y = ev.clientY + 14;
-  if (x + tw > innerWidth - 8) x = ev.clientX - tw - 14;
-  if (y + th > innerHeight - 8) y = ev.clientY - th - 14;
-  tip.style("left", x + "px").style("top", y + "px");
-}
-const hideTip = () => tip.style("display", "none");
-
-// ---------- zoom ----------
-// One finger scrolls the page until the map is zoomed in; two fingers always work the map.
-const zoom = d3.zoom().scaleExtent([1, 60]).filter(e=>e.touches?e.touches.length>1||d3.zoomTransform(svg.node()).k>1.01:(!e.ctrlKey||e.type==='wheel')&&!e.button).on("zoom", e => { svg.style("touch-action", e.transform.k > 1.01 ? "none" : "pan-y"); g.attr("transform", e.transform); npZoom(e.transform); });
-svg.call(zoom).on("dblclick.zoom", null);
-d3.select("#zin").on("click", () => svg.transition().call(zoom.scaleBy, 1.6));
-d3.select("#zout").on("click", () => svg.transition().call(zoom.scaleBy, 1 / 1.6));
-d3.select("#zreset").on("click", () => svg.transition().call(zoom.transform, d3.zoomIdentity));
-
-// ---------- projections ----------
-const natProj = d3.geoAlbersUsa().scale(1300).translate([487.5, 305]);
-function localProj(feature) {
-  const [cx, cy] = d3.geoCentroid(feature);
-  return d3.geoConicConformal().parallels([cy - 2, cy + 2]).rotate([-cx, 0]).center([0, cy])
-    .fitExtent([[12, 12], [W - 12, H - 12]], feature);
-}
-
-// ---------- data ----------
-// d3 wants exterior rings clockwise (holes counter-clockwise); the TopoJSON here is built the other way round
-function ringArea(r) { let a = 0; for (let i = 0, n = r.length - 1; i < n; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return a / 2; }
-function rewindPoly(rings) { rings.forEach((r, i) => { const a = ringArea(r); if ((i === 0 && a > 0) || (i > 0 && a < 0)) r.reverse(); }); }
-function rewind(f) {
-  const g = f.geometry; if (!g) return f;
-  if (g.type === "Polygon") rewindPoly(g.coordinates);
-  else if (g.type === "MultiPolygon") g.coordinates.forEach(rewindPoly);
-  return f;
-}
-function feats(topo, obj) { return topojson.feature(topo, obj).features.map(rewind); }
-const stateOfPo = {};
-async function load() {
-  [GEO, RES] = await Promise.all([d3.json("data/geo.json" + DV), d3.json("data/results.json" + DV)]);
-  PIDX = await d3.json("data/p/index.json" + DV).catch(() => ({}));
-  TIP = await d3.json("data/h/tipping.json" + DV).catch(() => ({}));
-  FUN = await d3.json("data/fun.json" + DV).catch(() => null);
-  for (const f of feats(GEO, GEO.objects.states)) { f.id = f.properties.i; ST[f.id] = f; stateOfPo[f.properties.a] = f.id; }
-  for (const f of feats(GEO, GEO.objects.counties)) { f.id = f.properties.i; CTY[f.id] = f; }
-  for (const f of feats(GEO, GEO.objects.metros)) { f.id = f.properties.i; MET[f.id] = f; }
-  STATE_MESH = topojson.mesh(GEO, GEO.objects.states, (a, b) => a !== b);
-  buildSummary();
-  buildSearch();
-  window.addEventListener("hashchange", route);
-  route();
-}
-let STATE_MESH, TIP = {}, FUN = null;
-// ---------- "≈" chips: a vote count as stadiums, Boeing 747s or a county's population; click to cycle ----------
-const FUN_MODES = ["stadium", "carrier", "747", "county", "line"];
-let funMode = (() => { try { const m = localStorage.getItem("funMode"); return FUN_MODES.includes(m) ? m : "stadium"; } catch (e) { return "stadium"; } })();
-function shareTxt(n, total) {   // always shown next to a vote count
-  if (!total) return "";
-  const x = n / total * 100;
-  return ` (${x < 0.01 ? x.toFixed(4) : x < 1 ? x.toFixed(3) : x.toFixed(1)}% of all votes)`;
-}
-function funText(n, total) {
-  if (!FUN || !n) return "";
-  if (funMode === "share" && total) {
-    const x = n / total * 100;
-    return `${x < 0.01 ? x.toFixed(4) : x < 1 ? x.toFixed(3) : x.toFixed(1)}% of the ${fmt(total)} votes cast`;
-  }
-  if (funMode === "line") {     // people standing 2 feet apart
-    const ft = n * 2, mi = ft / 5280;
-    return mi < 1 ? `a line of people ${fmt(Math.round(ft))} feet long` : `a line of people ${mi < 10 ? mi.toFixed(1) : fmt(Math.round(mi))} miles long`;
-  }
-  const p = x => (x >= 0.9 && x <= 1.1 ? (x * 100).toFixed(2) : x < 0.1 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
-  const times = x => (x < 10 ? x.toFixed(1) : fmt(Math.round(x))) + "×";
-  const S = FUN.stadiums.filter(x => x[1] >= 25000), N = FUN.nba || [], CAR = FUN.carrier || 5000;
-  const closest = (L, v) => L.reduce((a, b) => Math.abs(b[1] - v) < Math.abs(a[1] - v) ? b : a);
-  const carrier = () => { const k = n / CAR; return k < 1 ? `${p(k)} of an aircraft carrier's crew (about ${fmt(CAR)} on a Nimitz-class carrier with its air wing)`
-    : `the crews of ${k < 10 ? k.toFixed(1) : fmt(Math.round(k))} aircraft carriers (about ${fmt(CAR)} each)`; };
-  const jet = () => { const k = n / FUN.b747; return k < 1 ? `${p(k)} of a full Boeing 747` : `${k < 10 ? k.toFixed(1) : fmt(Math.round(k))} full Boeing 747s`; };
-  if (funMode === "carrier") return carrier();
-  if (funMode === "747") return jet();
-  if (funMode === "county") {
-    let best = null, bd = Infinity;
-    for (const [id, c] of Object.entries(RES.counties)) {
-      if (!c.pop) continue;
-      const d = Math.abs(Math.log(c.pop / n));
-      if (d < bd) { bd = d; best = [c, id]; }
-    }
-    const [c, id] = best, st = RES.states[id.slice(0, 2)], r = n / c.pop, where = `${c.n}, ${st ? st.po : ""} (pop. ${fmt(c.pop)})`;
-    return r > 0.97 && r < 1.03 ? `everyone in ${where}` : r < 1 ? `${p(r)} of everyone in ${where}` : `${times(r)} everyone in ${where}`;
-  }
-  if (n < 1000) return jet();                   // stadium mode, by size: a planeload, carrier crews, an NBA arena, a stadium
-  if (n < 12000) return carrier();
-  if (n < 22500 && N.length) { const a = closest(N, n); return `${p(n / a[1])} of ${a[0]}, home of the ${a[2]} (${fmt(a[1])})`; }
-  const big = S[0], nm = s => s[0];
-  if (n > big[1] * 1.1) return `${times(n / big[1])} ${nm(big)} (${fmt(big[1])})`;
-  let s = S[0];
-  for (const x of S) if (Math.abs(x[1] - n) < Math.abs(s[1] - n)) s = x;
-  return `${p(n / s[1])} of ${nm(s)}, ${s[2]} (${fmt(s[1])})`;
-}
-function funChip(n, total) { return FUN && n ? `<button class="fun" data-n="${n}" data-t="${total || ""}" title="Click for another comparison: stadium or arena, aircraft carriers, 747s, county, line of people">≈ ${funText(n, total)}</button>` : ""; }
-document.addEventListener("click", ev => {
-  const b = ev.target.closest && ev.target.closest(".fun");
-  if (!b) return;
-  ev.stopPropagation();
-  funMode = FUN_MODES[(FUN_MODES.indexOf(funMode) + 1) % FUN_MODES.length];
-  try { localStorage.setItem("funMode", funMode); } catch (e) {}
-  document.querySelectorAll(".fun").forEach(el => el.textContent = "≈ " + funText(+el.dataset.n, +el.dataset.t || 0));
-}, true);
-// the state that put the winner over the top, and the fewest voters who could have flipped the result
-// (scripts/build_tipping.py: switching from a state's leader to the runner-up, cheapest set of states that wins)
-function tipRow(y, names) {
-  const t = TIP[y];
-  if (!t || t.none) return "";
-  const andList = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
-  const last = n => n.split(" ").filter(w => !/^(Jr\.|II|III)$/.test(w)).pop();
-  const parts = [];
-  if (t.tp) parts.push(`Tipping-point state: <b>${t.tp.s}</b>` + (t.tp.m != null
-    ? ` (${last(names[t.w])} +${(t.tp.m * 100).toFixed(t.tp.m < 0.001 ? 3 : t.tp.m < 0.01 ? 2 : 1)})` : " (electors chosen by the legislature)"));
-  if (t.sw) {
-    const st = t.sw.st, shown = st.length > 4 ? [...st.slice(0, 3).map(d => d[0]), `${st.length - 3} more states`] : st.map(d => d[0]);
-    parts.push(`<span title="${st.map(([n, c]) => `${n}: ${fmt(c)}`).join("&#10;")}"><b>${fmt(t.sw.n)}</b> voters${shareTxt(t.sw.n, y === 2024 ? RES.us.T : t.tv)} switching in ${andList(shown)}</span> would have elected <b>${names[t.r]}</b> ${funChip(t.sw.n, y === 2024 ? RES.us.T : t.tv)}`);
-  }
-  return parts.length ? `<div class="tiprow">${parts.join(" · ")}</div>` : "";
-}
-
-function buildSummary() {
-  let R = 0, D = 0, T = 0, eR = 0, eD = 0;
-  for (const s of Object.values(RES.states)) { R += s.R; D += s.D; T += s.T; eR += s.evR; eD += s.evD; }
-  RES.us = {R, D, T, n: "United States"};
-  d3.select("#summary").html(`
-    <div class="cand d"><span class="nm">Kamala Harris</span><span class="ev">${eD}</span><span class="pv">${fmt(D)} votes · ${pct(D / T)}</span></div>
-    <div class="need">270 to win<br><b class="marg R">${mtxt((R - D) / T)}</b> popular vote</div>
-    <div class="cand r"><span class="nm">Donald Trump ✓</span><span class="ev">${eR}</span><span class="pv">${fmt(R)} votes · ${pct(R / T)}</span></div>
-    <div class="evbar"><div style="width:${eD / 538 * 100}%;background:var(--dem)"></div><div style="flex:1"></div><div style="width:${eR / 538 * 100}%;background:var(--rep)"></div><span class="mark"></span></div>
-    ${tipRow(2024, ["Donald Trump", "Kamala Harris", "Other"])}`);
-}
-
-// ---------- routing ----------
-// #/  #/state/AL  #/county/01073  #/metro  #/metro/35620  #/precinct/AL/123
-function go(h) { if (location.hash !== h) location.hash = h; else route(); }
-async function route() {
-  const p = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  hideTip();
-  tableState.selKey = null;
-  const v = p[0] || "national";
-  Object.assign(state, {view: v, st: null, cty: null, met: null, prec: null});
-  npOff();
-  const past = v === "history";
-  document.body.classList.toggle("past", past);
-  d3.selectAll("#sections a").classed("on", function () { return this.dataset.s === (past ? "past" : "2024"); });
-  if (!past) document.title = TITLE24;
-  d3.select('#sections a[data-s="past"]').attr("href", "#/history/" + (state.hy || 2020));
-  if (!past && CAND) {
-    CAND = null; buildSummary(); d3.select("header.top h1").text("2024 Presidential Election");
-    d3.select("header.top .sub").text(SUB24);
-  }
-  if (v !== "chart") { chartMode(false); g.selectAll("*").remove(); }
-  try {
-    if (v === "state" && stateOfPo[p[1]]) { state.st = p[1]; return viewState(); }
-    if (v === "county" && CTY[p[1]]) { state.cty = p[1]; state.st = ST[p[1].slice(0, 2)].properties.a; return await viewCounty(); }
-    if (v === "chart") return viewChart();
-    if (v === "history" && p[1] === "rank") return await viewRank();
-    if (v === "history") return await viewHistory(+p[1] || state.hy || 2020, p[2] ? decodeURIComponent(p[2]) : null);
-    if (v === "metro") { state.met = MET[p[1]] ? p[1] : null; return state.met ? viewMetro() : viewMetroList(); }
-    if (v === "precinct" && p[1] && p[2] != null) { state.st = p[1]; state.prec = +p[2]; return await viewPrecinct(); }
-    state.view = "national"; viewNational();
-  } finally { setTabs(); }
-}
-function setTabs() {
-  d3.selectAll("#tabs button").each(function () {
-    const b = d3.select(this), v = b.attr("data-v");
-    const natP = state.view === "national" && state.natLayer === "precincts";
-    b.classed("on", natP ? v === "precinct" : v === state.view);
-    const enabled = v === "national" || v === "metro" || v === "chart" || (v === "state" && state.st) || (v === "county" && state.cty) || (v === "precinct" && (state.prec != null || state.view === "national"));
-    b.attr("disabled", enabled ? null : true);
-  }).on("click", function () {
-    const v = this.dataset.v;
-    if (v === "national") go("#/");
-    else if (v === "metro") go(state.met ? "#/metro/" + state.met : "#/metro");
-    else if (v === "chart") go("#/chart");
-    else if (v === "state" && state.st) go("#/state/" + state.st);
-    else if (v === "county" && state.cty) go("#/county/" + state.cty);
-    else if (v === "precinct" && state.view === "national") { state.natLayer = "precincts"; route(); }
-  });
-  d3.select("#tabs button[data-v=county]").attr("title", "Pick a state, then a county");
-  d3.select("#tabs button[data-v=precinct]").attr("title", "Every precinct in the country, or open a county and pick one");
-}
-function crumbs(items) {
-  d3.select("#crumbs").html(items.map(([t, h]) => h ? `<a data-h="${h}">${t}</a>` : `<b>${t}</b>`).join('<span class="sep">›</span>'))
-    .selectAll("a").on("click", function () { go(this.dataset.h); });
-}
-function toggles(list) {
-  const t = d3.select("#toggles").html("");
-  for (const {key, opts} of list) {
-    const seg = t.append("div").attr("class", "seg");
-    for (const [val, label] of opts)
-      seg.append("button").text(label).classed("on", state[key] === val).on("click", () => { state[key] = val; route(); });
-  }
-}
-function legend(extra, hatch) {
-  const L = d3.select("#legend").html("");
-  const precView = state.view === "county" || state.view === "precinct" || (state.view === "national" && state.natLayer === "precincts") || (state.view === "metro" && state.metLayer === "precincts");
-  if (state.mode === "turnout" && !precView) {
-    L.append("div").html(`<div class="grad" style="background:linear-gradient(90deg,${d3.range(0, 1.001, 0.1).map(t => turnColor(t * TURN_MAX)).join(",")})"></div>
-      <div class="ticks"><span>0</span><span>Votes per 100 residents (all ages)</span><span>${TURN_MAX * 100}+</span></div>`);
-    L.append("span").html(`<span class="nd"></span>${extra || "No data"}`);
-    return;
-  }
-  const isShift = state.mode === "shift" && !precView;
-  const stops = d3.range(-1, 1.001, 0.1).map(t => isShift ? shiftColor(t * 0.2) : marginColor(t * 0.6));
-  L.append("div").html(`<div class="grad" style="background:linear-gradient(90deg,${stops.join(",")})"></div>
-    <div class="ticks">${isShift ? "<span>D +20</span><span>Shift since " + CN().prev + "</span><span>R +20</span>" : "<span>D+60</span><span>D+30</span><span>0</span><span>R+30</span><span>R+60</span>"}</div>`);
-  L.append("span").html(`<span class="nd"></span>${extra || "No data"}`);
-  if (hatch) L.append("span").html(`<span class="hz"></span>${hatch}`);
-}
-function setResult(title, meta, r, extraHTML) {
-  const el = d3.select("#result");
-  if (!r || !r.T) { el.html(`<h3>${title}</h3><div class="meta">${meta}</div>${extraHTML || ""}`); return; }
-  const O = Math.max(0, r.T - r.R - r.D), m = mg(r), s = sh(r), C = CN(), w = O > Math.max(r.R, r.D) ? "O" : r.R > r.D ? "R" : "D";
-  const row = (n, v, c, win) => `<div class="rrow"><span class="sw" style="background:${c}"></span><span>${n}${win ? `<span class="win" style="background:${c}">WIN</span>` : ""}</span><span class="v">${fmt(v)}</span><span class="p">${pct(v / r.T)}</span></div>`;
-  el.html(`<h3>${title}</h3><div class="meta">${meta}</div>
-    <div class="split"><div style="width:${r.D / r.T * 100}%;background:var(--dem)"></div><div style="width:${O / r.T * 100}%;background:#c9c5bc"></div><div style="width:${r.R / r.T * 100}%;background:var(--rep)"></div></div>
-    ${row(C.rf, r.R, "var(--rep)", w === "R")}${row(C.df, r.D, "var(--dem)", w === "D")}${row(C.o ? C.o + " and others" : "Other", O, C.o ? "var(--oth)" : "#a9a59c", w === "O")}
-    <div class="rrow" style="grid-template-columns:1fr auto"><span>Margin <b class="marg ${w}">${mtxt(m)}</b>${s != null ? ` · shift since ${C.prev} <b>${stxt(s)}</b>` : ""}</span><span class="v">${fmt(r.T)} total</span></div>
-    <div class="rrow fl"><span>Lead of ${fmt(Math.abs(r.R - r.D))} votes${shareTxt(Math.abs(r.R - r.D), r.T)} ${funChip(Math.abs(r.R - r.D), r.T)}</span></div>
-    ${r.pop ? `<div class="rrow fl"><span>Turnout <b>${turnTxt(tpOf(r))}</b> votes per 100 residents (all ages; ${fmt(r.pop)} people)</span></div>` : ""}
-    ${extraHTML || ""}`);
-}
-
-// ---------- table ----------
-let tableState = {rows: [], cols: [], sort: null, dir: -1, onClick: null, selKey: null};
-function table(title, rows, {first = "Name", onClick, extraCols = [], sort = "T", selKey, cols: own} = {}) {
-  d3.select("#ttitle").text(title);
-  d3.select("#tfilter").property("value", "");
-  const cols = [
-    {k: "n", t: first, f: (r) => `<span class="dot" style="background:${r.fill || fillFor(r)}"></span>${r.n}`, v: r => r.n},
-    ...extraCols,
-    {k: "R", t: CN().r, f: r => r.T ? pct(r.R / r.T) : "—", v: r => r.T ? r.R / r.T : -1},
-    {k: "D", t: CN().d, f: r => r.T ? pct(r.D / r.T) : "—", v: r => r.T ? r.D / r.T : -1},
-    {k: "m", t: "Margin", f: r => `<b class="marg ${mg(r) > 0 ? "R" : "D"}">${mtxt(mg(r))}</b>`, v: r => mg(r) ?? -9},
-    ...(rows.some(r => r.p) ? [{k: "s", t: "Shift", f: r => stxt(sh(r)), v: r => sh(r) ?? -9}] : []),
-    {k: "T", t: "Votes", f: r => fmt(r.T), v: r => r.T}];
-  if (own) cols.splice(1, cols.length - 2, ...extraCols, ...own);
-  tableState = {rows, cols, sort, dir: -1, onClick, selKey};
-  drawTable();
-}
-function drawTable() {
-  const {rows, cols, sort, dir, onClick} = tableState;
-  const q = d3.select("#tfilter").property("value").toLowerCase();
-  const col = cols.find(c => c.k === sort);
-  let rs = rows.filter(r => !q || r.n.toLowerCase().includes(q));
-  if (col) rs = rs.slice().sort((a, b) => { const x = col.v(a), y = col.v(b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * dir; });
-  d3.select("#table thead").html("<tr>" + cols.map(c => `<th data-k="${c.k}" class="${c.k === sort ? "sorted" : ""}">${c.t}${c.k === sort ? (dir < 0 ? " ↓" : " ↑") : ""}</th>`).join("") + "</tr>")
-    .selectAll("th").on("click", function () {
-      const k = this.dataset.k;
-      if (tableState.sort === k) tableState.dir *= -1; else { tableState.sort = k; tableState.dir = k === "n" ? 1 : -1; }
-      drawTable();
-    });
-  const tb = d3.select("#table tbody").html("");
-  const shown = rs.slice(0, 3000);
-  tb.selectAll("tr").data(shown).join("tr")
-    .classed("sel", r => tableState.selKey != null && r.key === tableState.selKey)
-    .html(r => cols.map((c, i) => `<td class="${i === 0 && r.nomap ? "nomap" : ""}" title="${i === 0 ? r.n.replace(/"/g, "&quot;") : ""}">${c.f(r)}</td>`).join(""))
-    .on("click", (e, r) => onClick && onClick(r))
-    .on("mouseenter", (e, r) => r.key != null && hilite(r.key, true))
-    .on("mouseleave", (e, r) => r.key != null && hilite(r.key, false));
-  if (rs.length > shown.length) tb.append("tr").html(`<td colspan="${cols.length}">… ${fmt(rs.length - shown.length)} more — use the filter</td>`);
-}
-d3.select("#tfilter").on("input", drawTable);
-function hilite(key, on) { g.selectAll("path.f").filter(d => d && d.key === key).classed("sel", on || (d => d.key === tableState.selKey)); }
-
-// ---------- drawing ----------
-function draw(feats, {proj, cls = "", onClick, tipFn, outline, bg, dim}) {
-  npOff();
-  chartMode(false);
-  const path = d3.geoPath(proj);
-  g.selectAll("*").remove();
-  svg.call(zoom.transform, d3.zoomIdentity);
-  if (bg) g.append("g").selectAll("path").data(bg).join("path").attr("class", "bg").attr("d", path);
-  g.append("g").selectAll("path").data(feats).join("path")
-    .attr("class", d => "f " + cls + (dim && dim(d) ? " dim" : "") + (tableState.selKey != null && d.key === tableState.selKey ? " sel" : ""))
-    .attr("d", path).attr("fill", d => d.fill)
-    .on("mousemove", (e, d) => showTip(e, tipFn(d)))
-    .on("mouseleave", hideTip)
-    .on("click", (e, d) => { hideTip(); onClick && onClick(d); });
-  const est = feats.filter(d => d.grp);
-  if (est.length) g.append("g").selectAll("path").data(est).join("path").attr("class", "hatch").attr("d", path);
-  if (outline) g.append("path").attr("class", "outline" + (outline.dark ? " dark" : "")).attr("d", path(outline.geo));
-  return path;
-}
-function loading(on) { d3.select("#loading").style("display", on ? "flex" : "none"); }
-
-// ---------- national ----------
-function viewNational() {
-  crumbs([["United States"]]);
-  const isP = state.natLayer === "precincts";
-  toggles([{key: "natLayer", opts: [["states", "States"], ["counties", "Counties"], ["precincts", "Precincts"]]}].concat(isP ? [] : [{key: "mode", opts: MODES24}]));
-  if (isP) state.mode = "margin";
-  d3.select("#maptitle").text({states: "Results by state", counties: "Results by county", precincts: "Results by precinct"}[state.natLayer]);
-  d3.select("#mapnote").text(state.natLayer === "states" ? "Click a state to see its counties." : state.natLayer === "counties" ? "Click a county to see its precincts."
-    : "About 179,000 precincts. Outlines are simplified (to roughly 400 m) for the national map; open a county for exact boundaries. Scroll or use + to zoom; hover a precinct for its result, click for details.");
-  legend(isP ? "No votes" : undefined);
-  const srows = Object.entries(RES.states).map(([f, s]) => ({...s, key: f, ev: s.ev}));
-  if (isP) {
-    npOff();
-    chartMode(false);
-    viewNationalPrecincts();
-  } else if (state.natLayer === "states") {
-    const feats = Object.values(ST).map(f => Object.assign(f, {key: f.id, r: RES.states[f.id]}, {fill: fillFor(RES.states[f.id])}));
-    const path = draw(feats, {proj: natProj, onClick: d => go("#/state/" + d.properties.a),
-      tipFn: d => tipHTML(`${d.properties.n} <span class="s">· ${d.r.ev} EV${d.r.evR && d.r.evD ? ` (split ${d.r.evR} R, ${d.r.evD} D)` : ""}</span>`, d.r)});
-    evLabels(path, feats.map(f => ({f, ab: f.properties.a, ev: f.r.evR && f.r.evD ? `${f.r.evR}·${f.r.evD}` : f.r.ev})));
-  } else {
-    const feats = Object.values(CTY).map(f => Object.assign(f, {key: f.id, r: RES.counties[f.id]}, {fill: fillFor(RES.counties[f.id])}));
-    draw(feats, {proj: natProj, cls: "thin", onClick: d => go("#/county/" + d.id),
-      tipFn: d => tipHTML(`${d.properties.n}, ${ST[d.id.slice(0, 2)].properties.a}`, d.r), outline: {geo: STATE_MESH}});
-  }
-  setResult("United States", "Popular vote, all 50 states and D.C.", {...RES.us, pop: d3.sum(Object.values(RES.states), s => s.pop)});
-  table("States", srows.map(s => ({...s, n: s.n})), {first: "State", sort: "ev",
-    extraCols: [{k: "ev", t: "EV", f: r => `<b style="color:${r.evR >= r.evD ? "var(--rep)" : "var(--dem)"}">${r.ev}</b>`, v: r => r.ev}].concat(state.mode === "turnout" ? [TURN_COL] : []),
-    onClick: r => go("#/state/" + r.po)});
-}
-
-// ---------- national precinct layer (canvas) ----------
-// data/p/us.json: every precinct, simplified (~400 m), drawn on a canvas under the SVG. Shapes are batched into
-// one path per margin color, so a redraw is a few hundred fills. Names and votes come from the state's own file.
-const NP = {data: null, on: false, cache: null, t0: null, timer: null, hover: -1};
-const pcan = document.getElementById("pcan"), pctx = pcan.getContext("2d");
-function npBox() {  // canvas placement and viewBox -> CSS pixel scale
-  const card = pcan.parentNode.getBoundingClientRect(), r = svg.node().getBoundingClientRect();
-  const s = Math.min(r.width / W, r.height / H);
-  const cl = pcan.parentNode.clientLeft, ct = pcan.parentNode.clientTop;
-  return {left: r.left - card.left - cl, top: r.top - card.top - ct, w: r.width, h: r.height, s, ox: (r.width - W * s) / 2, oy: (r.height - H * s) / 2};
-}
-async function npLoad() {
-  if (NP.data) return NP.data;
-  loading(true);
-  try {
-    const d = await d3.json("data/p/us.json" + DV);
-    const q = d.q, x0 = d.x0, y0 = d.y0, bins = new Map(), feats = [];
-    const G = 5, cols = Math.ceil(W / G), grid = new Map();
-    for (let i = 0; i < d.f.length; i++) {
-      const [si, r, m] = d.f[i], path = new Path2D(), key = m == null ? "n" : Math.round(m / 10);
-      let bin = bins.get(key);
-      if (!bin) bins.set(key, bin = {path: new Path2D(), color: m == null ? "#d9d7d2" : marginColor(key / 100)});
-      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity, rings = [];
-      for (let j = 3; j < d.f[i].length; j++) {
-        const a = d.f[i][j]; let gx = 0, gy = 0, pts = [];
-        for (let k = 0; k < a.length; k += 2) {
-          gx += a[k]; gy += a[k + 1];
-          const p = natProj([x0 + gx * q, y0 + gy * q]);
-          if (p) pts.push(p);
-        }
-        if (pts.length < 3) continue;
-        rings.push(pts);
-        path.moveTo(pts[0][0], pts[0][1]); bin.path.moveTo(pts[0][0], pts[0][1]);
-        for (const [x, y] of pts) {
-          path.lineTo(x, y); bin.path.lineTo(x, y);
-          if (x < x1) x1 = x; if (x > x2) x2 = x; if (y < y1) y1 = y; if (y > y2) y2 = y;
-        }
-        path.closePath(); bin.path.closePath();
-      }
-      if (!rings.length) continue;
-      const fi = feats.push({po: d.po[si], r, m, path, rings, area: (x2 - x1) * (y2 - y1)}) - 1;
-      for (let cx = Math.floor(x1 / G); cx <= Math.floor(x2 / G); cx++)
-        for (let cy = Math.floor(y1 / G); cy <= Math.floor(y2 / G); cy++) {
-          const k = cy * cols + cx; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(fi);
-        }
-    }
-    return (NP.data = {feats, bins: [...bins.values()], grid, G, cols});
-  } finally { loading(false); }
-}
-function npRender(t) {  // full redraw at zoom transform t
-  const b = npBox(), dpr = window.devicePixelRatio || 1;
-  Object.assign(pcan.style, {left: b.left + "px", top: b.top + "px", width: b.w + "px", height: b.h + "px", display: "block"});
-  if (pcan.width !== Math.round(b.w * dpr)) pcan.width = Math.round(b.w * dpr);
-  if (pcan.height !== Math.round(b.h * dpr)) pcan.height = Math.round(b.h * dpr);
-  pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pcan.width, pcan.height);
-  const k = b.s * t.k * dpr;
-  pctx.setTransform(k, 0, 0, k, dpr * (b.ox + b.s * t.x), dpr * (b.oy + b.s * t.y));
-  pctx.lineJoin = "round";
-  for (const bin of NP.data.bins) {  // same-color stroke closes the hairline gaps left by simplifying each outline
-    pctx.fillStyle = pctx.strokeStyle = bin.color; pctx.lineWidth = 0.8 / k * dpr;
-    pctx.fill(bin.path); pctx.stroke(bin.path);
-  }
-  if (t.k >= 6) {  // precinct borders once they are big enough to see
-    pctx.strokeStyle = "rgba(255,255,255,.55)"; pctx.lineWidth = 0.6 / k * dpr;
-    for (const bin of NP.data.bins) pctx.stroke(bin.path);
-  }
-  NP.cache = NP.cache || document.createElement("canvas");
-  NP.cache.width = pcan.width; NP.cache.height = pcan.height;
-  NP.cache.getContext("2d").drawImage(pcan, 0, 0);
-  NP.t0 = t; NP.b0 = b;
-}
-function npZoom(t) {  // during a gesture: scale the last frame, redraw properly once it settles
-  if (!NP.on || !NP.data) return;
-  if (NP.cache && NP.t0) {
-    const b = NP.b0, dpr = window.devicePixelRatio || 1, r = t.k / NP.t0.k;
-    pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.clearRect(0, 0, pcan.width, pcan.height);
-    const dx = dpr * (b.ox + b.s * t.x - r * (b.ox + b.s * NP.t0.x)), dy = dpr * (b.oy + b.s * t.y - r * (b.oy + b.s * NP.t0.y));
-    pctx.drawImage(NP.cache, dx, dy, NP.cache.width * r, NP.cache.height * r);
-  }
-  clearTimeout(NP.timer);
-  NP.timer = setTimeout(() => NP.on && npRender(d3.zoomTransform(svg.node())), 140);
-}
-function npOff() { NP.on = false; pcan.style.display = "none"; svg.on("mousemove.np", null).on("mouseleave.np", null).on("click.np", null); }
-function npPick(x, y) {
-  const D = NP.data, c = D.grid.get(Math.floor(y / D.G) * D.cols + Math.floor(x / D.G));
-  if (!c) return -1;
-  pctx.save(); pctx.setTransform(1, 0, 0, 1, 0, 0);
-  let best = -1;
-  for (const i of c) if (D.feats[i].path && pctx.isPointInPath(D.feats[i].path, x, y) && (best < 0 || D.feats[i].area < D.feats[best].area)) best = i;
-  pctx.restore();
-  return best;
-}
-async function npTip(ev, i) {
-  const f = NP.data.feats[i], s = RES.states[stateOfPo[f.po]];
-  const P = PREC[f.po];
-  if (P && f.r >= 0 && P.rows[f.r]) {
-    const row = P.rows[f.r], c = CTY[row.c];
-    return showTip(ev, tipHTML(row.n, row, `${c ? c.properties.n + ", " : ""}${s.n} · click for details`));
-  }
-  showTip(ev, `<b class="t">Precinct in ${s.n}</b><div class="m"><span>Margin <b class="marg ${f.m > 0 ? "R" : "D"}">${f.m == null ? "—" : mtxt(f.m / 1000)}</b></span></div><div class="s">Loading name and votes…</div>`);
-  if (!P && !NP.pending) {
-    NP.pending = f.po;
-    try { await loadPrec(f.po, true); } catch (e) {} finally { NP.pending = null; }
-    if (NP.on && NP.hover === i) npTip(NP.lastEv, i);
-  }
-}
-async function viewNationalPrecincts() {
-  const t = d3.zoomTransform(svg.node());
-  g.selectAll("*").remove();
-  await npLoad();
-  if (state.view !== "national" || state.natLayer !== "precincts") return;
-  NP.on = true;
-  svg.call(zoom.transform, d3.zoomIdentity);
-  g.append("path").attr("class", "outline").attr("d", d3.geoPath(natProj)(STATE_MESH));
-  const hl = g.append("path").attr("class", "f sel").attr("fill", "none").style("pointer-events", "none");
-  npRender(d3.zoomIdentity);
-  svg.on("mousemove.np", ev => {
-    const [x, y] = d3.pointer(ev, g.node()), i = npPick(x, y);
-    NP.lastEv = ev;
-    if (i !== NP.hover) {
-      NP.hover = i;
-      hl.attr("d", i < 0 ? null : NP.data.feats[i].rings.map(r => "M" + r.join("L") + "Z").join(""));
-    }
-    if (i < 0) hideTip(); else npTip(ev, i);
-  }).on("mouseleave.np", () => { NP.hover = -1; hl.attr("d", null); hideTip(); })
-    .on("click.np", ev => {
-      const [x, y] = d3.pointer(ev, g.node()), i = npPick(x, y);
-      if (i >= 0 && NP.data.feats[i].r >= 0) { hideTip(); go(`#/precinct/${NP.data.feats[i].po}/${NP.data.feats[i].r}`); }
-    });
-}
-window.addEventListener("resize", () => { if (state.view === "chart") route(); if (NP.on) npRender(d3.zoomTransform(svg.node())); });
-
-// ---------- state ----------
-function countiesOf(sf) { return Object.values(CTY).filter(f => f.id.slice(0, 2) === sf); }
-function metrosOfState(sf) {
-  return Object.entries(RES.metros).filter(([k, m]) => m.c.some(c => c.slice(0, 2) === sf) && m.t === "metro").sort((a, b) => b[1].T - a[1].T);
-}
-function viewState() {
-  const sf = stateOfPo[state.st], sfeat = ST[sf], s = RES.states[sf];
-  crumbs([["United States", "#/"], [s.n]]);
-  toggles([{key: "mode", opts: MODES24}]);
-  const isAK = state.st === "AK";
-  d3.select("#maptitle").text(isAK ? "Alaska by state house district" : s.n + " by county");
-  d3.select("#mapnote").text(isAK ? "Alaska counts its votes by state house district, not by borough." : "Click a county to see its precincts.");
-  legend();
-  const feats = countiesOf(sf).map(f => Object.assign(f, {key: f.id, r: RES.counties[f.id], fill: fillFor(RES.counties[f.id])}));
-  draw(feats, {proj: localProj(sfeat), onClick: d => go("#/county/" + d.id), tipFn: d => tipHTML(d.properties.n, d.r)});
-  const mets = metrosOfState(sf).slice(0, 12);
-  const ev = s.evR && s.evD ? `${s.ev} electoral votes (split: ${s.evR} Trump, ${s.evD} Harris)` : `${s.ev} electoral votes → ${s.evR ? "Trump" : "Harris"}`;
-  setResult(s.n, ev, s, mets.length ? `<div class="chips">${mets.map(([k, m]) => `<span class="chip" data-k="${k}">${m.n.split(",")[0]} metro</span>`).join("")}</div>` : "");
-  d3.selectAll("#result .chip").on("click", function () { go("#/metro/" + this.dataset.k); });
-  table(isAK ? "House districts" : "Counties", feats.map(f => ({...f.r, n: f.properties.n, key: f.id})),
-    {first: isAK ? "District" : "County", onClick: r => go("#/county/" + r.key), extraCols: state.mode === "turnout" ? [TURN_COL] : []});
-}
-
-// ---------- precinct data ----------
-async function loadPrec(po, quiet) {
-  if (PREC[po]) return PREC[po];
-  if (!quiet) loading(true);
-  try {
-    const d = await d3.json(`data/p/${po}.json` + DV);
-    const rows = d.rows.map((x, i) => ({key: i, c: x[0], n: x[1], R: x[2], D: x[3], T: x[2] + x[3] + x[4]}));
-    const groups = (d.groups || []).map(([label, R, D, O, n]) => ({label, R, D, T: R + D + O, n}));
-    let feats = [];
-    if (d.topo) {
-      const obj = Object.values(d.topo.objects)[0];
-      feats = window.feats(d.topo, obj);
-      for (const f of feats) {
-        const r = f.properties.r;
-        f.key = r >= 0 ? r : "v" + f.properties.n;
-        f.row = r >= 0 ? rows[r] : null;
-        if (f.row) { f.row.feat = f; (f.row.feats = f.row.feats || []).push(f); }
-        f.cty = r >= 0 ? rows[r].c : f.properties.c;
-        f.grp = r < 0 && f.properties.g >= 0 ? groups[f.properties.g] : null;
-      }
-    }
-    const shape = {"Michigan 2024": "2024 precinct", "Utah VISTA": "ballot area", "Iowa precincts": "precinct",
-      "Tennessee 2024": "2024 precinct", "New York State + NYC": "election district", "California SWDB 2024": "2024 reporting precinct",
-      "Washington SoS 2024": "2024 precinct", "Hawaii 2024": "2024 precinct", "Idaho SoS": "precinct", "Indiana 2024": "2024 precinct",
-      "Arkansas GIS": "precinct", "Montana State Library": "precinct", "Oregon counties": "precinct", "Alaska Division of Elections": "precinct",
-      "North Dakota SoS": "precinct", "Census towns": "town", "Redistricting Data Hub 2024": "2024 precinct"}[d.source] || "2020 voting district";
-    return (PREC[po] = {rows, feats, shape, source: d.source});
-  } finally { if (!quiet) loading(false); }
-}
-
-function precFill(f) { return f.row ? marginColor(mg(f.row)) : f.grp ? marginColor(mg(f.grp)) : "var(--nodata)"; }
-function precTip(d, P, place) {
-  if (d.row) return tipHTML(d.row.n, d.row, shapeNote(d.row, P));
-  if (d.grp) return tipHTML(`${d.properties.n} <span class="s">· estimate</span>`, d.grp,
-    `No 2024 precinct matched this ${P.shape}. Hatched areas show the combined result of the ${fmt(d.grp.n)} unmatched reporting unit${d.grp.n > 1 ? "s" : ""} in ${d.grp.label || place}.`);
-  return tipHTML(d.properties.n, null, `${P.shape[0].toUpperCase() + P.shape.slice(1)} with no matching 2024 precinct`);
-}
-function shapeNote(row, P) {
-  const f = row.feats[0], names = row.feats.map(f => "“" + f.properties.n + "”").join(", ");
-  if (f.properties.v) return `Shape: 2020 Census voting district${row.feats.length > 1 ? "s" : ""} ${names} (this county's 2024 numbering does not match the state file)`;
-  if (P.source === "Michigan 2024") return "Shape: the State of Michigan's 2024 precinct boundary";
-  if (/^Election District /.test(f.properties.n)) return `Shape: NYC Board of Elections ${f.properties.n}`;
-  if (P.source === "Utah VISTA") return `Shape: Utah ballot area${row.feats.length > 1 ? "s" : ""} ${names}`;
-  const pl = row.feats.length > 1 ? "s" : "";
-  if (P.source === "New York State + NYC") return `Shape: New York State election district${pl} ${names}`;
-  if (P.source === "Iowa precincts") return `Shape: Iowa precinct${pl} ${names} (Secretary of State)`;
-  if (P.source === "Tennessee 2024") return `Shape: Tennessee Nov 2024 precinct${pl} ${names} (Comptroller)`;
-  const SRC = {"California SWDB 2024": "California 2024 reporting precinct", "Washington SoS 2024": "Washington 2024 precinct",
-    "Hawaii 2024": "Hawaii 2024 precinct", "Idaho SoS": "Idaho precinct", "Indiana 2024": "Indiana 2024 precinct", "Arkansas GIS": "Arkansas precinct", "Montana State Library": "Montana precinct", "Oregon counties": "Oregon county precinct",
-    "Alaska Division of Elections": "Alaska precinct", "North Dakota SoS": "North Dakota precinct", "Census towns": "Census town boundary", "Redistricting Data Hub 2024": "2024 precinct"};
-  if (SRC[P.source]) return `Shape: ${SRC[P.source]}${pl} ${names}`;
-  return `Shape: 2020 Census voting district${row.feats.length > 1 ? "s" : ""} ${names}`;
-}
-const HATCH = "Combined result of unmatched precincts in the town or county";
-
-// ---------- county ----------
-async function viewCounty() {
-  const cf = state.cty, cfeat = CTY[cf], r = RES.counties[cf], sf = cf.slice(0, 2), s = RES.states[sf];
-  const name = cfeat.properties.n;
-  crumbs([["United States", "#/"], [s.n, "#/state/" + s.po], [name]]);
-  toggles([]);
-  d3.select("#maptitle").text(name + " by precinct");
-  legend("No 2024 match", HATCH);
-  // county layer first (instant), then precincts
-  setResult(`${name}, ${s.po}`, "County results", r);
-  countyPanel(cf, null);
-  const P = await loadPrec(s.po);
-  if (state.cty !== cf) return;
-  const rows = P.rows.filter(x => x.c === cf);
-  const feats = P.feats.filter(f => f.cty === cf);
-  for (const f of feats) f.fill = precFill(f);
-  legend("No 2024 match", feats.some(f => f.grp) ? HATCH : undefined);
-  const mapped = rows.filter(x => x.feat);
-  const sum = d3.sum(rows, x => x.T);
-  if (feats.length) {
-    draw(feats, {proj: localProj(cfeat), onClick: d => d.row && go(`#/precinct/${s.po}/${d.row.key}`),
-      tipFn: d => precTip(d, P, name),
-      outline: {geo: cfeat, dark: true}});
-  } else {
-    draw([Object.assign(cfeat, {key: cf, fill: marginColor(mg(r))})], {proj: localProj(cfeat), tipFn: () => tipHTML(name, r)});
-  }
-  const notes = [];
-  notes.push(feats.length ? `${fmt(mapped.length)} of ${fmt(rows.length)} reporting units have a precinct shape (${pct(d3.sum(mapped, x => x.T) / (sum || 1))} of votes).`
-    : `No precinct shapes for ${s.n}; precincts are listed in the table.`);
-  if (feats.some(f => f.grp)) notes.push("Hatched areas have no matching 2024 precinct and show the combined result of the unmatched ones nearby.");
-  if (P.source === "Michigan 2024") notes.push("Shapes: State of Michigan 2024 voting precincts.");
-  if (P.source === "Utah VISTA") notes.push("Shapes: Utah VISTA ballot areas (current release).");
-  if (feats.some(f => /^Election District /.test(f.properties.n))) notes.push("Shapes: NYC Board of Elections election districts.");
-  else if (P.source === "New York State + NYC") notes.push("Shapes: New York State election districts (NYS ITS).");
-  if (P.source === "Iowa precincts") notes.push("Shapes: Iowa precinct boundaries (Secretary of State, Legislative Services Agency).");
-  if (P.source === "Tennessee 2024") notes.push("Shapes: Tennessee November 2024 voting precincts (Comptroller, Office of Local Government).");
-  const SN = {"California SWDB 2024": "California Statewide Database 2024 SR precincts (UC Berkeley).",
-    "Washington SoS 2024": "Washington Secretary of State 2024 general election precincts.",
-    "Hawaii 2024": "Hawaii Office of Elections 2024 precincts (Statewide GIS Program).",
-    "Idaho SoS": "Idaho Secretary of State voting precincts.", "Indiana 2024": "Indiana 2024 voting districts (Elections Division via IndianaMap).",
-    "Arkansas GIS": "Arkansas election precincts (Arkansas GIS Office).",
-    "Montana State Library": "Montana voting precincts (Montana State Library, from county election offices).",
-    "Alaska Division of Elections": "Alaska Division of Elections precincts. Absentee, early and question ballots are counted by district only, so they are not on the map.",
-    "North Dakota SoS": "North Dakota Secretary of State voter precincts (NDGISHub).",
-    "Census towns": "Maine reports by town; Census Bureau town (county subdivision) boundaries.",
-    "Redistricting Data Hub 2024": "2024 precinct boundaries with their 2024 results, compiled by the Redistricting Data Hub from state and county sources. Where a county reports some votes (such as absentee) only countywide, the Hub spreads them over its precincts.",
-    "Oregon counties": "Oregon Metro (Multnomah, Washington, Clackamas), Marion, Jackson and Deschutes county precinct layers; other Oregon counties have no shapes here."};
-  if (feats.some(f => f.properties.v)) notes.push("Shapes: 2020 Census voting districts (this county's 2024 precinct numbers do not match the state file).");
-  else if (SN[P.source]) notes.push("Shapes: " + SN[P.source]);
-  if (r && sum && Math.abs(sum - r.T) / r.T > 0.02) notes.push(`Precinct returns add up to ${fmt(sum)} votes, ${pct(sum / r.T)} of the county total.`);
-  if (!rows.length) notes.push("No precinct returns for this county.");
-  d3.select("#mapnote").text(notes.join(" "));
-  table(`Precincts (${fmt(rows.length)})`, rows.map(x => ({...x, nomap: !x.feat})), {first: "Precinct", onClick: x => go(`#/precinct/${s.po}/${x.key}`)});
-}
-
-// ---------- precinct ----------
-async function viewPrecinct() {
-  const po = state.st, sf = stateOfPo[po];
-  if (!sf) return go("#/");
-  const P = await loadPrec(po);
-  const row = P.rows[state.prec];
-  if (!row) return go("#/state/" + po);
-  const s = RES.states[sf], cf = row.c, cfeat = CTY[cf];
-  state.cty = CTY[cf] ? cf : null;
-  const cname = cfeat ? cfeat.properties.n : "";
-  crumbs([["United States", "#/"], [s.n, "#/state/" + po], ...(cfeat ? [[cname, "#/county/" + cf]] : []), [row.n]]);
-  toggles([]);
-  d3.select("#maptitle").text(row.n);
-  legend("No 2024 match", HATCH);
-  const sib = P.rows.filter(x => x.c === cf);
-  const feats = P.feats.filter(f => f.cty === cf);
-  for (const f of feats) f.fill = precFill(f);
-  legend("No 2024 match", feats.some(f => f.grp) ? HATCH : undefined);
-  tableState.selKey = row.key;
-  if (row.feat) {
-    const box = {type: "FeatureCollection", features: row.feats};
-    const proj = localProj(cfeat || row.feat);
-    draw(feats, {proj, dim: d => d.key !== row.key, onClick: d => d.row && go(`#/precinct/${po}/${d.row.key}`),
-      tipFn: d => precTip(d, P, cname), outline: cfeat ? {geo: cfeat, dark: true} : null});
-    // zoom to the precinct
-    const path = d3.geoPath(proj), [[x0, y0], [x1, y1]] = path.bounds(box);
-    const k = Math.min(40, 0.7 / Math.max((x1 - x0) / W, (y1 - y0) / H));
-    svg.call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(Math.max(1, k)).translate(-(x0 + x1) / 2, -(y0 + y1) / 2));
-    d3.select("#mapnote").text(shapeNote(row, P) + ". Click another precinct, or use the table.");
-  } else {
-    draw(feats.length ? feats : (cfeat ? [Object.assign(cfeat, {key: cf, fill: "var(--nodata)"})] : []),
-      {proj: localProj(cfeat || ST[sf]), dim: () => true, tipFn: d => d.row ? tipHTML(d.row.n, d.row) : precTip(d, P, cname), onClick: d => d.row && go(`#/precinct/${po}/${d.row.key}`), outline: cfeat ? {geo: cfeat, dark: true} : null});
-    d3.select("#mapnote").text(`This reporting unit has no matching ${P.shape} (it may be new, renamed, or a batch such as absentee or provisional ballots), so it has no shape of its own; its votes are part of the hatched estimate in its town or county where there is one.`);
-  }
-  const share = cfeat && RES.counties[cf] ? ` · ${pct(row.T / RES.counties[cf].T)} of the county's votes` : "";
-  setResult(row.n, `Precinct in ${cname ? cname + ", " : ""}${s.n}${share}`, row);
-  table(`Precincts in ${cname || s.n}`, sib.map(x => ({...x, nomap: !x.feat})), {first: "Precinct", selKey: row.key, onClick: x => go(`#/precinct/${po}/${x.key}`)});
-}
-
-// ---------- metros ----------
-function metroRow(k, m) { return {...m, key: k, n: m.n}; }
-function viewMetroList() {
-  crumbs([["United States", "#/"], ["Metro areas"]]);
-  toggles([{key: "metType", opts: [["top10", "Top 10"], ["top25", "Top 25"], ["top50", "Top 50"], ["top100", "Top 100"], ["metro", "All metro"], ["all", "+ Micropolitan"]]}]);
-  const topN = /^top(\d+)$/.exec(state.metType);
-  d3.select("#maptitle").text(topN ? `${topN[1]} largest metropolitan areas` : state.metType === "metro" ? "Metropolitan areas" : "Metropolitan and micropolitan areas");
-  d3.select("#mapnote").text("Each metro area is the sum of its counties. Click one to see its counties.");
-  state.mode = "margin";
-  legend("Outside any metro area");
-  const keepK = topN ? new Set(metroSet(state.metType).map(r => r.key)) : null;
-  const keep = ([k, m]) => keepK ? keepK.has(k) : state.metType === "all" || m.t === "metro";
-  const list = Object.entries(RES.metros).filter(keep);
-  const feats = list.filter(([k]) => MET[k]).map(([k, m]) => Object.assign(MET[k], {key: k, r: m, fill: marginColor(mg(m))}));
-  draw(feats, {proj: natProj, cls: "thin", bg: Object.values(ST), onClick: d => go("#/metro/" + d.key),
-    tipFn: d => tipHTML(d.r.n + ` <span class="s">· ${d.r.t}</span>`, d.r, `${d.r.c.length} count${d.r.c.length > 1 ? "ies" : "y"}`),
-    outline: {geo: STATE_MESH}});
-  const R = d3.sum(list, x => x[1].R), D = d3.sum(list, x => x[1].D), T = d3.sum(list, x => x[1].T);
-  setResult(topN ? `${topN[1]} largest metro areas` : state.metType === "metro" ? "All metropolitan areas" : "All metro and micro areas", `${fmt(list.length)} areas · ${pct(T / RES.us.T)} of all votes`, {R, D, T});
-  table(`${state.metType === "all" ? "Metro and micro" : "Metro"} areas (${fmt(list.length)})`, list.map(([k, m]) => ({...metroRow(k, m), pop: popOf(m)})),
-    {first: "Area", onClick: r => go("#/metro/" + r.key)});
-}
-async function viewMetro() {
-  const k = state.met, m = RES.metros[k], mf = MET[k];
-  crumbs([["United States", "#/"], ["Metro areas", "#/metro"], [m.n]]);
-  const isAK = m.c.every(c => c.startsWith("02"));
-  const isP = state.metLayer === "precincts" && !isAK;
-  toggles([{key: "metLayer", opts: [["counties", "Counties"], ["precincts", "Precincts"]]}].concat(isP ? [] : [{key: "mode", opts: MODES24}]));
-  if (isP) return viewMetroPrecincts(k, m, mf);
-  d3.select("#maptitle").text(m.n + " by county");
-  d3.select("#mapnote").text(isAK ? "Alaska reports by house district, so this metro's total is summed from precincts and its boroughs are not drawn." : "Click a county to see its precincts.");
-  legend();
-  const feats = m.c.filter(c => CTY[c]).map(c => Object.assign(CTY[c], {key: c, r: RES.counties[c], fill: fillFor(RES.counties[c])}));
-  draw(feats.length ? feats : [Object.assign(mf, {key: k, r: m, fill: marginColor(mg(m))})], {proj: localProj(mf), onClick: d => CTY[d.key] && go("#/county/" + d.key),
-    tipFn: d => tipHTML(d.properties.n + (CTY[d.key] ? ", " + ST[d.key.slice(0, 2)].properties.a : ""), d.r)});
-  const sts = [...new Set(m.c.map(c => c.slice(0, 2)))].map(f => RES.states[f].n).join(", ");
-  const p = m.c.every(c => RES.counties[c] && RES.counties[c].p) ? m.c.reduce((a, c) => { const q = RES.counties[c].p; return [a[0] + q[0], a[1] + q[1], a[2] + q[2]]; }, [0, 0, 0]) : null;
-  setResult(m.n, `${m.t === "metro" ? "Metropolitan" : "Micropolitan"} statistical area · ${sts} · ${m.c.length} count${m.c.length > 1 ? "ies" : "y"}`, {...m, p});
-  if (m.t === "metro") metroPanel(k);
-  table("Counties", feats.map(f => ({...f.r, n: f.properties.n + ", " + ST[f.key.slice(0, 2)].properties.a, key: f.key})), {first: "County", onClick: r => go("#/county/" + r.key)});
-}
-
-// ---------- electoral votes written on a states map; small eastern states in a column at the right ----------
-function bigPart(path, f) {   // a multipolygon's largest piece, for placing its label
-  const gm = f.geometry; if (!gm || gm.type !== "MultiPolygon") return f;
-  let b = f, ba = -1;
-  for (const c of gm.coordinates) { const ff = {type: "Feature", geometry: {type: "Polygon", coordinates: c}}, a = path.area(ff); if (a > ba) { ba = a; b = ff; } }
-  return b;
-}
-function evLabels(path, items) {   // items: {f, ab, ev}
-  evPlace(items.map(o => { const b = bigPart(path, o.f); return Object.assign(o, {c: path.centroid(b), a: path.area(b)}); }).filter(o => o.ev && isFinite(o.c[0])));
-}
-function evPlace(items) {
-  const L = g.append("g"), side = items.filter(o => o.a < 650 && o.c[0] > 640).sort((a, b) => a.c[1] - b.c[1]);
-  items.filter(o => !side.includes(o)).forEach(o => L.append("text").attr("class", "evl").attr("x", o.c[0]).attr("y", o.c[1] + 4).style("font-size", o.a < 1500 ? "10px" : null).text(o.ev));
-  const top0 = Math.max(70, (side[0] ? side[0].c[1] : 200) - 60);
-  side.forEach((o, i) => {
-    const yy = top0 + i * 16;
-    L.append("path").attr("class", "evlead").attr("d", `M${o.c[0]},${o.c[1]}L922,${yy - 4}`);
-    L.append("text").attr("class", "evl co").attr("x", 926).attr("y", yy).text(`${o.ab} ${o.ev}`);
-  });
-}
-
-// ---------- a county's (or metro's) story: every election since it existed, turnout, population and who lives there ----------
-// data/cty/<state FIPS>.json, data/cty/metros.json and data/cty/pop.json are built by scripts/build_cty.py
-const CTYD = {}, CTYQ = {};
-const ctyData = sf => CTYQ[sf] || (CTYQ[sf] = d3.json(`data/cty/${sf}.json` + DV).then(d => (CTYD[sf] = d)).catch(() => ({})));
-let METQ = null, POPQ = null;
-const metData = () => METQ || (METQ = d3.json("data/cty/metros.json" + DV).catch(() => ({})));
-const popData = () => POPQ || (POPQ = d3.json("data/cty/pop.json" + DV).catch(() => null));
-function popAt(arr, cy, y) {   // population in year y, straight line between the censuses around it
-  if (!arr) return null;
-  let i = cy.findIndex(c => c >= y);
-  if (i < 0) return arr[arr.length - 1] || null;
-  if (cy[i] === y) return arr[i] || null;
-  if (i === 0) return null;
-  const a = arr[i - 1], b = arr[i];
-  if (!a || !b) return null;
-  return a + (b - a) * (y - cy[i - 1]) / (cy[i] - cy[i - 1]);
-}
-const sumSeries = list => { list = list.filter(Boolean); if (!list.length) return null; return list[0].map((_, i) => list.every(a => a[i]) ? d3.sum(list, a => a[i]) : null); };
-let E24 = null;
-const eOf = y => y === 2024 ? (E24 || (E24 = normYear({y: 2024, R: "Donald Trump", D: "Kamala Harris", o: "", pv: [], ev: [312, 226, 0]}))) : HIST.by[y];
-const winnerOf = e => e.c[ranked(e.ev)[0][1]].n;
-function trendHTML(h, pops, cy, {cut, partial, minTurnY = 1900} = {}) {   // h: {year: votes in that year's candidate order}
-  const ys = Object.keys(h).map(Number).filter(y => eOf(y)).sort((a, b) => a - b);
-  if (!ys.length) return "";
-  const pts = ys.map(y => {
-    const e = eOf(y), v = cut ? h[y].slice(0, -1) : h[y], T = d3.sum(v), rk = ranked(v), [a, w] = rk[0], b = (rk[1] || [0])[0];
-    const pop = pops && y >= minTurnY && !(partial && partial(y)) ? popAt(pops, cy, y) : null;
-    return {y, e, v, T, w, lead: T ? (a - b) / T : 0, m: e.iR >= 0 && e.iD >= 0 && T ? (v[e.iR] - v[e.iD]) / T : null, tp: pop ? T / pop : null};
-  }).filter(p => p.T);
-  if (!pts.length) return "";
-  const Wd = 330, x = d3.scaleLinear([1788, 2024], [26, Wd - 8]), bw = Math.max(2, x(1792) - x(1788) - 1);
-  const mm = pts.filter(p => p.m != null), mmax = Math.min(1, Math.max(0.2, d3.max(mm, p => Math.abs(p.m)) || 0)), ym = d3.scaleLinear([-mmax, mmax], [118, 28]);
-  const tps = pts.filter(p => p.tp != null && p.tp <= 1.2), tmax = Math.max(0.6, d3.max(tps, p => p.tp) || 0), yt = d3.scaleLinear([0, tmax], [176, 136]);
-  const titleOf = p => `${p.y}: ${p.e.c[p.w].n} ${pct(p.v[p.w] / p.T)}${p.m != null ? `, ${mtxt(p.m)}` : ""}, ${fmt(p.T)} votes${p.tp != null ? `, turnout ${turnTxt(p.tp)} per 100 residents` : ""}`;
-  let s = `<svg class="trend" viewBox="0 0 ${Wd} 196">`;
-  s += pts.map(p => `<rect x="${x(p.y) - bw / 2}" y="6" width="${bw}" height="12" fill="${p.e.c[p.w].col}"><title>${esc(titleOf(p))}</title></rect>`).join("");
-  s += `<text x="2" y="16" class="lab">Won</text>`;
-  if (mm.length) {
-    s += `<line x1="${x(1788)}" x2="${x(2024)}" y1="${ym(0)}" y2="${ym(0)}" class="zero"/><text x="2" y="${ym(mmax) + 8}" class="lab r">R+${Math.round(mmax * 100)}</text><text x="2" y="${ym(-mmax)}" class="lab d">D+${Math.round(mmax * 100)}</text>`;
-    let line = "", prev = null;
-    for (const p of mm) { line += `${prev && p.y - prev.y <= 4 ? "L" : "M"}${x(p.y).toFixed(1)},${ym(p.m).toFixed(1)}`; prev = p; }
-    s += `<path d="${line}" class="mline"/>` + mm.map(p => `<circle cx="${x(p.y)}" cy="${ym(p.m)}" r="2.6" fill="${p.m > 0 ? "var(--rep)" : "var(--dem)"}"><title>${esc(titleOf(p))}</title></circle>`).join("");
-  }
-  if (tps.length) {
-    let line = "", prev = null;
-    for (const p of tps) { line += `${prev && p.y - prev.y <= 4 ? "L" : "M"}${x(p.y).toFixed(1)},${yt(p.tp).toFixed(1)}`; prev = p; }
-    s += `<line x1="${x(1788)}" x2="${x(2024)}" y1="${yt(0)}" y2="${yt(0)}" class="zero"/><text x="2" y="${yt(tmax) + 8}" class="lab">${Math.round(tmax * 100)}</text><text x="${x(1788)}" y="${yt(tmax) - 2}" class="lab">Turnout: votes per 100 residents</text>`;
-    s += `<path d="${line}" class="tline"/>` + tps.map(p => `<circle cx="${x(p.y)}" cy="${yt(p.tp)}" r="2" class="tdot"><title>${esc(titleOf(p))}</title></circle>`).join("");
-  }
-  s += [1800, 1850, 1900, 1950, 2000].map(t => `<text x="${x(t)}" y="193" class="lab ax">${t}</text>`).join("") + "</svg>";
-  const both = pts.filter(p => p.e.ev && d3.sum(p.e.ev)), right = both.filter(p => p.e.c[p.w].n === winnerOf(p.e)).length;
-  const last = pts[pts.length - 1], first = mm[0];
-  const blurb = `${pts.length} elections, ${pts[0].y}–${last.y} · backed the national winner ${right} of ${both.length} times` +
-    (first && mm.length > 1 ? ` · ${first.y} ${mtxt(first.m)} → ${mm[mm.length - 1].y} ${mtxt(mm[mm.length - 1].m)}` : "");
-  return `<div class="trendbox"><div class="ttl">Every election here</div><div class="s">${blurb}</div>${s}<div class="s">Top strip: the winner each year. Line: Republican minus Democratic share (1856 on). Hover for each year.</div></div>`;
-}
-function popSpark(p, cy) {   // population at every census, and how much it grew or shrank since the census before
-  const pts = cy.map((y, i) => [y, p[i]]).filter(([, v]) => v);
-  if (pts.length < 2) return "";
-  const Wd = 330, x = d3.scaleLinear([1788, 2024], [26, Wd - 8]), mx = d3.max(pts, q => q[1]), y = d3.scaleLinear([0, mx], [78, 8]);
-  const ch = pts.slice(1).map((q, k) => [q[0], q[1] / pts[k][1] - 1, q[1] - pts[k][1], pts[k][0]]);
-  const cmax = Math.min(1, Math.max(0.2, d3.max(ch, c => Math.abs(c[1])))), yc = d3.scaleLinear([-cmax, cmax], [146, 100]);
-  const bw = Math.max(3, x(1800) - x(1790) - 3), sg = v => (v >= 0 ? "+" : "−") + fmt(Math.abs(Math.round(v)));
-  const fp = v => (v >= 0 ? "+" : "−") + (Math.abs(v) * 100).toFixed(Math.abs(v) < 0.1 ? 1 : 0) + "%";
-  const short = v => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : String(v);
-  let s = `<svg class="spark" viewBox="0 0 ${Wd} 162">`;
-  s += `<path d="${d3.area().x(q => x(q[0])).y0(78).y1(q => y(q[1]))(pts)}" class="sa"/><path d="${d3.line().x(q => x(q[0])).y(q => y(q[1]))(pts)}" class="sl"/>`;
-  s += `<text x="2" y="14" class="lab">${short(mx)}</text><text x="2" y="78" class="lab">0</text>`;
-  s += pts.map(q => `<circle cx="${x(q[0])}" cy="${y(q[1])}" r="2.2" class="sd"><title>${q[0]}: ${fmt(q[1])} people</title></circle>`).join("");
-  s += `<text x="${x(1788)}" y="96" class="lab">Change since the census before</text><line x1="${x(1788)}" x2="${x(2024)}" y1="${yc(0)}" y2="${yc(0)}" class="zero"/>`;
-  s += `<text x="2" y="${yc(cmax) + 8}" class="lab up">+${Math.round(cmax * 100)}%</text><text x="2" y="${yc(-cmax)}" class="lab dn">−${Math.round(cmax * 100)}%</text>`;
-  s += ch.map(([yy, r, d, y0]) => { const v = Math.max(-cmax, Math.min(cmax, r)); return `<rect x="${x(yy) - bw / 2}" y="${Math.min(yc(0), yc(v))}" width="${bw}" height="${Math.max(0.8, Math.abs(yc(v) - yc(0)))}" class="${r >= 0 ? "up" : "dn"}"><title>${y0}–${yy}: ${sg(d)} people (${fp(r)})</title></rect>`; }).join("");
-  s += [1800, 1850, 1900, 1950, 2000].map(t => `<text x="${x(t)}" y="159" class="lab ax">${t}</text>`).join("") + "</svg>";
-  const at = yy => { const q = pts.find(z => z[0] === yy); return q && q[1]; }, now = pts[pts.length - 1];
-  const since = [1950, 2000, 2020].filter(yy => yy > pts[0][0] && at(yy)).map(yy => `since ${yy} <b class="${now[1] >= at(yy) ? "up" : "dn"}">${fp(now[1] / at(yy) - 1)}</b> (${sg(now[1] - at(yy))})`);
-  return s + (since.length ? `<div class="s pshift">${now[0]}: ${since.join(" · ")}</div>` : "");
-}
-const RACE_K = [["White", 2, "#c9b48f"], ["Hispanic or Latino", 1, "#e08b3b"], ["Black", 3, "#6b4a8a"], ["Asian", 5, "#3a9a8a"], ["Native American", 4, "#a3533d"], ["Pacific Islander", 6, "#2f6f9f"], ["Two or more races", 7, "#9a968e"]];
-function demoHTML(o, cy) {
-  if (!o) return "";
-  const parts = [];
-  if (o.p) {
-    const ix = o.p.map((v, i) => [v, i]).filter(([v]) => v), now = o.p[o.p.length - 1], peak = ix.reduce((a, b) => b[0] > a[0] ? b : a, [0, 0]);
-    parts.push(`<div class="drow"><span>Population</span><b>${fmt(now)}</b><span class="s">${cy[ix[0][1]]}: ${fmt(ix[0][0])}${peak[1] !== o.p.length - 1 ? ` · peak ${fmt(peak[0])} in ${cy[peak[1]]}` : ""}</span></div>${popSpark(o.p, cy)}`);
-  }
-  if (o.r && o.r[3] && o.r[3][0]) {
-    const [a, b] = [o.r[0], o.r[3]], T = b[0];
-    parts.push(`<div class="ttl" style="margin-top:8px">Race and Hispanic origin, 2024</div><div class="split">${RACE_K.map(([n, i, c]) => `<div title="${n} ${pct(b[i] / T)}" style="width:${b[i] / T * 100}%;background:${c}"></div>`).join("")}</div>
-      <table class="dtab"><tr><th></th><th>2000</th><th>2024</th></tr>${RACE_K.filter(([, i]) => b[i] / T >= 0.005 || (a && a[0] && a[i] / a[0] >= 0.005)).map(([n, i, c]) =>
-        `<tr><td><span class="sw" style="background:${c}"></span>${n}</td><td>${a && a[0] ? pct(a[i] / a[0]) : "—"}</td><td><b>${pct(b[i] / T)}</b></td></tr>`).join("")}</table>`);
-  }
-  const facts = [];
-  if (o.a) facts.push(`<div class="drow"><span>Median age</span><b>${o.a}</b></div>`);
-  if (o.i) facts.push(`<div class="drow"><span>Median household income</span><b>$${fmt(Math.round(o.i / 100) * 100)}</b></div>`);
-  if (o.e && d3.sum(o.e)) facts.push(`<div class="drow"><span>Adults with a bachelor's degree or more</span><b>${pct((o.e[4] + o.e[5]) / d3.sum(o.e))}</b></div>`);
-  if (o.e && d3.sum(o.e)) facts.push(`<div class="drow"><span>No high school diploma</span><b>${pct(o.e[0] / d3.sum(o.e))}</b></div>`);
-  if (o.m && o.m[0] + o.m[1]) facts.push(`<div class="drow"><span>Women</span><b>${pct(o.m[1] / (o.m[0] + o.m[1]))}</b></div>`);
-  if (facts.length) parts.push(`<div class="ttl" style="margin-top:8px">People, 2020–24</div>${facts.join("")}`);
-  return parts.length ? `<div class="demo">${parts.join("")}<div class="s src">Census Bureau: county populations 1790–2024 (before 1900, Schroeder's estimates within today's county lines, CC BY 4.0), race estimates 2000–2024, American Community Survey 2020–24. Via <a href="https://zachzc3.github.io/state-migration/" target="_blank" rel="noopener">U.S. State Atlas</a>.</div></div>` : "";
-}
-// data/moves/<state FIPS>.json, built by scripts/build_moves.py: people who moved between counties (IRS, 2023-24)
-const MOVQ = {};
-const movData = sf => MOVQ[sf] || (MOVQ[sf] = d3.json(`data/moves/${sf}.json` + DV).catch(() => null));
-const MOVE_MIN = 0.4;   // an average is shown only if the listed counties cover this share of everyone who moved
-let moveDir = "i";
-function movesHTML(fips, d) {   // how the counties that newcomers left (or leavers went to) voted in 2024, against this one
-  const c = d && d.c[fips], home = RES.counties[fips];
-  if (!c || !home || !home.T) return "";
-  const avg = k => { const n = d3.sum(c[k], r => r[1]); return {n, cov: c.t[k === "i" ? 0 : 1] ? n / c.t[k === "i" ? 0 : 1] : 0, m: n ? d3.sum(c[k], r => r[1] * mg(RES.counties[r[0]])) / n : null}; };
-  const k = moveDir, inn = k === "i", A = avg(k), total = c.t[inn ? 0 : 1], ok = A.m != null && A.cov >= MOVE_MIN, hm = mg(home);
-  const yrs = d.y.replace("-", "–"), who = inn ? "Newcomers’ old counties" : "Leavers’ new counties";
-  const cname = f => `${RES.counties[f].n}, ${RES.states[f.slice(0, 2)].po}`;
-  const col = m => m > 0 ? "var(--rep)" : "var(--dem)";
-  const mx = Math.max(0.2, Math.abs(hm), ok ? Math.abs(A.m) : 0);
-  const bar = (lab, m) => { const w = Math.abs(m) / mx * 50; return `<div class="mvrow"><span>${lab}</span><div class="mvbar"><i style="${m > 0 ? "left" : "right"}:50%;width:${w}%;background:${col(m)}"></i><u></u></div><b style="color:${col(m)}">${mtxt(m)}</b></div>`; };
-  let lead;
-  if (!total) lead = `The IRS doesn’t report how many people ${inn ? "moved in from" : "left for"} other U.S. counties in ${yrs}, usually because too few did.`;
-  else if (!ok) lead = `About ${fmt(total)} people ${inn ? "moved in from" : "left for"} other U.S. counties in ${yrs}, but too few of their ${inn ? "old" : "new"} counties are listed to average how those places voted.`;
-  else {
-    const g = A.m - hm, pts = Math.abs(g * 100).toFixed(1);
-    lead = `About ${fmt(total)} people ${inn ? "moved in from" : "left for"} other U.S. counties in ${yrs}. On average, the counties they ${inn ? "left" : "went to"} voted ` +
-      (Math.abs(g) < 0.01 ? "about the same as this one." : `<b>${pts} points more ${g > 0 ? "Republican" : "Democratic"}</b> than this one.`);
-  }
-  return `<div class="moves"><div class="mvhead"><div class="ttl">${inn ? "How newcomers’ old counties voted" : "How leavers’ new counties voted"}</div>
-    <span class="seg"><button type="button" data-d="i" class="${inn ? "on" : ""}" aria-pressed="${inn}">Moved in</button><button type="button" data-d="o" class="${inn ? "" : "on"}" aria-pressed="${!inn}">Moved out</button></span></div>
-    <div class="lead">${lead}</div>${ok ? bar("This county", hm) + bar(who, A.m) : ""}
-    ${c[k].length ? `<table class="dtab"><tr><th>${inn ? "Most came from" : "Most went to"}</th><th>People</th><th>2024 vote</th></tr>${c[k].slice(0, 6).map(([f, n]) =>
-      `<tr><td><a href="#/county/${f}">${esc(cname(f))}</a></td><td>${fmt(n)}</td><td><b style="color:${col(mg(RES.counties[f]))}">${mtxt(mg(RES.counties[f]))}</b></td></tr>`).join("")}</table>` : ""}
-    ${c[k].length ? `<div class="s">This is how those counties voted in 2024, not how the people who moved voted${ok ? `. The average is weighted by movers and covers ${Math.round(A.cov * 100)}% of them` : ""}. The IRS names a county only when at least 20 tax returns moved between the two, so nearby and large counties count for more; Alaska is left out.</div>` : ""}
-    <div class="s src">IRS migration data, ${yrs}, via <a href="https://zachzc3.github.io/state-migration/?state=${RES.states[fips.slice(0, 2)].po}#moves/counties" target="_blank" rel="noopener">U.S. State Atlas</a>.</div></div>`;
-}
-function drawMoves(el, fips, d) {
-  el.html(movesHTML(fips, d)).selectAll(".seg button").on("click", function () {
-    moveDir = this.dataset.d; drawMoves(el, fips, d);
-    el.select(`.seg button[data-d="${moveDir}"]`).node().focus();
-  });
-}
-let PANEL_TOKEN = 0;
-async function countyPanel(fips, y) {   // appended under the result card; y = the year being looked at (Past Elections)
-  if (!fips) return;
-  const tok = ++PANEL_TOKEN, el = d3.select("#result").append("div").attr("class", "cpanel").html(`<div class="s">Loading this county's history…</div>`);
-  const now = !y || y === 2024;   // the moves are compared with 2024 votes, so Past Elections leaves them out
-  const [d, P, , mv] = await Promise.all([ctyData(fips.slice(0, 2)), popData(), histIndex(), now && !fips.startsWith("02") ? movData(fips.slice(0, 2)) : null]);
-  if (tok !== PANEL_TOKEN || !el.node().isConnected) return;
-  const o = d[fips];
-  if (!o) { el.html(`<div class="s">No history or demographics for this county code (${fips}).</div>`); return; }
-  el.html((o.h ? trendHTML(o.h, o.p, P && P.cy) : "") + `<div class="mvslot"></div>` + demoHTML(o, P ? P.cy : []));
-  if (mv) drawMoves(el.select(".mvslot"), fips, mv);
-}
-async function metroPanel(k) {
-  const m = RES.metros[k]; if (!m) return;
-  const tok = ++PANEL_TOKEN, el = d3.select("#result").append("div").attr("class", "cpanel").html(`<div class="s">Loading this metro's history…</div>`);
-  const [M, P] = await Promise.all([metData(), popData(), histIndex()]);
-  if (tok !== PANEL_TOKEN || !el.node().isConnected) return;
-  const h = M[k] && M[k].h, n = m.c.length;
-  if (!h) { el.html(`<div class="s">No history for this metro.</div>`); return; }
-  const pops = P && sumSeries(m.c.map(c => P.c[c]));
-  const part = Object.keys(h).filter(y => h[y][h[y].length - 1] < n).map(Number);
-  el.html(trendHTML(h, pops, P && P.cy, {cut: true, partial: y => part.includes(y)}) +
-    `<div class="s">Today's ${n} count${n > 1 ? "ies" : "y"} (2023 metro definition), added up by county code.${part.length ? ` In ${part[0]}${part.length > 1 ? "–" + part[part.length - 1] : ""} some of them did not exist yet or had no returns; those years count only the ones that did, and leave turnout out.` : ""}</div>` +
-    (pops ? `<div class="demo"><div class="drow"><span>Population</span><b>${fmt(pops[pops.length - 1])}</b></div>${popSpark(pops, P.cy)}</div>` : ""));
-}
-
-// ---------- past elections: every presidential election, 1788-2020 ----------
-// data/h/<year>.json: counties as drawn on Election Day (Newberry AHCB boundaries to 2000, Census after). County votes
-// in the year's candidate order (index "c"): 1868-2020 from Algara & Amlani (CC0), 1788-1864 from A New Nation Votes
-// (CC0) and Wikipedia (CC BY-SA) where they exist; elsewhere the statewide result ("st") colors the state, faded.
-const HIST = {idx: null, by: {}, years: {}};
-const esc = t => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
-state.hlayer = (() => { try { return localStorage.getItem("histLayer") === "states" ? "states" : "counties"; } catch (e) { return "counties"; } })();
-state.hprops = (() => { try { return JSON.parse(localStorage.getItem("histProps") || "[]").filter(id => PROPOSED.some(p => p.id === id)); } catch (e) { return []; } })();
-// the electoral college with the user's changes: the same House re-apportioned with Huntington-Hill (census populations;
-// a proposed state's share of its parent by votes), states that lose land re-counted from their remaining counties
-let POPS = null; const STUDIO = {};
-async function studioRows(y) {   // each state's electoral votes, House seats and winner that year: {name: {ab, kind, ev, hs, win}}
-  const sd = STUDIO[y] || (STUDIO[y] = await d3.json(`data/studio/${y}.json` + DV).catch(() => null));
-  if (!sd) return null;
-  const rows = {};
-  sd.st.forEach(([n, ab, kind, ev, hs, win]) => { if (kind === "S" || kind === "D") rows[n.replace(/ Territory$/, "")] = {n, ab, kind, ev, hs, win}; });
-  return rows;
-}
-async function histEV(Y, e, PR, srowP) {
-  if (!POPS) POPS = await d3.json("data/studio/pop.json" + DV).catch(() => ({}));
-  const rows = await studioRows(Y.y);
-  if (!rows) return null;
-  const cy = censusFor(Y.y), cpop = Object.assign({}, POPS[cy] || {});
-  if (!rows["West Virginia"] && cpop["West Virginia"]) cpop.Virginia = (cpop.Virginia || 0) + cpop["West Virginia"];
-  if (!rows.Maine && cpop.Maine) cpop.Massachusetts = (cpop.Massachusetts || 0) + cpop.Maine;
-  const units = {}; let house = 0;
-  Object.entries(rows).forEach(([n, r]) => { if (r.kind === "S" && r.hs > 0 && cpop[n]) { units[n] = cpop[n]; house += r.hs; } });
-  const base = huntingtonHill(units, house), scen = Object.assign({}, units), newPop = {}, rem = {};
-  for (const p of PR.list) {
-    let pop = 0;
-    const parents = new Set(p.pick.map(x => x.s));
-    Object.keys(p.def.parts).forEach(k => { if (p.def.parts[k] === "*") parents.add(k); });
-    parents.forEach(s => {
-      if (!(s in scen)) return;
-      if (rem[s] == null) rem[s] = Y.st[s] ? d3.sum(Y.st[s].v || []) : 0;
-      const mine = d3.sum(p.pick.filter(x => x.s === s), x => x.feat.r0 ? x.feat.r0.T : 0);
-      const later = PR.list.slice(PR.list.indexOf(p) + 1).some(q => q.pick.some(x => x.s === s)), whole = PR.gone.has(s) && !later;   // the last piece takes what is left
-      const moved = scen[s] * (whole ? 1 : rem[s] ? Math.min(1, mine / rem[s]) : 0);
-      pop += moved; rem[s] -= mine;
-      if (whole) delete scen[s]; else scen[s] -= moved;
-    });
-    if (!p.remove && pop > 0) scen[p.n] = newPop[p.n] = pop;
-  }
-  const seats = huntingtonHill(scen, house), ev = e.ev.slice(), changes = {}, byState = {};
-  Object.entries(rows).forEach(([n, r]) => { if (!PR.gone.has(n)) byState[n] = r.ev + (n in units ? (seats[n] || 0) - base[n] : 0); });
-  const affected = Object.keys(rows).filter(n => PR.gone.has(n) || PR.carved[n] || (n in units && (seats[n] || 0) !== base[n]));
-  affected.forEach(n => { const r = rows[n]; if (r.win >= 0) ev[r.win] -= r.ev; });
-  affected.forEach(n => {
-    if (PR.gone.has(n)) return;
-    const r = rows[n], d = n in units ? (seats[n] || 0) - base[n] : 0; if (d) changes[n] = d;
-    let w = r.win;
-    if (PR.carved[n]) { const q = srowP(n); if (q) w = ranked(q.v)[0][1]; }
-    if (w >= 0) ev[w] += r.ev + d;
-  });
-  PR.list.forEach(p => { if (p.remove || !newPop[p.n]) return; p.ev = (seats[p.n] || 1) + 2; byState[p.n] = p.ev; if (p.r) ev[ranked(p.r.v)[0][1]] += p.ev; });
-  return {ev, byState, changes: Object.entries(changes).sort((a, b) => a[1] - b[1]).map(([s, d]) => `${s} ${d > 0 ? "+" : "−"}${Math.abs(d)}`).join(", ")};
-}
-function saveHist() { try { localStorage.setItem("histLayer", state.hlayer); localStorage.setItem("histProps", JSON.stringify(state.hprops)); } catch (e) {} }
-// proposed states that never happened, cut from this year's counties; their parents keep what is left
-function histProps(Y, P, e, P0) {
-  const list = [], gone = new Set(), carved = {}, used = new Set(), removed = new Set();
-  const items = H => H.counties.map(f => ({s: f.properties.s, n: f.properties.n, g: f.g, feat: f}));
-  const cur = items(Y), prev = P ? items(P) : null;
-  const ids = state.hprops.flatMap(id => { const d = PROPOSED.find(p => p.id === id); return d && d.bundle ? d.bundle : [id]; });
-  for (const id of ids) {
-    const def = PROPOSED.find(p => p.id === id); if (!def) continue;
-    const pick = proposalCounties(def, cur, Y.topo).filter(x => !used.has(x.feat));
-    if (!pick.length) continue;
-    pick.forEach(x => used.add(x.feat));
-    const sumv = (arr, E) => E.c.map((c, i) => d3.sum(arr, x => x.feat.r0 ? x.feat.r0.v[i] : 0));
-    const r = vrow(sumv(pick, e), e);
-    const pp = prev ? proposalCounties(def, prev, P.topo) : [];
-    const q = pp.length ? vrow(sumv(pp, P0), P0) : null;
-    if (r && q && q.R != null) r.p = [q.R, q.D, q.T];
-    for (const s of new Set(pick.map(x => x.s).concat(Object.keys(def.parts).filter(k => def.parts[k] === "*")))) {
-      if (!Y.st[s]) continue;
-      const all = Y.counties.filter(f => f.properties.s === s), mine = pick.filter(x => x.s === s);
-      if (all.length ? all.every(f => used.has(f)) : def.parts[s] === "*") gone.add(s);
-      const c = carved[s] || (carved[s] = {v: e.c.map(() => 0), p: [0, 0, 0]});
-      sumv(mine, e).forEach((a, i) => c.v[i] += a);
-      const pq = vrow(sumv(pp.filter(x => x.s === s), P0 || e), P0 || e);
-      if (pq && pq.R != null) { c.p[0] += pq.R; c.p[1] += pq.D; c.p[2] += pq.T; }
-    }
-    if (def.remove) { pick.forEach(x => removed.add(x.feat)); list.push({def, n: def.n, remove: true, pick}); continue; }
-    const geo = rewind({type: "Feature", geometry: topojson.merge(Y.topo, pick.map(x => x.g))});
-    list.push({def, r, geo, n: def.n, pick});
-  }
-  return {list, gone, carved, removed};
-}
-const OTH = "#5b2c86";
-const PARTY_RD = {R: "#b3201c", D: "#174f97"};
-function normYear(e) {      // 1868-2020 entries are R, D, other; earlier ones list their candidates
-  if (!e.c) e.c = [{k: "R", n: e.R, p: "Republican", col: PARTY_RD.R}, {k: "D", n: e.D, p: "Democratic", col: PARTY_RD.D},
-    {k: "O", n: e.o ? e.o + " and others" : "Other", p: "", col: e.o ? OTH : "#a9a59c"}];
-  e.iR = e.c.findIndex(c => c.k === "R"); e.iD = e.c.findIndex(c => c.k === "D");
-  return e;
-}
-async function histIndex() {
-  if (HIST.idx) return HIST.idx;
-  const d = await d3.json("data/h/index.json" + DV);
-  HIST.idx = d.years.map(normYear); HIST.by = Object.fromEntries(HIST.idx.map(e => [e.y, e]));
-  return HIST.idx;
-}
-function vrow(v, e) {        // votes array -> row with T (and R, D where the year has both, for margins and shifts)
-  if (!v) return null;
-  const T = d3.sum(v);
-  if (!T) return null;
-  const r = {v, T};
-  if (e.iR >= 0 && e.iD >= 0) { r.R = v[e.iR]; r.D = v[e.iD]; }
-  return r;
-}
-async function histYear(y) {
-  if (HIST.years[y]) return HIST.years[y];
-  const e = HIST.by[y], d = await d3.json(`data/h/${y}.json` + DV);
-  const counties = feats(d.topo, d.topo.objects.c), states = feats(d.topo, d.topo.objects.s);
-  const st = {};
-  for (const [n, s] of Object.entries(d.st)) st[n] = Array.isArray(s) ? {v: s, ev: null, leg: false} : s;
-  const own = n => !st[n] && st[n.replace(/ Territory$/, "")] ? n.replace(/ Territory$/, "") : n;   // voted just before statehood (Indiana 1816, Michigan 1836)
-  counties.forEach((f, i) => { f.r0 = vrow(f.properties.v, e); f.properties.s = own(f.properties.s); f.g = d.topo.objects.c.geometries[i]; });
-  for (const f of states) f.properties.n = own(f.properties.n);
-  return (HIST.years[y] = {y, al48:d.al48, counties, states, topo: d.topo, mesh: topojson.mesh(d.topo, d.topo.objects.s, (a, b) => a !== b), st});
-}
-function shortN(c) {   // "Anti-Federalist electors" -> "Anti-Federalist"; "Adlai Stevenson II" -> "Stevenson"
-  if (/electors$/.test(c.n)) return c.n.split(" ")[0];
-  const w = c.n.replace(/,/g, "").split(" ").filter(x => !/^(Jr\.?|Sr\.?|II|III|IV)$/.test(x));
-  return w[w.length - 1];
-}
-function ranked(v) { return v.map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]); }
-function winFill(v, e, fade) {   // winner's colour, deeper with a wider lead over the runner-up
-  const [[a, i], [b] = [0]] = ranked(v), T = d3.sum(v);
-  const k = Math.pow(Math.min(1, (a - b) / T / 0.6), 0.75);
-  return d3.interpolateLab(NEUT, e.c[i].col)(fade ? 0.12 + 0.5 * k : 0.12 + 0.88 * k);
-}
-function histFill(r, e) {
-  e = e || HIST.by[state.hy];
-  if (!r || !r.T) return "var(--nodata)";
-  if (state.mode === "shift") return shiftColor(sh(r));
-  if (state.mode === "turnout") return turnColor(tpOf(r));
-  return winFill(r.v, e);
-}
-function histLines(r, e) {
-  return ranked(r.v).filter(([x]) => x > 0).map(([x, i]) =>
-    `<div class="l"><span class="sw" style="background:${e.c[i].col}"></span><span>${e.c[i].n}</span><span class="v">${fmt(x)}</span><span class="p">${pct(x / r.T)}</span></div>`).join("");
-}
-function leadTxt(r, e) {
-  const [[a, i], [b] = [0]] = ranked(r.v);
-  return `<b style="color:${e.c[i].col}">${shortN(e.c[i])} +${((a - b) / r.T * 100).toFixed(1)}</b>`;
-}
-function histTip(title, r, e, extra) {
-  if (!r) return `<b class="t">${title}</b><div class="s">${extra || "No returns"}</div>`;
-  const s = state.mode === "shift" ? sh(r) : null;
-  return `<b class="t">${title}</b>${histLines(r, e)}<div class="m"><span>Lead ${leadTxt(r, e)}</span><span>${fmt(r.T)} votes</span></div>` +
-    (s != null ? `<div class="s">Shift since ${e.y - 4}: <b>${stxt(s)}</b></div>` : "") +
-    (state.mode === "turnout" ? `<div class="s">Turnout: <b>${turnTxt(tpOf(r))}</b> votes per 100 residents${r.pop ? ` (about ${fmt(Math.round(r.pop))} people)` : " (no population figure)"}</div>` : "") +
-    (extra ? `<div class="s">${extra}</div>` : "");
-}
-function histResult(title, meta, r, e, extraHTML) {
-  const el = d3.select("#result");
-  if (!r) { el.html(`<h3>${title}</h3><div class="meta">${meta}</div>${extraHTML || ""}`); return; }
-  const rk = ranked(r.v).filter(([x]) => x > 0);
-  el.html(`<h3>${title}</h3><div class="meta">${meta}</div>
-    <div class="split">${rk.map(([x, i]) => `<div style="width:${x / r.T * 100}%;background:${e.c[i].col}"></div>`).join("")}</div>
-    ${rk.map(([x, i], j) => `<div class="rrow"><span class="sw" style="background:${e.c[i].col}"></span><span>${e.c[i].n}${e.c[i].p ? ` <span class="s">(${e.c[i].p})</span>` : ""}${j === 0 ? `<span class="win" style="background:${e.c[i].col}">WIN</span>` : ""}</span><span class="v">${fmt(x)}</span><span class="p">${pct(x / r.T)}</span></div>`).join("")}
-    <div class="rrow" style="grid-template-columns:1fr auto"><span>Lead ${leadTxt(r, e)}</span><span class="v">${fmt(r.T)} total</span></div>
-    ${rk.length > 1 ? `<div class="rrow fl"><span>Lead of ${fmt(rk[0][0] - rk[1][0])} votes${shareTxt(rk[0][0] - rk[1][0], r.T)} ${funChip(rk[0][0] - rk[1][0], r.T)}</span></div>` : ""}
-    ${r.pop ? `<div class="rrow fl"><span>Turnout <b>${turnTxt(tpOf(r))}</b> votes per 100 residents (all ages; about ${fmt(Math.round(r.pop))} people)</span></div>` : ""}${extraHTML || ""}`);
-}
-function histSummary(e) {
-  const tot = d3.sum(e.ev), need = Math.floor(tot / 2) + 1, T = d3.sum(e.pv);
-  const order = ranked(e.ev), [w, ru] = [order[0][1], order[1][1]];
-  const side = (i, cls) => `<div class="cand ${cls}"><span class="nm">${e.c[i].n}${i === w ? " ✓" : ""}</span><span class="ev" style="color:${e.c[i].col}">${e.ev[i]}</span>` +
-    `<span class="pv">${[e.c[i].p, T && e.pv[i] ? `${fmt(e.pv[i])} votes · ${pct(e.pv[i] / T)}` : ""].filter(Boolean).join(" · ")}</span></div>`;
-  const rest = order.slice(2).filter(([x]) => x > 0).map(([x, i]) => `${e.c[i].n} ${x}`).join(" · ");
-  d3.select("#summary").html(`${side(w, "d")}
-    <div class="need">${need} of ${tot} electoral votes to win${rest ? `<br>${rest}` : ""}${e.note ? `<br><span class="s">${e.note}</span>` : ""}</div>
-    ${side(ru, "r")}
-    <div class="evbar">${order.filter(([x]) => x > 0).map(([x, i]) => `<div style="width:${x / tot * 100}%;background:${e.c[i].col}"></div>`).join("")}<span class="mark"></span></div>
-    ${tipRow(e.y, e.c.map(c => c.n))}`);
-}
-async function viewHistory(y, stName) {
-  const idx = await histIndex();
-  if (!HIST.by[y]) y = 2020;
-  state.hy = y;
-  let e = HIST.by[y], ys = idx.map(d => d.y), yi = ys.indexOf(y), prevY = yi > 0 ? ys[yi - 1] : null, nextY = ys[yi + 1];
-  const P0 = prevY && HIST.by[prevY], canShift = e.iR >= 0 && e.iD >= 0 && P0 && P0.iR >= 0 && P0.iD >= 0;
-  if (!canShift && state.mode === "shift") state.mode = "margin";
-  const shift = state.mode === "shift";
-  loading(true);
-  let Y, P;
-  let POP = null;
-  try { [Y, P, POP] = await Promise.all([histYear(y), shift ? histYear(prevY) : null, popData()]); } finally { loading(false); }
-  const turn = state.mode === "turnout", popC = f => POP && f && y >= 1900 ? popAt(POP.c[f], POP.cy, y) : null, popS = n => POP ? popAt(POP.s[n], POP.cy, y) : null;
-  if (state.view !== "history" || state.hy !== y) return;   // the user moved on while this loaded
-  CAND = {r: "R", d: "D", rf: "", df: "", prev: prevY, y};
-  histSummary(e);
-  const alabama = y === 1948 && stName === "Alabama" && Y.al48;
-  if (alabama) {
-    e = {...e, c:[...e.c.slice(0,2),
-      {n:"Strom Thurmond",p:"States’ Rights",col:OTH},
-      {n:"Henry A. Wallace",p:"Progressive",col:"#25816b"},
-      {n:"Claude A. Watson",p:"Prohibition",col:"#95701d"}], ev:[0,0,11,0,0], pv:Y.al48.state};
-    Y = {...Y, st:{...Y.st, Alabama:{v:Y.al48.state, ev:e.ev}},
-      counties:Y.counties.filter(f=>f.properties.s==="Alabama").map(f=>({...f,r0:vrow(Y.al48[f.properties.f],e)}))};
-  }
-  d3.select("header.top h1").text(`${y === 1788 ? "1788–89" : y} Presidential Election`);
-  d3.select("header.top .sub").text("Past elections, 1788–2020: every county as it stood on Election Day. Step through the years, hover a county, click a state.");
-  document.title = `${y} Presidential Election by County — Past Elections`;
-  const H = (yy, s) => `#/history/${yy}` + (s ? "/" + encodeURIComponent(s) : "");
-  const t = d3.select("#toggles").html("");
-  const yc = t.append("div").attr("class", "yearctl");
-  yc.append("button").text("◀").attr("title", "Previous election (←)").attr("disabled", prevY ? null : true).on("click", () => go(H(prevY, stName)));
-  yc.append("select").on("change", function () { go(H(+this.value, stName)); })
-    .selectAll("option").data(idx).join("option").attr("value", d => d.y).property("selected", d => d.y === y).text(d => d.y === 1788 ? "1788–89" : d.y);
-  yc.append("button").text("▶").attr("title", "Next election (→)").attr("disabled", nextY ? null : true).on("click", () => go(H(nextY, stName)));
-  yc.append("input").attr("type", "range").attr("min", 0).attr("max", ys.length - 1).attr("step", 1).property("value", yi)
-    .on("input", function () { this.nextSibling.textContent = ys[+this.value]; })
-    .on("change", function () { go(H(ys[+this.value], stName)); });
-  yc.append("span").attr("class", "yv").text(y);
-  t.append("button").attr("class", "rankbtn").text("Rank all elections").on("click", () => go("#/history/rank"));
-  const seg = t.append("div").attr("class", "seg");
-  for (const [val, label] of [["margin", "Winner"], ["shift", prevY ? `Shift from ${prevY}` : "Shift"], ["turnout", "Turnout"]])
-    seg.append("button").text(label).classed("on", state.mode === val).attr("disabled", val === "shift" && !canShift ? true : null)
-      .attr("title", val === "shift" && !canShift ? "Shift needs a Republican and a Democrat in both elections (1860 on)" : null)
-      .on("click", () => { state.mode = val; route(); });
-  if (!stName) {
-    const ls = t.append("div").attr("class", "seg");
-    for (const [val, label] of [["counties", "Counties"], ["states", "States"], ["metros", "Metros"]])
-      ls.append("button").text(label).classed("on", state.hlayer === val).on("click", () => { state.hlayer = val; saveHist(); route(); });
-    const ps = t.append("select").attr("class", "propsel").attr("title", "Show a state that was proposed but never made, from its counties' votes")
-      .on("change", function () { const v = this.value; if (!v) return; if (!state.hprops.includes(v)) state.hprops.push(v); saveHist(); route(); });
-    ps.append("option").attr("value", "").text("+ What if…");
-    for (const [label, f] of [["Proposed states that never happened", p => !p.grow && !p.remove && !p.sub && !p.bundle], ["States that could have been bigger", p => p.grow], ["A smaller country", p => (p.remove || p.bundle) && !p.sub]]) {
-      const og = ps.append("optgroup").attr("label", label);
-      PROPOSED.filter(f).forEach(p => og.append("option").attr("value", p.id).property("disabled", state.hprops.includes(p.id)).text(p.remove || p.bundle ? p.n : `${p.n} (${p.yr})`));
-    }
-    state.hprops.forEach(id => { const p = PROPOSED.find(x => x.id === id); t.append("button").attr("class", "propchip").attr("title", "Remove").text(p.n + " ×")
-      .on("click", () => { state.hprops = state.hprops.filter(x => x !== id); saveHist(); route(); }); });
-  }
-  // previous election attached for shifts (counties by FIPS code, states by name)
-  const pc = P ? new Map(P.counties.filter(f => f.r0 && f.properties.f).map(f => [f.properties.f, f.r0])) : null;
-  const srow = n => { const s = Y.st[n], r = s && vrow(s.v, e); if (r) { r.n = n; r.key = n; r.pop = popS(n); const q = P && P.st[n] && vrow(P.st[n].v, P0); if (q && q.R != null) r.p = [q.R, q.D, q.T]; } return r; };
-  const stFill = n => { const s = Y.st[n]; if (!s) return null; if (s.v && d3.sum(s.v)) return shift || turn ? null : winFill(s.v, e, true); if (turn) return null; if (s.ev && d3.sum(s.ev)) return winFill(s.ev, e, true); return null; };
-  const fs = Y.counties.filter(f => !stName || f.properties.s === stName).map(f => {
-    const r = f.r0 ? {...f.r0} : null, q = r && pc && pc.get(f.properties.f);
-    if (q && q.R != null) r.p = [q.R, q.D, q.T];
-    if (r) r.pop = popC(f.properties.f);
-    const sf = !r && stFill(f.properties.s);
-    return Object.assign(f, {key: f.id, r, fill: r ? histFill(r, e) : sf || "var(--nodata)", est: !r && !!sf});
-  });
-  const nVoted = fs.filter(f => f.r).length, nEst = fs.filter(f => f.est).length;
-  const stateNote = n => { const s = Y.st[n]; if (!s) return "No returns: territory, or not yet a voting state"; if (s.leg) return "Electors chosen by the state legislature (no popular vote)"; return "No county returns found; the shading is the statewide result"; };
-  const tipFn = d => d.r ? histTip(`${d.properties.n}${stName ? "" : ", " + d.properties.s}`, d.r, e)
-    : histTip(`${d.properties.n}${stName ? "" : ", " + d.properties.s}`, null, e, stateNote(d.properties.s));
-  legend("No returns");
-  d3.select("#legend").select("div").remove();
-  const L = d3.select("#legend");
-  L.insert("span", ":first-child").html(e.c.filter((c, i) => alabama ? e.pv[i]>0 : e.ev[i] > 0 || d3.sum(Y.counties, f => f.r0 ? (ranked(f.r0.v)[0][1] === i) : 0) > 0)
-    .map(c => `<span class="nd" style="background:${c.col}"></span>${c.n}`).join(" &nbsp; "));
-  if (nEst) L.append("span").html(`<span class="nd" style="background:#ccc;opacity:.55"></span>Faded: statewide result only`);
-  if (shift || turn) { d3.select("#legend").html(""); legend(turn ? (y < 1900 ? "No county populations before 1900" : "No returns or no population") : "No returns"); }
-  const dayNote = `County lines as they stood on Election Day ${y}` + (y <= 2000 ? " (Newberry Library atlas)." : ".");
-  const cov = e.cs ? ` County returns for ${e.cs.length} of ${Object.keys(Y.st).length} states.` : "";
-  const click = d => { tableState.selKey = d.key; drawTable(); g.selectAll("path.f").classed("sel", x => x.key === d.key);
-    if (d.r) histResult(d.properties.n, `${d.properties.s}, ${y}`, d.r, e); else histResult(d.properties.n, `${d.properties.s}, ${y} · no county returns`, null, e);
-    if (!stName && d.properties.s && Y.st[d.properties.s]) d3.select("#result").append("div").attr("class", "chips").html(`<span class="chip">Open ${esc(d.properties.s)}, ${y}</span>`)
-      .select(".chip").on("click", () => go(H(y, d.properties.s)));
-    countyPanel(d.properties.f, y); };
-  const tcols = [...ranked(e.ev.map((x, i) => x * 1e9 + (e.pv[i] || 0))).filter(([, i])=>!alabama || e.pv[i]).slice(0, alabama?4:3).map(([, i]) => ({k: "c" + i, t: shortN(e.c[i]),
-      f: r => r.T ? pct(r.v[i] / r.T) : "—", v: r => r.T ? r.v[i] / r.T : -1})),
-    {k: "m", t: "Lead", f: r => r.T ? leadTxt(r, e) : "—", v: r => r.T ? (ranked(r.v)[0][0] - (ranked(r.v)[1] || [0])[0]) / r.T : -1}].concat(turn ? [TURN_COL] : []);
-  if (stName) {
-    const sfeat = Y.states.find(f => f.properties.n === stName);
-    crumbs([["All elections", H(y)], [stName]]);
-    d3.select("#maptitle").text(`${stName}, ${y}, by county`);
-    d3.select("#mapnote").text(`${dayNote} Use ◀ ▶ or the arrow keys to step through the years.`);
-    draw(fs, {proj: localProj(sfeat || {type: "FeatureCollection", features: fs}), tipFn, outline: sfeat ? {geo: sfeat, dark: true} : null, onClick: click});
-    g.selectAll("path.f").classed("est", d => d.est);
-    if (alabama) d3.select("#mapnote").html('Truman was absent from the Alabama ballot. Thurmond headed the state Democratic ticket. <a href="https://en.wikipedia.org/wiki/1948_United_States_presidential_election_in_Alabama">County returns</a>');
-    const s = Y.st[stName], ev = s && s.ev && d3.sum(s.ev) ? `<div class="meta" style="margin-top:8px">Electoral votes: ${ranked(s.ev).filter(([x]) => x).map(([x, i]) => `${e.c[i].n} ${x}`).join(", ")}${s.leg ? " (chosen by the legislature)" : ""}</div>` : "";
-    histResult(`${stName}, ${y}`, `${fmt(nVoted)} counties with returns`, srow(stName), e, ev);
-    table("Counties", fs.filter(f => f.r).map(f => ({...f.r, n: f.properties.n, key: f.id, fill: f.fill})), {first: "County", cols: tcols,
-      onClick: r => click(fs.find(x => x.key === r.key))});
-  } else {
-    crumbs([["All elections"], [`${y}`]]);
-    const order = ranked(e.ev);
-    d3.select("#maptitle").text(`${y}: ${order.filter(([x]) => x > 0).slice(0, 3).map(([, i]) => e.c[i].n).join(" vs. ")}, by ${state.hlayer === "states" ? "state" : "county"}`);
-    d3.select("#mapnote").text(`${dayNote}${cov} Click a state to open it; use ◀ ▶ or the arrow keys to step through the years.`);
-    const PR = histProps(Y, P, e, P0);
-    let mrows = null, metClick = null;
-    const srowP = n => {   // a state's own result, less any counties a proposed state took
-      const r = srow(n), c = PR.carved[n]; if (!r || !c) return r;
-      const v = r.v.map((a, i) => Math.max(0, a - c.v[i])), q = vrow(v, e); if (!q) return null;
-      Object.assign(q, {n, key: n}); if (r.p && c.p[2]) q.p = [r.p[0] - c.p[0], r.p[1] - c.p[1], r.p[2] - c.p[2]]; else if (r.p) q.p = r.p;
-      return q;
-    };
-    const pfs = PR.list.filter(p => !p.remove).map(p => Object.assign(p.geo, {key: "p:" + p.def.id, r: p.r, prop: p, properties: {n: p.n, s: null}, fill: p.r ? histFill(p.r, e) : "var(--nodata)"}));
-    const ptip = d => histTip(`${d.prop.n} <span class="s">(${d.prop.def.sub || d.prop.def.grow ? "what if" : `proposed ${d.prop.def.yr}, never a state`}${d.prop.ev ? `, ${d.prop.ev} electoral votes` : ""})</span>`, d.r, e, d.r ? "Its counties' votes added up" : "No county returns here this year");
-    const pclick = d => d.r && histResult(`${d.prop.n} (proposed state)`, `${y} · ${esc(d.prop.def.about)}`, d.r, e);
-    let path;
-    if (state.hlayer === "states") {
-      const sfs = Y.states.filter(f => Y.st[f.properties.n] && !PR.gone.has(f.properties.n)).map(f => {
-        const n = f.properties.n, r = srowP(n), s = Y.st[n];
-        return Object.assign(f, {key: "s:" + n, r, fill: r ? histFill(r, e) : (!turn && s.ev && d3.sum(s.ev) ? winFill(s.ev, e) : "var(--nodata)")});
-      });
-      path = draw(sfs.concat(pfs), {proj: natProj, tipFn: d => d.prop ? ptip(d) : histTip(d.properties.n, d.r, e, d.r ? "" : stateNote(d.properties.n)), bg: Y.states, outline: {geo: Y.mesh},
-        onClick: d => d.prop ? pclick(d) : go(H(y, d.properties.n))});
-    } else if (state.hlayer !== "metros") {
-      const fs2 = PR.removed.size ? fs.filter(f => !PR.removed.has(f)) : fs;
-      path = draw(fs2, {proj: natProj, cls: "thin", tipFn, bg: Y.states, outline: {geo: Y.mesh}, onClick: d => d.properties.s && Y.st[d.properties.s] && go(H(y, d.properties.s))});
-      g.selectAll("path.f").classed("est", d => d.est);
-    } else if (state.hlayer === "metros") {
-      const sumBy = (Z, ee) => { const M = new Map(); if (Z) for (const f of Z.counties) if (f.r0 && f.properties.f) { const a = M.get(f.properties.f); M.set(f.properties.f, a ? a.map((x, i) => x + f.r0.v[i]) : f.r0.v.slice()); } return M; };
-      const byF = sumBy(Y), pbyF = P ? sumBy(P) : null;
-      mrows = Object.entries(RES.metros).filter(([k, m]) => m.t === "metro" && MET[k]).map(([k, m]) => {
-        const vs = m.c.map(c => byF.get(c)).filter(Boolean), r = vs.length ? vrow(vs.reduce((a, b) => a.map((x, i) => x + b[i])), e) : null;
-        if (r) {
-          Object.assign(r, {n: m.n, key: "m:" + k, k, m, nc: vs.length});
-          if (vs.length === m.c.length) { const ps = m.c.map(popC); if (ps.every(Boolean)) r.pop = d3.sum(ps); }
-          const pv = pbyF && m.c.map(c => pbyF.get(c)).filter(Boolean);
-          if (pv && pv.length === vs.length && P0.iR >= 0) { const q = vrow(pv.reduce((a, b) => a.map((x, i) => x + b[i])), P0); if (q && q.R != null) r.p = [q.R, q.D, q.T]; }
-        }
-        return {k, m, r};
-      });
-      const mfs = mrows.map(({k, m, r}) => Object.assign(MET[k], {key: "m:" + k, k, m, r, fill: r ? histFill(r, e) : "var(--nodata)"}));
-      const mclick = d => { tableState.selKey = "m:" + d.k; drawTable(); g.selectAll("path.f").classed("sel", x => x.key === "m:" + d.k);
-        histResult(d.m.n, `${y} · today's metro area; ${d.r ? d.r.nc : 0} of ${d.m.c.length} counties with returns`, d.r, e); metroPanel(d.k); };
-      path = draw(mfs, {proj: natProj, cls: "thin", bg: Y.states, outline: {geo: Y.mesh}, onClick: mclick,
-        tipFn: d => histTip(shortMetro(d.m.n), d.r, e, d.r ? `${d.r.nc} of ${d.m.c.length} count${d.m.c.length > 1 ? "ies" : "y"} with returns · click for its history` : "None of its counties had returns this year")});
-      metClick = mclick;
-      d3.select("#maptitle").text(`${y}: today's metro areas, each the sum of its counties`);
-      d3.select("#mapnote").text(`The ${mfs.length} metropolitan areas as defined in 2023, drawn with today's outlines and added up from their counties' returns by county code. Counties that did not exist yet (or had no returns) are left out of that year. Click a metro for how it voted in every election.`);
-    }
-    const HYP = PR.list.length ? await histEV(Y, e, PR, srowP) : null;
-    if (state.view !== "history" || state.hy !== y) return;
-    if (HYP) {
-      const o = ranked(HYP.ev).filter(([x]) => x > 0), tot = d3.sum(HYP.ev), need = Math.floor(tot / 2) + 1, top = o[0];
-      d3.select("#summary").append("div").attr("class", "hyp").html(`<b>With your changes:</b> ${o.map(([x, i]) => `<b style="color:${e.c[i].col}">${shortN(e.c[i])} ${x}</b>`).join(" · ")} of ${tot} electoral votes ·
-        ${top && top[0] >= need ? `<b style="color:${e.c[top[1]].col}">${e.c[top[1]].n}</b> wins` : "no majority: the House decides"}<span class="s"> · House seats re-apportioned (Huntington–Hill): ${HYP.changes || "no change"}</span>`);
-    }
-    if (state.hlayer === "states") {   // electoral votes on the map; small eastern states in a column at the right
-      const rows = await studioRows(y);
-      if (state.view !== "history" || state.hy !== y) return;
-      const evOf = n => HYP ? HYP.byState[n] : rows && rows[n] ? rows[n].ev : null;
-      const abOf = n => (rows && rows[n] && rows[n].ab) || n.slice(0, 2).toUpperCase();
-      const big = f => { const gm = f.geometry; if (!gm || gm.type !== "MultiPolygon") return f; let b = f, ba = -1; for (const c of gm.coordinates) { const ff = {type: "Feature", geometry: {type: "Polygon", coordinates: c}}, a = path.area(ff); if (a > ba) { ba = a; b = ff; } } return b; };
-      const items = Y.states.filter(f => Y.st[f.properties.n] && !PR.gone.has(f.properties.n)).map(f => ({n: f.properties.n, ab: abOf(f.properties.n), f}))
-        .concat(pfs.map(f => ({n: f.prop.n, ab: f.prop.def.ab, f})))
-        .map(o => { const b = big(o.f); return Object.assign(o, {c: path.centroid(b), a: path.area(b), ev: evOf(o.n)}); })
-        .filter(o => o.ev && isFinite(o.c[0]));
-      evPlace(items);
-    }
-    if (pfs.length) {
-      g.append("g").selectAll("path").data(pfs).join("path").attr("class", "propline").attr("d", path);
-    }
-    const T = d3.sum(e.pv);
-    histResult(`United States, ${y}`, T ? (y >= 1868 ? "Popular vote summed from county returns" : "Popular vote in the states that held one") : "No popular vote: electors chosen by legislatures or by districts",
-      T ? {v: e.pv, T} : null, e,
-      `<div class="meta" style="margin-top:8px">Electoral votes: ${order.filter(([x]) => x).map(([x, i]) => `${e.c[i].n} ${x}`).join(", ")}${e.note ? ` (${e.note})` : ""}</div>`);
-    if (mrows) table("Metro areas", mrows.filter(x => x.r).map(({k, m, r}) => Object.assign(r, {n: shortMetro(m.n), fill: histFill(r, e)})),
-      {first: "Metro", cols: tcols.concat(shift ? [{k: "s", t: "Shift", f: r => stxt(sh(r)), v: r => sh(r) ?? -9}] : []), sort: "T", onClick: r => metClick(MET[r.k])});
-    else table("States", Object.keys(Y.st).filter(n => !PR.gone.has(n)).map(n => { const r = srowP(n), s = Y.st[n]; return r ? Object.assign(r, {fill: stFill(n) || histFill(r, e)}) : {n, key: n, T: 0, v: e.c.map(() => 0), fill: stFill(n) || "var(--nodata)", leg: s.leg}; })
-        .concat(PR.list.filter(p => p.r).map(p => Object.assign({}, p.r, {n: `${p.n}${p.def.sub || p.def.grow ? "" : " (proposed)"}${p.ev ? ` · ${p.ev} EV` : ""}`, key: "p:" + p.def.id, fill: histFill(p.r, e), prop: p}))),
-      {first: "State", cols: tcols, onClick: r => r.prop ? histResult(`${r.prop.n} (proposed state)`, `${y} · ${esc(r.prop.def.about)}`, r.prop.r, e) : go(H(y, r.n))});
-  }
-}
-// ---------- every election ranked: electoral-vote margin, tipping-point margin, voters needed to flip ----------
-const RANKS = {sw: "Voters to flip (% of votes)", swn: "Voters to flip (number)", tp: "Tipping-point margin", ev: "Electoral-vote margin"};
-async function viewRank() {
-  const idx = await histIndex();
-  chartMode(true);
-  state.rankBy = RANKS[state.rankBy] ? state.rankBy : "sw";
-  const rows = idx.map(e => {
-    const t = TIP[e.y] || {}, ev = t.ev || e.ev, w = t.w != null ? t.w : ranked(e.ev)[0][1], r = t.r != null ? t.r : ranked(e.ev)[1][1];
-    const tot = d3.sum(ev);
-    return {y: e.y, n: e.y === 1788 ? "1788–89" : String(e.y), key: e.y, wn: e.c[w].n, rn: e.c[r].n, col: e.c[w].col,
-      evw: ev[w], evr: ev[r], evm: (ev[w] - ev[r]) / tot, tot, tp: t.tp, tpm: t.tp && t.tp.m != null ? t.tp.m : null,
-      sw: t.sw ? t.sw.n : null, swp: t.sw && t.tv ? t.sw.n / t.tv : null, tv: t.tv, none: t.none};
-  });
-  const t24 = TIP[2024];
-  if (t24) rows.push({y: 2024, n: "2024", key: 2024, wn: "Donald Trump", rn: "Kamala Harris", col: "#d03f3a", evw: 312, evr: 226, evm: 86 / 538, tot: 538,
-    tp: t24.tp, tpm: t24.tp.m, sw: t24.sw.n, swp: t24.sw.n / RES.us.T, tv: RES.us.T});
-  const val = {sw: r => r.swp, swn: r => r.sw, tp: r => r.tpm, ev: r => r.evm}[state.rankBy];
-  const txt = {sw: r => `${fmt(r.sw)} · ${(r.swp * 100).toFixed(r.swp < 0.0001 ? 4 : 3)}%`, swn: r => `${fmt(r.sw)} voters`,
-    tp: r => `${r.tp.s} +${(r.tpm * 100).toFixed(r.tpm < 0.01 ? 2 : 1)}`, ev: r => `${r.evw}–${r.evr} (+${r.evw - r.evr})`}[state.rankBy];
-  const ok = rows.filter(r => val(r) != null), missing = rows.filter(r => val(r) == null);
-  ok.sort((a, b) => val(a) - val(b));
-  d3.select("header.top h1").text("Every Presidential Election, Ranked");
-  d3.select("header.top .sub").text("From the closest to the biggest landslide, by electoral votes, by the tipping-point state, or by how few voters switching sides would have changed the winner.");
-  document.title = "Presidential Elections Ranked: Closest to Biggest Landslide";
-  const close = ok.filter(r => r.sw).slice().sort((a, b) => a.swp - b.swp).slice(0, 3);
-  d3.select("#summary").html(`<div class="cand d"><span class="nm">Closest, by voters to flip</span>${close.map(r => `<span class="pv"><b style="color:${r.col}">${r.n}</b> ${r.wn}: ${fmt(r.sw)} voters${shareTxt(r.sw, r.tv)}</span>`).join("")}</div>
-    <div class="need">${rows.length} elections, 1788–2024<br>${missing.length ? `${missing.length} can't be ranked on this measure` : ""}</div>
-    <div class="cand r"><span class="nm">Biggest landslides, by voters to flip</span>${ok.filter(r => r.sw).slice().sort((a, b) => b.swp - a.swp).slice(0, 3).map(r => `<span class="pv"><b style="color:${r.col}">${r.n}</b> ${r.wn}: ${fmt(r.sw)}${shareTxt(r.sw, r.tv)}</span>`).join("")}</div>`);
-  crumbs([["All elections", "#/history/" + (state.hy || 2020)], ["Ranked"]]);
-  const t = d3.select("#toggles").html(""), seg = t.append("div").attr("class", "seg");
-  for (const [k, label] of Object.entries(RANKS)) seg.append("button").text(label).classed("on", state.rankBy === k).on("click", () => { state.rankBy = k; route(); });
-  d3.select("#maptitle").text(`Closest first: ${RANKS[state.rankBy].toLowerCase()}`);
-  const mx = d3.max(ok, val) || 1, sc = state.rankBy === "ev" ? x => x / mx : d3.scaleSqrt().domain([0, mx]).range([0, 1]);
-  d3.select("#chart").html(`<div class="rank">${ok.map((r, i) => `<div class="rr" data-y="${r.y}" title="${r.n}: ${r.wn} over ${r.rn}"><span class="k">${i + 1}</span><span class="nm"><b>${r.n}</b> ${r.wn.split(" ").pop()}</span>
-    <span><div class="bar" style="width:${sc(val(r)) * 100}%;background:${r.col}"></div></span><span class="val">${txt(r)}</span></div>`).join("")}
-    ${missing.length ? `<div class="hint" style="padding:8px 4px;color:var(--muted);font-size:12px">Not ranked here: ${missing.map(r => r.n).join(", ")} (electors cast two votes before 1804; in 1824 no one had a majority and the House chose)</div>` : ""}</div>`)
-    .selectAll(".rr").on("click", function () { go("#/history/" + this.dataset.y); });
-  d3.select("#legend").html(`<span>Bars in each winner's party color${state.rankBy === "ev" ? "" : "; square-root scale so the close races stay visible"}. Click an election to open its map.</span>`);
-  d3.select("#mapnote").text("Voters to flip: the fewest voters who, switching from a state's leader to the runner-up, would have given the runner-up an electoral-vote majority. Tipping point: the state that put the winner over the top, counting from the winner's safest state.");
-  histResult("All elections", "Sort the table by any column; click a row to open that year.", null, null);
-  const pc = x => x == null ? "—" : (x * 100).toFixed(x < 0.0001 ? 4 : x < 0.01 ? 3 : 1) + "%";
-  table("Elections", rows.map(r => ({...r, fill: r.col, T: r.tv || 0})), {first: "Year", sort: state.rankBy === "ev" ? "evm" : state.rankBy === "tp" ? "tpm" : "swp", cols: [
-    {k: "wn", t: "Winner", f: r => r.wn.split(" ").filter(w => !/^(Jr.|II|III)$/.test(w)).pop(), v: r => r.wn},
-    {k: "evm", t: "EV", f: r => `${r.evw}–${r.evr}`, v: r => r.evm},
-    {k: "tpm", t: "Tipping point", f: r => r.tp ? `${r.tp.s} ${r.tpm != null ? "+" + (r.tpm * 100).toFixed(r.tpm < 0.01 ? 2 : 1) : ""}` : "—", v: r => r.tpm == null ? 9 : r.tpm},
-    {k: "sw", t: "To flip", f: r => r.sw ? fmt(r.sw) : "—", v: r => r.sw == null ? 1e12 : r.sw},
-    {k: "swp", t: "% of votes", f: r => pc(r.swp), v: r => r.swp == null ? 9 : r.swp}],
-    onClick: r => go("#/history/" + r.y)});
-  tableState.dir = 1; drawTable();
-}
-document.addEventListener("keydown", ev => {
-  if (state.view !== "history" || !HIST.idx || location.hash.endsWith("/rank") || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
-  const ys = HIST.idx.map(d => d.y), i = ys.indexOf(state.hy), p = location.hash.split("/"), s = p[3] ? "/" + p[3] : "";
-  if (ev.key === "ArrowLeft" && i > 0) go(`#/history/${ys[i - 1]}${s}`);
-  if (ev.key === "ArrowRight" && i < ys.length - 1) go(`#/history/${ys[i + 1]}${s}`);
-});
-
-// ---------- charts: states, counties or metro areas as bars or a spectrum ----------
-const LEVELS = {states: "States", counties: "Counties", metros: "Metros"};
-const SETS = {top10: "Top 10", top25: "Top 25", top50: "Top 50", top100: "Top 100", m1: "Over 1 million", all: "All"};
-function shortMetro(n) { const [a, b] = n.split(", "); return a.split("-")[0] + (b ? ", " + b : ""); }
-function chartMode(on) {
-  svg.style("display", on ? "none" : null);
-  d3.select("#chart").style("display", on ? "block" : "none");
-  d3.select(".zoombtns").style("display", on ? "none" : null);
-}
-const popOf = m => m.pop || m.T * 2;   // population, or votes as a stand-in where there is none (Alaska districts)
-function applySet(list, set) {
-  list.sort((a, b) => b.pop - a.pop);
-  const n = /^top(\d+)$/.exec(set);
-  if (n) return list.slice(0, +n[1]);
-  if (set === "m1") return list.filter(m => m.pop >= 1e6);
-  return list;
-}
-function metroSet(set, withMicro) {   // metro rows of a set, largest first
-  return applySet(Object.entries(RES.metros).filter(([k, m]) => (withMicro || m.t === "metro") && m.T)
-    .map(([k, m]) => ({...metroRow(k, m), pop: popOf(m)})), set);
-}
-function chartList() {
-  const L = state.chartLevel;
-  if (L === "states") return applySet(Object.entries(RES.states).map(([k, s]) => ({...s, key: k, pop: popOf(s), short: s.po, href: "#/state/" + s.po})), "all");
-  if (L === "counties") return applySet(Object.entries(RES.counties).filter(([k, c]) => c.T).map(([k, c]) => {
-    const a = ST[k.slice(0, 2)].properties.a;
-    return {...c, key: k, n: c.n + ", " + a, short: c.n.replace(/ (County|Parish|Borough|Census Area|Municipality|city and borough|Planning Region)$/i, "") + ", " + a, pop: popOf(c), href: "#/county/" + k};
-  }), state.chartSet);
-  return metroSet(state.chartSet).map(m => ({...m, short: shortMetro(m.n), href: "#/metro/" + m.key}));
-}
-const sizeOf = r => state.chartLevel === "states" ? r.ev : r.pop;
-const two = r => r.R + r.D ? r.D / (r.R + r.D) : 0.5;            // Harris share of the two-party vote
-const two20 = r => r.p && r.p[0] + r.p[1] ? r.p[1] / (r.p[0] + r.p[1]) : null;
-function viewChart() {
-  npOff();
-  chartMode(true);
-  crumbs([["United States", "#/"], ["Charts"]]);
-  const spec = state.chartStyle === "spectrum", isS = state.chartLevel === "states";
-  const SORTS = {pop: isS ? "Electoral votes" : "Population", margin: "Margin", shift: "Shift from 2020"};
-  if (spec && state.chartSort === "pop") state.chartSort = "margin";
-  const tg = [{key: "chartLevel", opts: Object.entries(LEVELS)}, {key: "chartStyle", opts: [["bars", "Bars"], ["spectrum", "Spectrum"]]}];
-  if (!isS) tg.push({key: "chartSet", opts: Object.entries(SETS)});
-  tg.push({key: "chartSort", opts: Object.entries(SORTS).filter(([k]) => !spec || k !== "pop")});
-  toggles(tg);
-  const zb = d3.select("#toggles").append("div").attr("class", "chartzoom");
-  zb.append("button").attr("title", "Zoom out").text("−").on("click", () => { state.chartZoom = Math.max(spec ? 1 : 0.25, state.chartZoom / 1.5); route(); });
-  zb.append("button").attr("title", "Zoom in").text("+").on("click", () => { state.chartZoom = Math.min(12, state.chartZoom * 1.5); route(); });
-  if (spec && state.chartZoom < 1) state.chartZoom = 1;
-  const list = chartList();
-  const sorted = list.slice();
-  if (state.chartSort === "pop") sorted.sort((a, b) => sizeOf(b) - sizeOf(a) || b.pop - a.pop);
-  if (state.chartSort === "margin") sorted.sort((a, b) => two(b) - two(a));
-  if (state.chartSort === "shift") sorted.sort((a, b) => (sh(b) ?? -9) - (sh(a) ?? -9));
-  const what = isS ? "every state" : (state.chartSet === "all" ? "every " + (state.chartLevel === "metros" ? "metro area" : "county")
-    : SETS[state.chartSet].toLowerCase() + " " + LEVELS[state.chartLevel].toLowerCase());
-  d3.select("#maptitle").text(`How ${what} voted`);
-  const unit = isS ? "state" : state.chartLevel === "metros" ? "metro area" : "county";
-  if (spec) {
-    d3.select("#mapnote").text((state.chartSort === "shift" ? `Each line is a ${unit}, ordered from the smallest shift toward Trump since 2020 (left) to the biggest (right). `
-      : `Each line is a ${unit}, ordered from most Harris (left) to most Trump (right); the background changes color where the two-party vote crosses 50%. `) +
-      (isS ? "Each state's width is its electoral votes, so the marker shows where the 270th vote falls (the tipping-point state); height grows with population. "
-        : "Line height grows with population; the ten largest are labeled. ") + "Hover for results, click to open; + and − stretch the chart.");
-    d3.select("#legend").html("");
-    drawSpectrum(state.chartSort === "shift" ? sorted.slice().reverse() : sorted);
-  } else {
-    d3.select("#mapnote").text(`${LEVELS[state.chartLevel]}${state.chartSort === "pop" ? (isS ? ", most electoral votes first" : ", largest first") : state.chartSort === "margin" ? ", most Harris first" : ", biggest shift toward Trump first"}. ` +
-      (isS ? "Bar depth is proportional to electoral votes" : "Bar depth is proportional to population (Census 2024 estimate)") +
-      "; shares are of the two-party vote. The black tick is the 2020 result (Biden vs Trump). Use + and − to resize; click a bar to open it.");
-    d3.select("#legend").html(`<span><span class="sw" style="background:var(--dem)"></span>Harris</span><span><span class="sw" style="background:var(--rep)"></span>Trump</span><span><span class="tk"></span>2020</span>`);
-    drawChart(sorted);
-  }
-  const R = d3.sum(list, x => x.R), D = d3.sum(list, x => x.D), T = d3.sum(list, x => x.T);
-  const p = list.every(x => x.p) ? [0, 1, 2].map(i => d3.sum(list, x => x.p[i])) : null;
-  const evR = d3.sum(list, x => x.evR || 0), evD = d3.sum(list, x => x.evD || 0);
-  setResult(isS ? "All states and D.C." : state.chartSet === "all" ? `All ${LEVELS[state.chartLevel].toLowerCase()}` : `${SETS[state.chartSet]} ${LEVELS[state.chartLevel].toLowerCase()}`,
-    isS ? `Electoral votes: Trump ${evR}, Harris ${evD}` : `${fmt(list.length)} areas · ${fmt(d3.sum(list, x => x.pop))} people · ${pct(T / RES.us.T)} of all votes`, {R, D, T, p});
-  table(`${LEVELS[state.chartLevel]} (${fmt(list.length)})`, list, {first: isS ? "State" : state.chartLevel === "metros" ? "Metro area" : "County", sort: isS ? "ev" : "pop",
-    extraCols: isS ? [{k: "ev", t: "EV", f: r => `<b style="color:${r.evR >= r.evD ? "var(--rep)" : "var(--dem)"}">${r.ev}</b>`, v: r => r.ev}]
-      : [{k: "pop", t: "Population", f: r => fmt(r.pop), v: r => r.pop}], onClick: r => go(r.href)});
-}
-function drawSpectrum(rows) {   // rows in left-to-right order
-  const box = d3.select("#chart").html("").classed("dark", true);
-  const isS = state.chartLevel === "states";
-  const n = rows.length, Wv = (box.node().clientWidth || 700) - 2, Wc = Math.max(Wv, Wv * state.chartZoom), Hc = 430;
-  const shift = state.chartSort === "shift", val = r => shift ? (sh(r) ?? 0) : 0.5 - two(r);   // < 0: Harris side
-  const pad = 24, mid = Hc / 2 + 10, maxH = Hc / 2 - 52, span = Wc - 2 * pad;
-  // horizontal layout: equal slots, or for states a width per electoral vote
-  const evTot = d3.sum(rows, r => r.ev || 0);
-  let acc = 0;
-  const xs0 = rows.map(r => { const a = acc; acc += isS ? r.ev : 1; return a; });
-  const unitW = span / acc, cx = i => pad + (xs0[i] + (isS ? rows[i].ev : 1) / 2) * unitW, wOf = i => (isS ? rows[i].ev : 1) * unitW;
-  const maxPop = d3.max(rows, r => r.pop), hOf = r => Math.max(5, Math.sqrt(r.pop / maxPop) * maxH);
-  let split = rows.findIndex(r => val(r) > 0); if (split < 0) split = n;
-  const xs = split < n ? pad + xs0[split] * unitW : pad + span;
-  const s = box.append("svg").attr("width", Wc).attr("height", Hc).attr("class", "spec");
-  const defs = s.append("defs");
-  const grad = (id, c, flip) => defs.append("linearGradient").attr("id", id).attr("x1", flip ? 1 : 0).attr("x2", flip ? 0 : 1)
-    .selectAll("stop").data([[0, 0.55], [0.75, 0.12], [1, 0.04]]).join("stop").attr("offset", d => d[0]).attr("stop-color", c).attr("stop-opacity", d => d[1]);
-  grad("gH", shift ? "#6d8fd6" : "#2f6db5", false); grad("gT", "#d03f3a", true);
-  s.append("rect").attr("width", Wc).attr("height", Hc).attr("fill", "#0b0f17");
-  s.append("rect").attr("x", 0).attr("width", xs).attr("y", 34).attr("height", Hc - 58).attr("fill", "url(#gH)");
-  s.append("rect").attr("x", xs).attr("width", Wc - xs).attr("y", 34).attr("height", Hc - 58).attr("fill", "url(#gT)");
-  s.append("rect").attr("x", 0).attr("y", 30).attr("width", xs).attr("height", 4).attr("fill", "#2f6db5");
-  s.append("rect").attr("x", xs).attr("y", 30).attr("width", Wc - xs).attr("height", 4).attr("fill", "#d03f3a");
-  s.append("text").attr("class", "arrow").attr("x", xs - 8).attr("y", 22).attr("text-anchor", "end").text(shift ? "← less" : "← Harris");
-  s.append("text").attr("class", "arrow").attr("x", xs + 8).attr("y", 22).text(shift ? "more toward Trump →" : "Trump →");
-  if (split > 0 && split < n) {
-    defs.append("pattern").attr("id", "hatchW").attr("width", 14).attr("height", 6).attr("patternUnits", "userSpaceOnUse")
-      .append("rect").attr("width", 14).attr("height", 2).attr("fill", "rgba(255,255,255,.35)");
-    s.append("rect").attr("class", "split").attr("x", xs - 7).attr("width", 14).attr("y", 34).attr("height", Hc - 58).attr("fill", "url(#hatchW)");
-  }
-  s.append("text").attr("class", "big").attr("x", 14).attr("y", 62).text(shift ? "SHIFTED LEAST" : "MOST HARRIS");
-  s.append("text").attr("class", "big").attr("x", Wc - 14).attr("y", 62).attr("text-anchor", "end").text(shift ? "SHIFTED MOST TO TRUMP" : "MOST TRUMP");
-  if (isS && !shift && evTot) {  // 270 marker: the 270th electoral vote counted from the winner's (right) side
-    const x270 = pad + (evTot - 270) * unitW;
-    const tip = rows.findIndex((r, i) => xs0[i] <= evTot - 270 && evTot - 270 < xs0[i] + r.ev);
-    s.append("line").attr("class", "m270").attr("x1", x270).attr("x2", x270).attr("y1", 72).attr("y2", Hc - 24);
-    s.append("text").attr("class", "t270").attr("x", x270).attr("y", Hc - 10).attr("text-anchor", "middle")
-      .text(`270 to win${tip >= 0 ? " · tipping point: " + rows[tip].n : ""}`);
-  }
-  const bigK = new Set(rows.slice().sort((a, b) => b.pop - a.pop).slice(0, 10).map(r => r.key));
-  const labeled = r => isS ? true : bigK.has(r.key);
-  const bw = i => isS ? Math.max(1.5, wOf(i) - 2) : Math.max(1.2, Math.min(wOf(i) * 0.5, 14));
-  const color = r => shift ? shiftColor(sh(r)) : marginColor(mg(r));
-  const base = r => (isS || bigK.has(r.key)) ? color(r) : "#d8dbe2";
-  const bars = s.append("g").selectAll("g.b").data(rows).join("g").attr("class", "b").attr("transform", (r, i) => `translate(${cx(i)},0)`);
-  bars.append("rect").attr("class", "hit").attr("x", (r, i) => -wOf(i) / 2).attr("width", (r, i) => wOf(i)).attr("y", 34).attr("height", Hc - 58);
-  bars.append("rect").attr("class", "line").attr("x", (r, i) => -bw(i) / 2).attr("width", (r, i) => bw(i)).attr("rx", (r, i) => Math.min(bw(i) / 2, 2))
-    .attr("fill", base).attr("opacity", isS ? 0.92 : 1).attr("y", mid).attr("height", 0)
-    .transition().duration(700).delay((r, i) => i / n * 500).attr("y", r => mid - hOf(r)).attr("height", r => 2 * hOf(r));
-  const lastX = [[], []], ly = new Map(), minGap = isS ? 26 : 78;
-  rows.forEach((r, i) => {
-    if (!labeled(r)) return;
-    const x = cx(i), side = ly.size % 2, L = lastX[side];
-    let lv = 0; while (L[lv] != null && x - L[lv] < minGap) lv++;
-    L[lv] = x;
-    ly.set(r.key, side ? Math.min(Hc - 30 - lv * 13, mid + hOf(r) + 14 + lv * 13) : Math.max(86 + lv * 13, mid - hOf(r) - 7 - lv * 13));
-  });
-  bars.filter(r => ly.has(r.key)).append("text").attr("class", "lab").attr("text-anchor", "middle")
-    .attr("y", r => ly.get(r.key)).text(r => isS ? `${r.po} ${r.ev}` : r.short.split(",")[0]);
-  bars.on("mousemove", (e, r) => {
-    d3.select(e.currentTarget).classed("on", true).select("rect.line").attr("fill", color(r));
-    showTip(e, tipHTML(r.n + (isS ? ` <span class="s">· ${r.ev} EV</span>` : ""), r, `${fmt(r.pop)} people (2024 estimate)`));
-  }).on("mouseleave", (e, r) => { d3.select(e.currentTarget).classed("on", false).select("rect.line").attr("fill", base(r)); hideTip(); })
-    .on("click", (e, r) => { hideTip(); go(r.href); });
-  s.append("line").attr("class", "axis").attr("x1", pad).attr("x2", Wc - pad).attr("y1", mid).attr("y2", mid);
-}
-function drawChart(rows) {
-  d3.select("#chart").classed("dark", false);
-  const isS = state.chartLevel === "states";
-  const box = d3.select("#chart").html(""), Wc = box.node().clientWidth || 600;
-  const lab = Math.min(170, Wc * 0.3), x0 = lab + 8, x1 = Wc - 22, top = 30, z = state.chartZoom;
-  const maxSz = d3.max(rows, sizeOf), minH = 15;
-  const hOf = r => Math.max(minH, sizeOf(r) / maxSz * 150 * z);
-  let y = top;
-  const pos = rows.map(r => { const h = hOf(r), o = {r, y, h}; y += h + 2; return o; });
-  const s = box.append("svg").attr("width", Wc - 16).attr("height", y + 26).attr("class", "bars");
-  const X = v => x0 + v * (x1 - x0);
-  s.append("text").attr("x", X(0) + 4).attr("y", 18).attr("class", "hd").text("Harris");
-  s.append("text").attr("x", X(1) - 4).attr("y", 18).attr("class", "hd").attr("text-anchor", "end").text("Trump");
-  s.append("text").attr("x", X(.5)).attr("y", 18).attr("class", "hd50").attr("text-anchor", "middle").text("50%");
-  s.append("text").attr("x", 4).attr("y", 18).attr("class", "hd50").text(isS ? "Electoral votes" : "Population");
-  const row = s.selectAll("g.row").data(pos).join("g").attr("class", "row").attr("transform", d => `translate(0,${d.y})`)
-    .on("mousemove", (e, d) => showTip(e, tipHTML(d.r.n + (isS ? ` <span class="s">· ${d.r.ev} EV</span>` : ""), d.r, `${fmt(d.r.pop)} people (2024 estimate)`)))
-    .on("mouseleave", hideTip).on("click", (e, d) => { hideTip(); go(d.r.href); });
-  row.append("rect").attr("x", X(0)).attr("width", d => X(two(d.r)) - X(0)).attr("height", d => d.h).attr("fill", "var(--dem)");
-  row.append("rect").attr("x", d => X(two(d.r))).attr("width", d => X(1) - X(two(d.r))).attr("height", d => d.h).attr("fill", "var(--rep)");
-  row.filter(d => two20(d.r) != null).append("rect").attr("class", "tick20").attr("x", d => X(two20(d.r)) - 1).attr("width", 2).attr("height", d => d.h);
-  const big = d => d.h >= 15;
-  row.filter(big).append("text").attr("class", "in").attr("x", X(0) + 6).attr("y", d => d.h / 2).text(d => pct(two(d.r)));
-  row.filter(big).append("text").attr("class", "in").attr("x", X(1) - 6).attr("y", d => d.h / 2).attr("text-anchor", "end").text(d => pct(1 - two(d.r)));
-  const extra = d => state.chartSort === "shift" && sh(d.r) != null ? stxt(sh(d.r)) : "";
-  row.append("text").attr("class", "nm").attr("x", lab).attr("y", d => d.h / 2 - (d.h >= 30 ? 7 : 0)).attr("text-anchor", "end")
-    .text(d => (isS ? `${d.r.n} (${d.r.ev})` : d.r.short) + (d.h < 30 && extra(d) ? "  " + extra(d) : ""));
-  row.filter(d => d.h >= 30).append("text").attr("class", "sub").attr("x", lab).attr("y", d => d.h / 2 + 9).attr("text-anchor", "end")
-    .text(d => (isS ? `${d.r.ev} electoral votes` : fmt(d.r.pop)) + (extra(d) ? " · " + extra(d) : ""));
-  s.append("line").attr("class", "l50").attr("x1", X(.5)).attr("x2", X(.5)).attr("y1", 24).attr("y2", y);
-}
-
-async function viewMetroPrecincts(k, m, mf) {
-  state.mode = "margin";
-  d3.select("#maptitle").text(m.n + " by precinct");
-  const sts = [...new Set(m.c.map(c => ST[c.slice(0, 2)].properties.a))];
-  const Ps = await Promise.all(sts.map(po => loadPrec(po)));
-  if (state.view !== "metro" || state.met !== k || state.metLayer !== "precincts") return;
-  const cs = new Set(m.c), feats = [], rows = [];
-  Ps.forEach((P, i) => {
-    for (const f of P.feats) if (cs.has(f.cty)) { f.fill = precFill(f); f.P = P; f.po = sts[i]; feats.push(f); }
-    for (const x of P.rows) if (cs.has(x.c)) rows.push({...x, po: sts[i], nomap: !x.feat});
-  });
-  legend("No votes", feats.some(f => f.grp) ? HATCH : undefined);
-  draw(feats, {proj: localProj(mf), cls: "thin", onClick: d => d.row && go(`#/precinct/${d.po}/${d.row.key}`),
-    tipFn: d => precTip(d, d.P, CTY[d.cty] ? CTY[d.cty].properties.n : m.n),
-    outline: {geo: topojson.mesh(GEO, GEO.objects.counties, (a, b) => cs.has(a.properties.i) || cs.has(b.properties.i)), dark: true}});
-  d3.select("#mapnote").text(`${fmt(feats.length)} precinct shapes in ${m.c.length} count${m.c.length > 1 ? "ies" : "y"}. Scroll or use + to zoom; hover for results, click for a precinct.`);
-  setResult(m.n, `Metropolitan area by precinct · ${fmt(rows.length)} precincts`, {...m});
-  table(`Precincts (${fmt(rows.length)})`, rows.map(x => ({...x, key: x.po + x.key, pk: x.key})), {first: "Precinct", onClick: x => go(`#/precinct/${x.po}/${x.pk}`)});
-}
-
-// ---------- search ----------
-function buildSearch() {
-  const items = [];
-  for (const [f, s] of Object.entries(RES.states)) items.push({t: s.n, k: "State", h: "#/state/" + s.po, w: 3});
-  for (const [f, c] of Object.entries(CTY)) items.push({t: `${c.properties.n}, ${ST[f.slice(0, 2)].properties.a}`, k: f.startsWith("02") ? "District" : "County", h: "#/county/" + f, w: 1});
-  for (const [k, m] of Object.entries(RES.metros)) items.push({t: m.n, k: m.t === "metro" ? "Metro" : "Micro", h: "#/metro/" + k, w: m.t === "metro" ? 2 : 1.5});
-  const box = d3.select("#sugg"), inp = d3.select("#q");
-  let hits = [], hi = 0;
-  const render = () => {
-    box.style("display", hits.length ? "block" : "none").html("");
-    box.selectAll("div").data(hits).join("div").classed("hi", (d, i) => i === hi)
-      .html(d => `<span>${d.t}</span><small>${d.k}</small>`)
-      .on("mousedown", (e, d) => { e.preventDefault(); pick(d); });
+function seats() {
+  const S = H.seats, card = (k, name, href, tot) => {
+    const n = S[k].now, w = S[k].was, d = n.D - w.D;
+    return `<a class="card" href="${href}"><div class="hd"><h2>${name}</h2><small>${tot}</small></div>
+      <div class="nums"><span class="D">${n.D} <small>Democrats</small></span><span class="R"><small>Republicans</small> ${n.R}</span></div>
+      <div class="sbar">${["D", "I", "R"].map(p => n[p] ? `<i style="width:${n[p] / (n.D + n.R + n.I) * 100}%;background:${VAR[p]}"></i>` : "").join("")}<u></u></div>
+      <div class="was">Democrats ${d >= 0 ? "gained" : "lost"} ${Math.abs(d)}${k === "house" ? " seats since the 2024 election" : k === "sen" ? " seats" : ""}, from ${w.D} to ${n.D}${n.I ? `. The ${n.I} independents caucus with them` : ""}.</div></a>`;
   };
-  const pick = d => { go(d.h); inp.property("value", ""); hits = []; render(); inp.node().blur(); };
-  inp.on("input", () => {
-    const q = inp.property("value").trim().toLowerCase();
-    hi = 0;
-    hits = q.length < 2 ? [] : items.filter(d => d.t.toLowerCase().includes(q))
-      .sort((a, b) => (b.t.toLowerCase().startsWith(q) - a.t.toLowerCase().startsWith(q)) || b.w - a.w || a.t.length - b.t.length).slice(0, 12);
-    render();
-  }).on("keydown", e => {
-    if (e.key === "ArrowDown") { hi = Math.min(hi + 1, hits.length - 1); render(); e.preventDefault(); }
-    else if (e.key === "ArrowUp") { hi = Math.max(hi - 1, 0); render(); e.preventDefault(); }
-    else if (e.key === "Enter" && hits[hi]) pick(hits[hi]);
-    else if (e.key === "Escape") { hits = []; render(); }
-  }).on("blur", () => setTimeout(() => { hits = []; render(); }, 150));
+  $("seats").innerHTML = card("sen", "Senate", "congress.html#sen/2026", "100 seats") + card("house", "House", "congress.html#hou/2026", "435 seats") + card("gov", "Governors", "congress.html#gov/2026", "50 states");
+}
+function raceText(s) {
+  const r = H[office][s];
+  if (!r) return `<b>${H.name[s]}</b>: no ${noun[office]} race in 2026.`;
+  return `<b>${H.name[s]}</b>${r.sp ? " (special election)" : ""}: <b class="${r.w[1]}">${esc(r.w[0])}</b> beat <span class="${r.l[1]}">${esc(r.l[0])}</span>, ${lead(r.w[1], r.m)} (${fmt(r.v)} votes)${r.f ? ". The seat changed parties" : ""}.`;
+}
+function map() {
+  const R = H[office], N = Object.values(R), won = p => N.filter(r => r.w[1] === p).length;
+  $("mapt").textContent = office === "sen" ? "Senate races, 2026" : "Governor races, 2026";
+  document.querySelectorAll("#office button").forEach(b => { const on = b.dataset.o === office; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  const S = Object.keys(H.shape).sort((a, b) => ((R[a] || {}).f || 0) - ((R[b] || {}).f || 0));   // flipped states last, so their outlines show
+  $("map").innerHTML = S.map(s => {
+    const r = R[s], p = `<path d="${H.shape[s]}" class="${r && r.f ? "flip" : ""}" style="fill:${r ? shade(r.w[1], r.m) : "var(--none)"}"/>`;
+    return r ? `<a href="${url(office, s)}" data-s="${s}" aria-label="${esc(`${H.name[s]}: ${r.w[0]}, ${PARTY[r.w[1]]}, won by ${r.m.toFixed(1)} points${r.f ? ", changed parties" : ""}`)}">${p}</a>` : `<g data-s="${s}">${p}</g>`;
+  }).join("");
+  $("leg").innerHTML = `<span><i style="background:${shade("D", 30)}"></i>Democrats won ${won("D")}</span><span><i style="background:${shade("R", 30)}"></i>Republicans won ${won("R")}</span><span><i style="border:2px solid var(--ink)"></i>Changed parties (${N.filter(r => r.f).length})</span><span><i style="background:var(--none)"></i>No race</span>`;
+  $("info").innerHTML = "Darker means a bigger win. " + (matchMedia("(hover:hover)").matches ? "Point at a state for its result; click it for the county map." : "Tap a state for its result and county map.");
+}
+function close() {
+  const all = ["sen", "gov"].flatMap(o => Object.entries(H[o]).map(([s, r]) => ({o, s, ...r}))).sort((a, b) => a.m - b.m).slice(0, 10);
+  $("close").innerHTML = `<tr><th>Race</th><th>Winner</th><th>Margin</th></tr>` + all.map(r => `<tr><td><a href="${url(r.o, r.s)}">${H.name[r.s]} ${noun[r.o]}</a></td><td class="${r.w[1]}">${esc(r.w[0])}</td><td>${lead(r.w[1], r.m)}</td></tr>`).join("");
+}
+function finds() {
+  const F = H.facts, nm = a => list(a.map(s => H.name[s])), sf = Object.keys(H.sen).filter(s => H.sen[s].f), gf = Object.keys(H.gov).filter(s => H.gov[s].f);
+  const c = (big, p, href, t) => `<div class="card"><div class="big">${big}</div><p>${p}</p><a href="${href}">${t}</a></div>`;
+  $("finds").innerHTML =
+    c(`${sf.length + gf.length} seats flipped`, `Every one went from Republican to Democratic: Senate seats in ${nm(sf)}, and governors in ${nm(gf)}.`, "congress.html#sen/2026", "See the Senate map") +
+    c(`${F.senDTrump.length} of ${F.senD}`, `Democratic Senate wins came in states Donald Trump carried in 2024: ${nm(F.senDTrump)}.`, "elections.html#/", "Compare the 2024 map") +
+    c(`${Math.abs(F.shift)} points`, `The average county’s swing toward the ${F.shift < 0 ? "Democrats" : "Republicans"}, from its 2024 vote for president to its 2026 vote for Senate, in the ${F.shiftStates} states where the two parties faced each other. Larger counties count for more.`, "shifts.html", "See how groups shifted") +
+    c(`${F.split.length} split states`, `Of the ${F.both} states that elected both a senator and a governor, ${nm(F.split)} chose one from each party.`, "congress.html#gov/2026", "See the governor map");
 }
 
-load().catch(e => { console.error(e); d3.select("#maptitle").text("Could not load the data."); });
+// county lookup: its data loads when the box is first used
+let CQ = null, C = null, hits = [], hi = -1;
+const loadC = () => CQ || (CQ = fetch("data/home_cty.json" + DV).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { C = d; C.L = Object.entries(d.c).map(([f, v]) => ({f, n: v[0], s: v[1], t: norm(`${v[0]} ${v[1]} ${H.name[v[1]]}`)})); }).catch(() => { CQ = null; $("cty").innerHTML = `<div class="s">The county results couldn’t be loaded. Try again in a moment.</div>`; }));
+const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+function suggest() {
+  const q = norm($("q").value); hi = -1; hits = [];
+  if (C && q) hits = C.L.filter(c => q.split(" ").every(w => (" " + c.t).includes(" " + w))).sort((a, b) => b.t.startsWith(q) - a.t.startsWith(q) || a.t.localeCompare(b.t)).slice(0, 12);
+  $("sugg").innerHTML = hits.map((c, i) => `<div role="option" id="o${i}" data-i="${i}">${esc(c.n)}, ${H.name[c.s]}</div>`).join("") || (C && q ? `<div class="s">No county by that name. Alaska counts votes by state house district, such as “District 20 Alaska”.</div>` : "");
+  $("sugg").hidden = !$("sugg").innerHTML; $("q").setAttribute("aria-expanded", !!hits.length); $("q").removeAttribute("aria-activedescendant");
+}
+function mark(i) { hi = i; [...$("sugg").children].forEach((e, k) => { e.classList.toggle("hi", k === i); if (k === i) { e.scrollIntoView({block: "nearest"}); $("q").setAttribute("aria-activedescendant", e.id); } }); }
+function pick(c) {
+  $("q").value = `${c.n}, ${H.name[c.s]}`; $("sugg").hidden = true; $("q").setAttribute("aria-expanded", "false");
+  const v = C.c[c.f], row = (o, i) => {
+    const cand = C.r[o][c.s], r = v[i], t = o === "sen" ? "Senate, 2026" : "Governor, 2026";
+    if (!cand) return `<tr><td>${t}</td><td class="s">No race</td><td></td></tr>`;
+    if (!r) return `<tr><td>${t}</td><td class="s">No complete county count yet</td><td></td></tr>`;
+    const [n, p] = cand[r[0]]; return `<tr><td><a href="${url(o, c.s)}">${t}</a></td><td class="${p}">${esc(n)}</td><td>${lead(p, r[1])}</td></tr>`;
+  };
+  $("cty").innerHTML = `<div class="nm">${esc(c.n)}, ${H.name[c.s]}</div><table><tr><th>Election</th><th>Who led here</th><th>Margin</th></tr>
+    <tr><td>President, 2024</td><td class="${v[2] > 0 ? "R" : "D"}">${v[2] > 0 ? "Donald Trump" : "Kamala Harris"}</td><td>${lead(v[2] > 0 ? "R" : "D", Math.abs(v[2]))}</td></tr>${row("sen", 3)}${row("gov", 4)}</table>
+    <a href="elections.html#/county/${c.f}">Every election here${c.s === "AK" ? "" : ", its people and who’s moving in"}</a>`;
+}
+
+const loadH = fetch("data/home.json" + DV).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => {
+  H = d; seats(); map(); close(); finds();
+  const say = e => { const t = e.target.closest("[data-s]"); if (t) $("info").innerHTML = raceText(t.dataset.s); };
+  $("map").addEventListener("pointerover", say); $("map").addEventListener("focusin", say);
+  $("office").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { office = b.dataset.o; map(); } });
+  const q = $("q");
+  q.addEventListener("focus", () => { loadC(); q.select(); });
+  q.addEventListener("input", () => { suggest(); const p = loadC(); if (!C) p.then(suggest); });
+  q.addEventListener("keydown", e => {
+    if (e.key === "Escape") $("sugg").hidden = true;
+    if (!hits.length || $("sugg").hidden) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); mark((hi + (e.key === "ArrowDown" ? 1 : hi < 0 ? 0 : -1) + hits.length) % hits.length); }
+    if (e.key === "Enter") { e.preventDefault(); pick(hits[Math.max(0, hi)]); }
+  });
+  $("sugg").addEventListener("pointerdown", e => { const o = e.target.closest("[data-i]"); if (o) { e.preventDefault(); pick(hits[+o.dataset.i]); } });
+  q.addEventListener("blur", () => { $("sugg").hidden = true; });
+}).catch(e => { console.error(e); $("info").textContent = "The 2026 results couldn’t be loaded. Try reloading the page."; });
+addEventListener("hashchange", () => { if (/^#\/./.test(location.hash)) location.replace("elections.html" + location.hash); });
 </script>
 </body>
 </html>

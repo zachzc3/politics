@@ -24,76 +24,78 @@ if (/^#\/./.test(location.hash)) location.replace("elections.html" + location.se
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:inherit}
-header.top{padding:18px 24px 6px;max-width:1240px;margin:0 auto}
-.sections{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header.top{padding:12px 24px 4px;max-width:1240px;margin:0 auto}
+.sections{display:flex;gap:4px;margin:0 0 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .sections a{padding:7px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
 .sections a:hover{color:var(--ink)} .sections a.on{color:var(--ink);border-bottom-color:var(--ink)}
 .daily{float:right;margin-top:3px;padding:5px 13px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;text-decoration:none}
 .daily:hover{opacity:.85}
-h1{font-size:28px;line-height:1.2;margin:0 0 4px;letter-spacing:-.015em;text-wrap:balance}
-h2{font-size:17px;margin:0}
-.sub{color:var(--muted);font-size:14px;max-width:100ch}
-.wrap{max-width:1240px;margin:0 auto;padding:8px 24px 48px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+h1{font-size:25px;line-height:1.18;margin:0 0 2px;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:16.5px;margin:0}
+.sub{color:var(--muted);font-size:13.5px;max-width:100ch}
+.wrap{max-width:1240px;margin:0 auto;padding:6px 24px 48px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 16px}
 .R{color:var(--rep)} .D{color:var(--dem)} .I,.L{color:var(--ind)}
-.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .seats a{display:block;text-decoration:none}
 .seats a:hover,.go a:hover{border-color:var(--muted)}
 .seats .hd{display:flex;justify-content:space-between;align-items:baseline}
 .seats .hd small{color:var(--muted);font-size:12.5px}
-.nums{display:flex;justify-content:space-between;align-items:baseline;font-size:30px;font-weight:750;line-height:1.25;font-variant-numeric:tabular-nums}
-.nums small{font-size:12.5px;font-weight:500;color:var(--muted)}
-.sbar{display:flex;position:relative;height:12px;border-radius:6px;overflow:hidden;background:var(--soft);margin:4px 0 8px}
+.nums{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:27px;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums}
+.nums small{font-size:12px;font-weight:500;color:var(--muted)}
+.nums .ind-num{font-size:15px;font-weight:700;white-space:nowrap}
+.sbar{display:flex;position:relative;height:11px;border-radius:6px;overflow:hidden;background:var(--soft);margin:4px 0 6px}
 .sbar i{height:100%}.sbar u{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
-.was{font-size:12.5px;color:var(--muted)}
-.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:14px;margin-top:14px;align-items:start}
-.maphd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.was{font-size:12px;color:var(--muted);line-height:1.35}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:14px;margin-top:12px;align-items:start}
+.maphd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:4px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:var(--panel);font:inherit;font-size:13px;padding:5px 12px;cursor:pointer;color:var(--muted)}
+.seg button{border:0;background:var(--panel);font:inherit;font-size:13px;padding:4px 11px;cursor:pointer;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--soft);color:var(--ink);font-weight:600}
-#map{width:100%;height:auto;display:block}
+#map{width:100%;height:auto;max-height:310px;display:block}
 #map path{stroke:var(--panel);stroke-width:1;stroke-linejoin:round}
 #map path.flip{stroke:var(--ink);stroke-width:2.2}
-#map a{cursor:pointer;outline:none} #map a:hover path,#map a:focus-visible path{stroke:var(--ink);stroke-width:3}
-.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted);margin-top:6px}
+#map a,#map g[tabindex]{cursor:pointer;outline:none} #map a:hover path,#map a:focus-visible path,#map g[tabindex]:hover path,#map g[tabindex]:focus-visible path{stroke:var(--ink);stroke-width:3}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--muted);margin-top:4px}
 .leg i{display:inline-block;width:13px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.info{min-height:42px;font-size:13px;padding-top:8px;margin-top:8px;border-top:1px solid var(--line)}
+.info{min-height:38px;font-size:13px;padding-top:7px;margin-top:6px;border-top:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{font-weight:600;color:var(--muted);text-align:left;font-size:12px}
 td,th{padding:5px 4px;border-bottom:1px solid var(--line)} tr:last-child td{border-bottom:0}
 td:last-child,th:last-child{text-align:right;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
 td a{text-underline-offset:2px;text-decoration-color:var(--line)}
-.stack{display:grid;gap:14px}
+.stack{display:grid;gap:12px}
 .find{position:relative;margin:8px 0 0}
-.find input{width:100%;font:inherit;font-size:16px;padding:9px 13px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
+.find input{width:100%;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
 #sugg{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.14);max-height:300px;overflow:auto}
 #sugg div{padding:8px 12px;cursor:pointer}#sugg div.hi,#sugg div:hover{background:var(--soft)}
-#cty{margin-top:10px}#cty .nm{font-weight:700;font-size:15px}
-.s{font-size:12.5px;color:var(--muted)}
+#cty{margin-top:8px}#cty .cty-hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#cty .nm{font-weight:700;font-size:14.5px}#cty .cty-clr{border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:2px 4px}#cty .cty-clr:hover{color:var(--ink)}#cty table{margin:4px 0 6px}#cty td,#cty th{padding:4px 4px}
+.s{font-size:12.5px;color:var(--muted);margin:4px 0}
 .finds{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}
 .finds .big{font-size:24px;font-weight:750;line-height:1.2}
 .finds p{margin:4px 0 8px}
 .finds a{font-weight:600;font-size:13px}
-h2.sec{margin:28px 0 0;font-size:19px}
-.go{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px}
-.go h3{font-size:13px;color:var(--muted);font-weight:600;margin:0 0 8px}
-.go a{display:block;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin-bottom:8px}
-.go a b{display:block}.go a span{color:var(--muted);font-size:12.5px}
+h2.sec{margin:26px 0 0;font-size:19px}
+.go{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:10px;align-items:start}
+.go>div{display:flex;flex-direction:column;gap:8px}
+.go h3{font-size:13px;color:var(--muted);font-weight:600;margin:0}
+.go a{display:flex;flex-direction:column;justify-content:center;min-height:76px;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 12px;margin:0}
+.go a b{display:block}.go a span{color:var(--muted);font-size:12.5px;line-height:1.35}
 footer{margin-top:24px;font-size:12.5px;color:var(--muted);max-width:90ch}
 @media(max-width:1000px){.finds,.go{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px){.daily{margin:0 0 10px}header.top{padding:14px 12px 4px}.wrap{padding:8px 12px 40px}h1{font-size:24px}.seats,.finds{grid-template-columns:1fr;gap:10px}.card{padding:13px 14px}.sections{flex-wrap:nowrap}}
+@media(max-width:700px){.daily{margin:0 0 10px}header.top{padding:12px 12px 4px}.wrap{padding:6px 12px 40px}h1{font-size:23px}.seats,.finds{grid-template-columns:1fr;gap:10px}.card{padding:13px 14px}.sections{flex-wrap:nowrap}.go a{min-height:0}}
 @media(max-width:560px){.go{grid-template-columns:1fr}}
 </style>
 <script defer src="/projects.js" data-project="El"></script>
-<script src="theme.js"></script>
+<script src="theme.js?v=2"></script>
 </head>
 <body>
 <header class="top">
 <a href="https://zachzc3.github.io/" style="display:inline-block;padding:6px 0;font-size:14px;color:inherit;opacity:.8;text-decoration:none;margin-left:12px;">← All projects</a>
 <a class="daily" href="play.html">Play today’s map challenge</a>
   <nav class="sections"><a href="elections.html#/">2024 Election</a><a href="elections.html#/history/2020">Past Elections · 1788–2020</a><a href="studio.html">Make Your Own</a><a href="swing.html">Swingometer</a><a href="presidents.html">Presidents</a><a href="records.html">Winners &amp; Losers</a><a href="power.html">Congress, Court &amp; Governors</a><a href="congress.html">Senate &amp; House</a><a href="shifts.html">American Shifts</a><a href="connections.html">Connections</a><a href="primaries.html">Primaries</a><a href="coalitions.html">Ideological Spectrum</a><a href="play.html">Play</a></nav>
-  <script src="nav.js?v=home1"></script>
+  <script src="nav.js?v=home2"></script>
   <h1>Democrats won the House and the Senate in 2026</h1>
   <p class="s"><strong>Provisional results · December 2026</strong> · Some counts were awaiting certification. <a href="https://github.com/zachzc3/politics#readme">Sources and methods</a></p>
   <div class="sub">Midterm results for the Senate, the House and governors, and maps of every U.S. election since 1788.</div>
@@ -156,7 +158,7 @@ function seats() {
   const S = H.seats, card = (k, name, href, tot) => {
     const n = S[k].now, w = S[k].was, d = n.D - w.D;
     return `<a class="card" href="${href}"><div class="hd"><h2>${name}</h2><small>${tot}</small></div>
-      <div class="nums"><span class="D">${n.D} <small>Democrats</small></span><span class="R"><small>Republicans</small> ${n.R}</span></div>
+      <div class="nums"><span class="D">${n.D} <small>Democrats</small></span>${n.I ? `<span class="I ind-num">+${n.I} <small>Ind.</small></span>` : ""}<span class="R"><small>Republicans</small> ${n.R}</span></div>
       <div class="sbar">${["D", "I", "R"].map(p => n[p] ? `<i style="width:${n[p] / (n.D + n.R + n.I) * 100}%;background:${VAR[p]}"></i>` : "").join("")}<u></u></div>
       <div class="was">Democrats ${d >= 0 ? "gained" : "lost"} ${Math.abs(d)}${k === "house" ? " seats since the 2024 election" : k === "sen" ? " seats" : ""}, from ${w.D} to ${n.D}${n.I ? `. The ${n.I} independents caucus with them` : ""}.</div></a>`;
   };
@@ -174,7 +176,7 @@ function map() {
   const S = Object.keys(H.shape).sort((a, b) => ((R[a] || {}).f || 0) - ((R[b] || {}).f || 0));   // flipped states last, so their outlines show
   $("map").innerHTML = S.map(s => {
     const r = R[s], p = `<path d="${H.shape[s]}" class="${r && r.f ? "flip" : ""}" style="fill:${r ? shade(r.w[1], r.m) : "var(--none)"}"/>`;
-    return r ? `<a href="${url(office, s)}" data-s="${s}" aria-label="${esc(`${H.name[s]}: ${r.w[0]}, ${PARTY[r.w[1]]}, won by ${r.m.toFixed(1)} points${r.f ? ", changed parties" : ""}`)}">${p}</a>` : `<g data-s="${s}">${p}</g>`;
+    return r ? `<a href="${url(office, s)}" data-s="${s}" aria-label="${esc(`${H.name[s]}: ${r.w[0]}, ${PARTY[r.w[1]]}, won by ${r.m.toFixed(1)} points${r.f ? ", changed parties" : ""}`)}">${p}</a>` : `<g data-s="${s}" tabindex="0" role="img" aria-label="${esc(`${H.name[s]}: no ${noun[office]} race in 2026`)}">${p}</g>`;
   }).join("");
   $("leg").innerHTML = `<span><i style="background:${shade("D", 30)}"></i>Democrats won ${won("D")}</span><span><i style="background:${shade("R", 30)}"></i>Republicans won ${won("R")}</span><span><i style="border:2px solid var(--ink)"></i>Changed parties (${N.filter(r => r.f).length})</span><span><i style="background:var(--none)"></i>No race</span>`;
   $("info").innerHTML = "Darker means a bigger win. " + (matchMedia("(hover:hover)").matches ? "Point at a state for its result; click it for the county map." : "Tap a state for its result and county map.");
@@ -218,9 +220,10 @@ function pick(c) {
     if (!r) return `<tr><td>${t}</td><td class="s">No complete county count yet</td><td></td></tr>`;
     const [n, p] = cand[r[0]]; return `<tr><td><a href="${url(o, c.s)}">${t}</a></td><td class="${p}">${esc(n)}</td><td>${lead(p, r[1])}</td></tr>`;
   };
-  $("cty").innerHTML = `<div class="nm">${esc(c.n)}, ${H.name[c.s]}</div><table><tr><th>Election</th><th>Who led here</th><th>Margin</th></tr>
+  $("cty").innerHTML = `<div class="cty-hd"><div class="nm">${esc(c.n)}, ${H.name[c.s]}</div><button type="button" class="cty-clr" id="cty-clr" aria-label="Clear county selection">× Clear</button></div><table><tr><th>Election</th><th>Who led here</th><th>Margin</th></tr>
     <tr><td>President, 2024</td><td class="${v[2] > 0 ? "R" : "D"}">${v[2] > 0 ? "Donald Trump" : "Kamala Harris"}</td><td>${lead(v[2] > 0 ? "R" : "D", Math.abs(v[2]))}</td></tr>${row("sen", 3)}${row("gov", 4)}</table>
     <a href="elections.html#/county/${c.f}">Every election here${c.s === "AK" ? "" : ", its people and who’s moving in"}</a>`;
+  $("cty-clr").addEventListener("click", () => { $("q").value = ""; $("cty").innerHTML = ""; $("q").focus(); });
 }
 
 const loadH = fetch("data/home.json" + DV).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => {

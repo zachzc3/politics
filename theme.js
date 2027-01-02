@@ -57,7 +57,7 @@
 .theme-btn{margin-left:auto;align-self:center;flex:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:3px 10px;font:600 12px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:nowrap}
 .theme-btn:hover{color:var(--ink);border-color:var(--ink)}
 @media (max-width:700px){[data-theme="dark"] nav.sections.fold a.on{background:#e8eaef;color:#121418}}
-@media (max-width:700px){.theme-btn{margin-left:6px;min-height:32px;padding:4px 10px}nav.sections.fold .theme-btn{order:999;grid-column:1/-1;margin:8px 0 0;min-height:38px}}
+@media (max-width:700px){.theme-btn{margin-left:0;min-height:40px;padding:6px 12px;border-radius:10px}nav.sections.fold .theme-btn{order:999;grid-column:1/-1;margin:8px 0 0;min-height:38px}}
 `;
   const st = document.createElement("style");
   st.textContent = css;
@@ -65,7 +65,7 @@
 
   function mount() {
     const nav = document.querySelector("nav.sections");
-    if (!nav || nav.querySelector(".theme-btn")) return;
+    if (!nav || document.querySelector(".theme-btn")) return;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "theme-btn";
@@ -82,7 +82,14 @@
       try { localStorage.setItem(KEY, next); } catch (_) {}
       paint();
     });
-    nav.appendChild(btn);
+    const mq = matchMedia("(max-width:700px)");
+    const place = () => {
+      const row = document.querySelector(".navrow");
+      if (mq.matches && row) row.appendChild(btn);
+      else nav.appendChild(btn);
+    };
+    mq.addEventListener("change", place);
+    place();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
   else mount();
